@@ -26,6 +26,6 @@ enum class CredentialType {
     ;
 
     companion object {
-        val SUPPORTED = setOf(SdJwt, Mdoc, BbsTermwise, W3C_VCDM, OpenBadge303)
+        val SUPPORTED = setOf(SdJwt, Mdoc, W3C_VCDM, OpenBadge303)
     }
 }

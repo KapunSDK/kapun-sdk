@@ -18,7 +18,6 @@ package org.kapunsdk.wallet.process.presentation.remote
 
 import org.kapunsdk.wallet.credentials.presentation.CredentialSelectionUiModel
 import org.kapunsdk.wallet.process.ProcessEvent
-import uniffi.kapun_dcql_bbs_rust.DeviceBindingType
 
 sealed interface RemotePresentationProcessEvent : ProcessEvent {
     data class PresentationRequested(
@@ -29,7 +28,6 @@ sealed interface RemotePresentationProcessEvent : ProcessEvent {
         val selectedId: String? = null,
         val origin: String? = null,
         val useLegacyVpToken: Boolean = false,
-        val zkpDeviceBindingType: DeviceBindingType = DeviceBindingType.SIGMA,
     ) : RemotePresentationProcessEvent
 
     data class PinEntered(

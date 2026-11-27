@@ -61,7 +61,7 @@ kapun-util-rust = { path = "../../kapun-util/rust", default-features = false }
 kapun-crypto-rust = { path = "../../kapun-crypto/rust", default-features = false }
 kapun-credential-core-rust = { path = "../../kapun-credential-core/rust", default-features = false }
 kapun-dcql-rust = { path = "../../kapun-dcql/rust", default-features = false }
-kapun-dcql-bbs-rust = { path = "../../kapun-dcql-bbs/rust", default-features = false }
+kapun-dcql-bbs-rust = { path = "../../kapun-dcql-bbs/rust", default-features = false, optional = true }
 kapun-dcql-mdoc-rust = { path = "../../kapun-dcql-mdoc/rust", default-features = false }
 kapun-dcql-sdjwt-rust = { path = "../../kapun-dcql-sdjwt/rust", default-features = false }
 kapun-dcql-w3c-rust = { path = "../../kapun-dcql-w3c/rust", default-features = false }
@@ -106,15 +106,13 @@ default = [
     "oid4vp",
     "reqwest",
     "reqwest_cookies",
-    "rdf-util",
-
 ]
 uniffi = [
     "dep:uniffi",
     "dep:tokio",
     "kapun-credential-core-rust/uniffi",
     "kapun-dcql-rust/uniffi",
-    "kapun-dcql-bbs-rust/uniffi",
+    "kapun-dcql-bbs-rust?/uniffi",
     "kapun-dcql-mdoc-rust/uniffi",
     "kapun-dcql-sdjwt-rust/uniffi",
     "kapun-dcql-w3c-rust/uniffi",
@@ -122,6 +120,7 @@ uniffi = [
     "kapun-issuance-rust/uniffi",
     "kapun-trust-rust/uniffi",
 ]
+bbs = ["dep:kapun-dcql-bbs-rust", "dep:rdf-util"]
 oid4vp = ["dep:reqwest", "kapun-issuance-rust/oid4vp"]
 reqwest = ["dep:reqwest", "dep:reqwest-middleware", "dep:reqwest-retry"]
 reqwest_cookies = ["dep:reqwest_cookie_store"]

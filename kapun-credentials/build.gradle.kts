@@ -34,7 +34,6 @@ kotlin {
         commonMain.dependencies {
             api(project(":kapun-credential-core"))
             api(project(":kapun-dcql"))
-            api(project(":kapun-dcql-bbs"))
             api(project(":kapun-dcql-mdoc"))
             api(project(":kapun-dcql-sdjwt"))
             api(project(":kapun-dcql-w3c"))

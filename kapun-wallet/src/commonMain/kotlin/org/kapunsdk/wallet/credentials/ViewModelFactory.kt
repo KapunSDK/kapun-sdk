@@ -19,7 +19,6 @@ package org.kapunsdk.wallet.credentials
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.*
-import org.kapunsdk.credentials.Bbs
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.W3C
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
@@ -62,7 +61,6 @@ import org.kapunsdk.wallet.process.presentation.ZkpOptions
 import org.kapunsdk.wallet.resources.StringResourceProvider
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
-import uniffi.kapun_crypto_rust.base64UrlDecode
 import uniffi.kapun_dcql_rust.Credential
 import uniffi.kapun_dcql_rust.CredentialQuery
 import uniffi.kapun_dcql_rust.getRequestedAttributes
@@ -119,10 +117,6 @@ class ViewModelFactory private constructor(
                     iat to exp
                 }
 
-                CredentialType.BbsTermwise -> {
-                    null to null
-                }
-
                 CredentialType.W3C_VCDM -> {
                     val claims = W3C.parse(credential.payload).asJson()
                     val validFrom = claims["iat"].asLong()
@@ -139,7 +133,7 @@ class ViewModelFactory private constructor(
                     validFrom to validUntil
                 }
 
-                CredentialType.Unknown -> {
+                CredentialType.BbsTermwise, CredentialType.Unknown -> {
                     null to null
                 }
             }
@@ -154,14 +148,6 @@ class ViewModelFactory private constructor(
                     mdocAsJsonRepresentation(credential.payload)
                 }
 
-                CredentialType.BbsTermwise -> {
-                    runCatching {
-                        val cred = Json.parseToJsonElement(base64UrlDecode(credential.payload).decodeToString())
-                        val document = cred.jsonObject["document"]!!
-                        bbsJson(base64UrlDecode(document.jsonPrimitive.content).decodeToString())
-                    }.getOrNull() ?: ""
-                }
-
                 CredentialType.W3C_VCDM -> {
                     Json.encodeToString(W3C.parse(credential.payload).asJson())
                 }
@@ -170,7 +156,7 @@ class ViewModelFactory private constructor(
                     Json.encodeToString(W3C.OpenBadge303.parseSerialized(credential.payload).asJson())
                 }
 
-                CredentialType.Unknown -> {
+                CredentialType.BbsTermwise, CredentialType.Unknown -> {
                     ""
                 }
             }
@@ -185,10 +171,6 @@ class ViewModelFactory private constructor(
                     null
                 }
 
-                CredentialType.BbsTermwise -> {
-                    null
-                }
-
                 CredentialType.W3C_VCDM -> {
                     W3C.parse(credential.payload).isSignatureValid()
                 }
@@ -199,7 +181,7 @@ class ViewModelFactory private constructor(
                         .isSignatureValid()
                 }
 
-                CredentialType.Unknown -> {
+                CredentialType.BbsTermwise, CredentialType.Unknown -> {
                     null
                 }
             }
@@ -277,12 +259,10 @@ class ViewModelFactory private constructor(
         val credential =
             identity.credentials.firstOrNull { it.metadata.credentialType == CredentialType.SdJwt }
                 ?: identity.credentials.firstOrNull { it.metadata.credentialType == CredentialType.Mdoc }
-                ?: identity.credentials.firstOrNull { it.metadata.credentialType == CredentialType.BbsTermwise }
                 ?: identity.credentials.firstOrNull { it.metadata.credentialType == CredentialType.W3C_VCDM }
                 ?: identity.credentials.firstOrNull { it.metadata.credentialType == CredentialType.OpenBadge303 }
                 ?: return null
         var possibleSdJwt: SdJwt? = null
-        var possibleBbs: Bbs? = null
         var possibleW3C: W3C? = null
         var possibleOpenBadge303: W3C.OpenBadge303? = null
 
@@ -300,10 +280,7 @@ class ViewModelFactory private constructor(
                 }
 
                 CredentialType.BbsTermwise -> {
-                    runCatching {
-                        possibleBbs = Bbs.parse(credential.payload)
-                        json.encodeToString(possibleBbs.body())
-                    }.getOrNull() ?: return null
+                    return null
                 }
 
                 CredentialType.W3C_VCDM -> {
@@ -434,30 +411,7 @@ class ViewModelFactory private constructor(
                     }
 
                     CredentialType.BbsTermwise -> {
-                        val bbs = possibleBbs ?: return null
-                        val ocaType =
-                            bbs.body()["http://schema.org/ocaUrl"].asString()?.let { OcaType.Reference(it) }
-                                ?: identity.credentials.firstOrNull()?.let {
-                                    OcaType.BuiltIn.FromMetadata(
-                                        "metadata://${it.docType}",
-                                    )
-                                }
-                        ocaType?.let {
-                            ocaIdentityMapper.mapIdentity(
-                                ocaRepository = ocaRepository,
-                                it,
-                                identity,
-                                jsonContent,
-                                activities,
-                                identity.credentials,
-                            )
-                        } ?: fallbackIdentityMapper.mapIdentity(
-                            CredentialType.BbsTermwise,
-                            identity,
-                            jsonContent,
-                            activities,
-                            identity.credentials,
-                        )
+                        return null
                     }
 
                     CredentialType.W3C_VCDM -> {
@@ -630,11 +584,7 @@ class ViewModelFactory private constructor(
             }
 
             CredentialType.BbsTermwise -> {
-                runCatching {
-                    val cred = Json.parseToJsonElement(base64UrlDecode(credential.payload).decodeToString())
-                    val document = cred.jsonObject["document"]!!
-                    bbsJson(base64UrlDecode(document.jsonPrimitive.content).decodeToString())!!
-                }.getOrNull() ?: return null
+                return null
             }
 
             CredentialType.W3C_VCDM -> {

@@ -17,8 +17,6 @@ under the License.
 package org.kapunsdk
 
 import kotlinx.serialization.json.Json
-import org.kapunsdk.credentials.Bbs
-import org.kapunsdk.credentials.BbsPresentation
 import org.kapunsdk.credentials.Mdoc
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.W3C
@@ -264,27 +262,6 @@ private fun checkMetaMdoc(
     return Result.success(Unit)
 }
 
-private fun checkMetaBbs(
-    meta: Meta,
-    types: List<String>,
-): Result<Unit> {
-    // BBS and W3C use the same metadata structure
-    if (meta !is Meta.W3c) {
-        return Result.failure(InvalidCredentialQueryMetaException("BBS", meta.toString()))
-    }
-
-    return if (meta.credentialTypes.intersect(types).isEmpty()) {
-        Result.failure(
-            InvalidCredentialTypeException(
-                meta.credentialTypes,
-                types,
-            ),
-        )
-    } else {
-        Result.success(Unit)
-    }
-}
-
 private fun checkMetaW3C(meta: Meta): Result<Unit> =
     Result.failure(InvalidCredentialQueryMetaException("W3C", meta.toString()))
 
@@ -307,11 +284,6 @@ private fun getCredentialType(
     vpToken: String,
     expectedFormat: String,
 ): Result<CredentialType> {
-    // BBS term-wise has unique formats
-    if (Bbs.BBS_TERMWISE_FORMATS.contains(expectedFormat)) {
-        return Result.success(CredentialType.BbsTermwise)
-    }
-
     // Mdoc has unique formats
     if (Mdoc.MDOC_FORMATS.contains(expectedFormat)) {
         return Result.success(CredentialType.Mdoc)
@@ -414,23 +386,7 @@ private fun checkCredentialQuery(
         }
 
         CredentialType.BbsTermwise -> {
-            val result =
-                runCatching {
-                    checkVpToken(CredentialType.BbsTermwise, vpToken, query.id)
-                }.getOrElse { return Result.failure(it) }
-            val bbs = BbsPresentation.parse(vpToken)
-
-            query.meta?.let {
-                checkMetaBbs(it, bbs.vcTypes())
-                    .exceptionOrNull()
-                    ?.let { e -> return Result.failure(e) }
-            }
-
-            checkCredentialQuery(
-                query,
-                bbs.claims(),
-                bbs.getNumDisclosed(),
-            ).map { result }
+            Result.failure(UnknownCredentialQueryFormatException(query.format))
         }
 
         CredentialType.W3C_VCDM -> {

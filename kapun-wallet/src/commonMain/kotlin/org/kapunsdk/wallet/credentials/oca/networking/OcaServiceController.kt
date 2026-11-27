@@ -25,7 +25,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.Url
 import io.ktor.util.encodeBase64
 import kotlinx.serialization.json.Json
-import org.kapunsdk.credentials.Bbs
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.W3C
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
@@ -33,8 +32,6 @@ import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.toJson
 import org.kapunsdk.issuance.metadata.data.CredentialConfiguration
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadataClaims
-import org.kapunsdk.util.extensions.asObject
-import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.wallet.credentials.format.mdoc.MdocUtils
 import org.kapunsdk.wallet.credentials.mapping.defaults.OcaBundleFactory
 import org.kapunsdk.wallet.credentials.metadata.asMetadataFormat
@@ -85,11 +82,7 @@ class OcaServiceController(
                 }
 
                 CredentialType.BbsTermwise -> {
-                    runCatching {
-                        json.encodeToString(
-                            Bbs.parse((credential.credential as CredentialFormat.BbsTermWise).v1).body(),
-                        )
-                    }.getOrNull() ?: return null
+                    return null
                 }
 
                 CredentialType.W3C_VCDM -> {
@@ -130,12 +123,7 @@ class OcaServiceController(
                 }
 
                 CredentialType.BbsTermwise -> {
-                    Bbs
-                        .parse(credentialPayload)
-                        .body()
-                        .asObject()
-                        ?.get("@id")
-                        ?.asString() ?: return null
+                    return null
                 }
 
                 CredentialType.W3C_VCDM -> {
@@ -159,7 +147,6 @@ class OcaServiceController(
                 when (it) {
                     is CredentialConfiguration.Mdoc -> it.doctype == docType
                     is CredentialConfiguration.SdJwt -> it.vct == docType
-                    is CredentialConfiguration.Bbs -> it.format == "zkp_vc"
                     else -> false
                 }
             }
@@ -177,14 +164,13 @@ class OcaServiceController(
                 null
             }
 
-        val metadataType = (credentialConfiguration as? CredentialConfiguration.Bbs)?.vct ?: docType
         val bundle =
             OcaBundleFactory.createOcaFromDisplayMetadata(
                 locale,
                 stringResourceProvider,
                 backgroundImage,
                 metadata,
-                metadataType,
+                docType,
                 jsonContent,
             )
         return bundle?.let { json.encodeToString(it) }

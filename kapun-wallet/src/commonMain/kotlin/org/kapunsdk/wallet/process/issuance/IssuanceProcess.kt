@@ -18,9 +18,6 @@ package org.kapunsdk.wallet.process.issuance
 
 import io.ktor.client.plugins.ResponseException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import org.kapunsdk.credentials.Bbs
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.W3C
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
@@ -46,10 +43,8 @@ import org.kapunsdk.wallet.credentials.format.sdjwt.getRenderMetadata
 import org.kapunsdk.wallet.credentials.metadata.asMetadataFormat
 import org.kapunsdk.wallet.credentials.oca.OcaRepository
 import org.kapunsdk.wallet.credentials.oca.networking.OcaServiceController
-import uniffi.kapun_crypto_rust.base64UrlDecode
 import uniffi.kapun_wallet_rust.Credential
 import uniffi.kapun_wallet_rust.CredentialFormat
-import uniffi.kapun_wallet_rust.bbsJson
 import kotlin.io.encoding.Base64
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -159,18 +154,7 @@ abstract class IssuanceProcess(
                 }
 
                 CredentialType.BbsTermwise -> {
-                    runCatching {
-                        // TODO: Get Issuer Id / Public Key / ... Metadata
-                        val cred = Json.parseToJsonElement(base64UrlDecode(credentialPayload).decodeToString())
-                        val document = cred.jsonObject["document"]!!
-                        val bbs =
-                            Json.parseToJsonElement(
-                                bbsJson(base64UrlDecode(document.jsonPrimitive.content).decodeToString()) ?: "{}",
-                            )
-                        bbs.jsonObject["https://www.w3.org/2018/credentials#credentialSubject"]!!
-                            .jsonObject["@id"]!!
-                            .jsonPrimitive.content
-                    }.getOrNull() ?: return null
+                    return null
                 }
 
                 CredentialType.W3C_VCDM -> {
@@ -247,7 +231,7 @@ abstract class IssuanceProcess(
                 }
 
                 CredentialType.BbsTermwise -> {
-                    Bbs.parse(credentialPayload).body()["@id"].asString() ?: return null
+                    return null
                 }
 
                 CredentialType.W3C_VCDM -> {
@@ -293,8 +277,7 @@ abstract class IssuanceProcess(
                 }
 
                 is CredentialFormat.BbsTermWise -> {
-                    val bbs = Bbs.parse(credential.credential.getPayload()).body()
-                    bbs["http://schema.org/ocaUrl"].asString()
+                    return null
                 }
 
                 is CredentialFormat.W3c -> {

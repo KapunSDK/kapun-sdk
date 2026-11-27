@@ -6,7 +6,7 @@ The repository also contains sample Android wallet and verifier applications and
 
 ## What it covers
 
-- Credential formats: ISO mdoc, SD-JWT VC, W3C Verifiable Credentials, BBS, and Open Badges
+- Credential formats: ISO mdoc, SD-JWT VC, W3C Verifiable Credentials, and Open Badges
 - Protocols and queries: OpenID4VCI, OpenID4VP, DCQL, and BLE proximity presentation
 - Building blocks for wallets, issuers, verifiers, cryptography, trust, and credential visualization
 
@@ -92,27 +92,29 @@ sdk.dir=/path/to/your/android/sdk
 
 The sample sources are available in [`examples/android-wallet`](examples/android-wallet), [`examples/android-verifier`](examples/android-verifier), and [`sample-ios-kapun.xcodeproj`](sample-ios-kapun.xcodeproj).
 
+## BBS support
+
+The Gradle build on this branch omits the BBS module. The Rust wallet keeps its BBS implementation behind the opt-in Cargo feature `bbs`. W3C credentials and Open Badges are separate Kapun modules and remain enabled.
+
 ## Use the published SDK
 
-Released artifacts are available from Maven Central. Add `mavenCentral()` to your repositories and depend on the module you need, for example:
+This branch builds Kapun 1.0.3 without BBS as version `1.0.3-nobbs1`. Once the variant is available in your Maven repository, use that version for all Kapun modules in your application.
 
 ```kotlin
 dependencies {
-    implementation("org.kapunsdk:kapun-wallet:1.0.0")
+    implementation("org.kapunsdk:kapun-wallet:1.0.3-nobbs1")
 }
 ```
-
-Replace `1.0.0` with the release you want.
 
 ## Publish locally
 
 To publish JVM artifacts to your local Maven repository:
 
 ```bash
-./gradlew publishJvmPublicationToMavenLocal -PARTIFACT_VERSION=1.0.0-LOCAL
+./gradlew publishJvmPublicationToMavenLocal
 ```
 
-The resulting JVM coordinates use the `org.kapunsdk` group, for example `org.kapunsdk:kapun-trust-jvm:1.0.0-LOCAL`. Publishing all targets requires the corresponding Rust toolchains. Release signing is disabled by default.
+The resulting JVM coordinates use the `org.kapunsdk` group, for example `org.kapunsdk:kapun-trust-jvm:1.0.3-nobbs1`. Publishing all targets requires the corresponding Rust toolchains. Release signing is disabled by default.
 
 ## Get involved
 

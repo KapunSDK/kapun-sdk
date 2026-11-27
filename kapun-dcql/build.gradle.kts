@@ -67,7 +67,6 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlin.serialization)
             implementation(project(":kapun-credentials"))
-            implementation(project(":kapun-dcql-bbs"))
             implementation(project(":kapun-dcql-mdoc"))
             implementation(project(":kapun-dcql-sdjwt"))
             implementation(project(":kapun-dcql-w3c"))

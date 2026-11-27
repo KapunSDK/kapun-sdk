@@ -18,8 +18,6 @@ package org.kapunsdk.wallet.process.refresh.eaa
 
 import io.ktor.client.plugins.ResponseException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.W3C
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
@@ -49,7 +47,6 @@ import org.kapunsdk.wallet.crypto.SecureHardwareAccess
 import org.kapunsdk.wallet.crypto.SigningProvider
 import org.kapunsdk.wallet.extensions.asErrorState
 import org.kapunsdk.wallet.keyvalue.KeyValueRepository
-import uniffi.kapun_crypto_rust.base64UrlDecode
 import uniffi.kapun_wallet_rust.*
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -278,18 +275,7 @@ class EaaRefreshProcess(
                 }
 
                 CredentialType.BbsTermwise -> {
-                    kotlin
-                        .runCatching {
-                            val cred = Json.parseToJsonElement(base64UrlDecode(credentialPayload).decodeToString())
-                            val document = cred.jsonObject["document"]!!
-                            val bbs =
-                                Json.parseToJsonElement(
-                                    bbsJson(base64UrlDecode(document.jsonPrimitive.content).decodeToString()) ?: "{}",
-                                )
-                            bbs.jsonObject["https://www.w3.org/2018/credentials#credentialSubject"]!!
-                                .jsonObject["@id"]!!
-                                .jsonPrimitive.content
-                        }.getOrNull() ?: return null
+                    return null
                 }
 
                 CredentialType.W3C_VCDM -> {

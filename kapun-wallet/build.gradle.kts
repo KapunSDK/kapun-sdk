@@ -105,7 +105,6 @@ kotlin {
             api(project(":kapun-util"))
             api(project(":kapun-credentials"))
             api(project(":kapun-dcql"))
-            implementation(project(":kapun-dcql-bbs"))
             implementation(project(":kapun-dcql-mdoc"))
             implementation(project(":kapun-dcql-sdjwt"))
             implementation(project(":kapun-dcql-w3c"))

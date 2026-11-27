@@ -23,6 +23,26 @@ members = [
     "crates/kapun-crypto-provider",
     "workspace-hack",
 ]
+default-members = [
+    "kapun-credential-core/rust",
+    "kapun-dcql-mdoc/rust",
+    "kapun-dcql-sdjwt/rust",
+    "kapun-dcql-w3c/rust",
+    "kapun-dcql-openbadges/rust",
+    "kapun-crypto/rust",
+    "kapun-dcql/rust",
+    "kapun-issuance/rust",
+    "kapun-presentation/rust",
+    "kapun-trust/rust",
+    "kapun-util/rust",
+    "kapun-wallet/rust",
+    "kapun-pdf/rust",
+    "crates/rdf-util",
+    "crates/kapun-x509/kapun-x509",
+    "crates/kapun-x509/kapun-x509-cli",
+    "crates/kapun-crypto-provider",
+]
+
 [workspace.dependencies]
 serde_json = "1.0.149"
 sha2 = "0.10.8"

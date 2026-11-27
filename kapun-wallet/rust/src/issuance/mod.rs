@@ -477,8 +477,20 @@ mod issuance {
                     .map_err(|e| anyhow!(e))?;
             dpop_auth.set_profile_version(credential_issuer_metadata.profile_version.clone())?;
 
-            let credential_configuration_ids =
+            let mut credential_configuration_ids: Vec<String> =
                 serde_json::from_str(&oidc_metadata.credential_configuration_ids)?;
+            credential_configuration_ids.retain(|id| {
+                cfg!(feature = "bbs")
+                    || !credential_issuer_metadata
+                        .credential_configurations_supported
+                        .get(id)
+                        .is_some_and(|config| {
+                            matches!(
+                                credential_formats::CredentialFormat::from(&config.credential_format),
+                                credential_formats::CredentialFormat::ZkpVc
+                            )
+                        })
+            });
 
             Ok(Self {
                 metadata_fetcher,
@@ -654,6 +666,9 @@ mod issuance {
             batch_subject: Arc<dyn BatchSigner>,
             is_for_pre_authorized_code: bool,
         ) -> Result<IssuedCredentials, ApiError> {
+            if !cfg!(feature = "bbs") && credential_type == CredentialType::BbsTermWise {
+                return Err(anyhow!("BBS credential issuance is disabled").into());
+            }
             // get from scope
             let cred_issuer_meta = {
                 let meta = self.credential_issuer_metadata.lock()?;
@@ -949,10 +964,9 @@ mod issuance {
                             CredentialType::SdJwt
                         } else if kapun_dcql_mdoc_rust::mdoc::decode_mdoc(&payload).is_ok() {
                             CredentialType::Mdoc
-                        } else if kapun_dcql_bbs_rust::bbs::decode_bbs(&payload).is_ok() {
-                            CredentialType::BbsTermWise
                         } else {
-                            return Err(anyhow!("no credential type specified").into());
+                            detect_bbs_credential(&payload)
+                                .ok_or_else(|| anyhow!("no credential type specified"))?
                         };
                     vec![CredentialResult::CredentialType(Credential {
                         credential: match credential_type {
@@ -998,6 +1012,9 @@ mod issuance {
             subjects: Vec<Arc<SecureSubject>>,
             is_for_pre_authorized_code: bool,
         ) -> Result<IssuedCredentials, ApiError> {
+            if !cfg!(feature = "bbs") && credential_type == CredentialType::BbsTermWise {
+                return Err(anyhow!("BBS credential issuance is disabled").into());
+            }
             // get from scope
             let cred_issuer_meta = {
                 let meta = self.credential_issuer_metadata.lock()?;
@@ -2075,6 +2092,7 @@ mod issuance {
                     .get(cred_config_id)
                     .ok_or(anyhow!("No configuration found"))?;
                 // if we have a bbs force issuance of just one credential
+                #[cfg(feature = "bbs")]
                 let batch_size = if matches!(
                     credential_formats::CredentialFormat::from(&cred_config.credential_format),
                     credential_formats::CredentialFormat::ZkpVc
@@ -2570,6 +2588,7 @@ mod issuance {
                     Some(CredentialType::SdJwt)
                 }
                 credential_formats::CredentialFormat::MsoMdoc => Some(CredentialType::Mdoc),
+                #[cfg(feature = "bbs")]
                 credential_formats::CredentialFormat::ZkpVc => Some(CredentialType::BbsTermWise),
                 _ => {
                     log_debug!("ISSUANCE", &format!("invalid format: {:?}", format));
@@ -2597,13 +2616,21 @@ mod issuance {
 
             return if kapun_dcql_mdoc_rust::mdoc::decode_mdoc(&payload).is_ok() {
                 Some(CredentialType::Mdoc)
-            } else if kapun_dcql_bbs_rust::bbs::decode_bbs(&payload).is_ok() {
-                Some(CredentialType::BbsTermWise)
             } else {
-                log_debug!("ISSUANCE", &format!("invalid format: {:?}", format));
-                None
+                detect_bbs_credential(payload).or_else(|| {
+                    log_debug!("ISSUANCE", &format!("invalid format: {:?}", format));
+                    None
+                })
             };
         }
+    }
+
+    fn detect_bbs_credential(_payload: &str) -> Option<CredentialType> {
+        #[cfg(feature = "bbs")]
+        if kapun_dcql_bbs_rust::bbs::decode_bbs(_payload).is_ok() {
+            return Some(CredentialType::BbsTermWise);
+        }
+        None
     }
 
     // Simplified openid4vci::credential_response::CredentialResponse for only Immediate credentials
@@ -2728,14 +2755,16 @@ mod issuance {
     fn is_supported_credential_configuration(
         cred_config: &CredentialConfigurationsSupportedObject,
     ) -> bool {
-        if !matches!(
-            credential_formats::CredentialFormat::from(&cred_config.credential_format),
+        let format = credential_formats::CredentialFormat::from(&cred_config.credential_format);
+        let supported = match format {
             credential_formats::CredentialFormat::VcIetfSdJwt
-                | credential_formats::CredentialFormat::VcIetfSdJwtLegacy
-                | credential_formats::CredentialFormat::MsoMdoc
-                | credential_formats::CredentialFormat::ZkpVc
-                | credential_formats::CredentialFormat::W3cSdJwt
-        ) {
+            | credential_formats::CredentialFormat::VcIetfSdJwtLegacy
+            | credential_formats::CredentialFormat::MsoMdoc
+            | credential_formats::CredentialFormat::W3cSdJwt => true,
+            credential_formats::CredentialFormat::ZkpVc => cfg!(feature = "bbs"),
+            _ => false,
+        };
+        if !supported {
             return false;
         }
         if let Some(key_proof_metadata) = cred_config.proof_types_supported.get(&ProofType::Jwt) {

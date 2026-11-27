@@ -26,7 +26,6 @@ internal object KapunNativeLibrary {
             "kapun_crypto_rust",
             "kapun_credential_core_rust",
             "kapun_dcql_rust",
-            "kapun_dcql_bbs_rust",
             "kapun_dcql_mdoc_rust",
             "kapun_dcql_sdjwt_rust",
             "kapun_dcql_w3c_rust",

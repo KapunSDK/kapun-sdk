@@ -27,6 +27,7 @@ use mdoc::helper::CBorHelper;
 use serde::{Deserialize, Serialize};
 use std::{sync::Arc, time::UNIX_EPOCH};
 
+#[cfg(feature = "bbs")]
 pub mod bbs;
 pub mod mdoc;
 pub mod sdjwt;

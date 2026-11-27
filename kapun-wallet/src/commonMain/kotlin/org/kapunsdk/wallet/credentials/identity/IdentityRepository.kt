@@ -279,7 +279,6 @@ class IdentityRepository private constructor(
     private fun List<CredentialEntity>.firstRepresentativeCredentialId(): Long? =
         firstOrNull { it.credential_type == CredentialType.SdJwt }?.id
             ?: firstOrNull { it.credential_type == CredentialType.Mdoc }?.id
-            ?: firstOrNull { it.credential_type == CredentialType.BbsTermwise }?.id
             ?: firstOrNull { it.credential_type == CredentialType.W3C_VCDM }?.id
             ?: firstOrNull { it.credential_type == CredentialType.OpenBadge303 }?.id
             ?: firstOrNull()?.id

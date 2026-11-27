@@ -60,7 +60,6 @@ import org.kapunsdk.wallet.process.refresh.eaa.EaaRefreshProcess
 import org.kapunsdk.wallet.process.refresh.eaa.EaaRefreshProcessStep
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import uniffi.kapun_dcql_bbs_rust.DeviceBindingType
 import uniffi.kapun_wallet_rust.ApiException
 import uniffi.kapun_wallet_rust.GenericException
 import uniffi.kapun_wallet_rust.VerifiableCredential
@@ -98,7 +97,6 @@ class RemotePresentationProcess(
         selectedId: String? = null,
         origin: String? = null,
         useLegacyVpToken: Boolean = false,
-        zkpDeviceBindingType: DeviceBindingType = DeviceBindingType.SIGMA,
     ): RemotePresentationProcessStep {
         return try {
             presentationProcess =
@@ -108,7 +106,6 @@ class RemotePresentationProcess(
                     signingProvider,
                     origin = origin,
                     useLegacyVpToken = useLegacyVpToken,
-                    zkpDeviceBindingType = zkpDeviceBindingType,
                 )
             initializeMetadata(
                 qrCodeData,
