@@ -98,7 +98,7 @@ jobs:
           java-version: "17"
 
       - name: Setup rust Tool Chain
-        uses: actions-rust-lang/setup-rust-toolchain@v2.0.0
+        uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
         with:
           toolchain: "1.99.1"
           # Release publication still builds all supported targets itself. Keep only the Cargo
