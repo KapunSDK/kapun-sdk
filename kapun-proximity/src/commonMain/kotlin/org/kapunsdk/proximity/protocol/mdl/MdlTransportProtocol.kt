@@ -275,7 +275,10 @@ internal class MdlTransportProtocol(
             null -> !l2capFallbackTriggered && l2capHasUsed()
         }
 
-    /** Prevent a peer's normal close after receiving the VP from being treated as L2CAP failure. */
+    /**
+     * The response has been sent (wallet) or received (verifier). From now on the peer closing the
+     * L2CAP channel ends the session instead of triggering the GATT fallback.
+     */
     fun markSessionCompleted() {
         sessionCompleted = true
         when (val protocol = l2capProtocol()) {
@@ -392,10 +395,13 @@ internal class MdlTransportProtocol(
                 if (suppressSidecarCallbacks || activeSidecarTransport != transport) return
                 if (transport == SidecarTransport.L2CAP) {
                     if (sessionCompleted) {
-                        Logger(TAG).debug("L2CAP peer closed after successful session completion; leaving GATT idle")
+                        // The response has been handed to the channel; the peer closing it is the
+                        // regular end of the session, not a reason to retry over GATT.
+                        Logger(TAG).debug("L2CAP peer closed after the response was sent; ending the session")
                         activeSidecarTransport = null
                         l2capFallbackTriggered = true
                         disconnectSidecar(SidecarTransport.L2CAP)
+                        upstreamListener?.onDisconnected()
                         return
                     }
                     Logger(TAG).warn("Active L2CAP sidecar disconnected; continuing this session over GATT")

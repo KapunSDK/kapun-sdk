@@ -43,7 +43,10 @@ sealed interface ProximityVerifierState {
         val result: T,
     ) : ProximityVerifierState
 
-    /** The wallet terminated the session with a reason (e.g., user declined) */
+    /**
+     * The wallet ended the session before sending a response, e.g. because the holder declined.
+     * [TerminationReason.SESSION_TERMINATION] is the regular ISO way of doing that.
+     */
     data class Terminated(
         val reason: TerminationReason,
     ) : ProximityVerifierState
@@ -57,13 +60,31 @@ sealed interface ProximityVerifierState {
     ) : ProximityVerifierState
 }
 
-// Status codes follow ISO-18013-5 / Table 8 SessionData.status values.
+/**
+ * `SessionData.status` values as defined by ISO/IEC 18013-5.
+ *
+ * These are the session-level codes only. They must not be confused with the `DeviceResponse.status`
+ * codes (0 OK, 10 general error, 11 CBOR decoding error, 12 CBOR validation error), which are a
+ * separate table and travel inside the encrypted response.
+ */
 enum class TerminationReason(
     val code: Long,
 ) {
-    GENERAL_ERROR(10),
-    READER_AUTHENTICATION_ERROR(20),
-    REQUEST_REJECTED(21),
+    /** 10: Error, session encryption. */
+    SESSION_ENCRYPTION_ERROR(10),
+
+    /** 11: Error, CBOR decoding. */
+    CBOR_DECODING_ERROR(11),
+
+    /** 20: Session termination. Regular end of a session, sent by either party. */
+    SESSION_TERMINATION(20),
+
+    /**
+     * 21: Not an ISO value. Kapun wallets before 1.1.0 sent it when the holder declined.
+     * Only recognised on receipt so verifiers keep working with older wallets; never sent.
+     */
+    LEGACY_REQUEST_REJECTED(21),
+
     UNKNOWN(-1),
     ;
 

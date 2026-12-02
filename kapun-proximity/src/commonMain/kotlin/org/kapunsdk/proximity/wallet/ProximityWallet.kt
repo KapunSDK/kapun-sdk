@@ -79,7 +79,13 @@ class ProximityWallet private constructor(
 ) {
     companion object {
         private const val TAG = "ProximityWallet"
-        private const val L2CAP_COMPLETION_CLEANUP_DELAY_MS = 1_000L
+
+        /**
+         * How long the wallet keeps the L2CAP session open after sending the response, waiting for the
+         * verifier to end it (status 20 or channel close). If the verifier stays silent, the wallet ends the
+         * session itself with status 20 and still treats the presentation as completed.
+         */
+        private const val L2CAP_SESSION_END_TIMEOUT_MS = 5_000L
 
         fun createReverse(
             protocol: ProximityProtocol,
@@ -239,7 +245,7 @@ class ProximityWallet private constructor(
     private var verifierName: String? = null
 
     private var deviceEngagementSent = false
-    private var l2capCleanupJob: Job? = null
+    private var l2capSessionEndTimeoutJob: Job? = null
     private var l2capTerminationSent = false
 
     init {
@@ -262,10 +268,18 @@ class ProximityWallet private constructor(
                 }
 
                 override fun onDisconnected() {
-                    if (walletStateMutable.value !is ProximityWalletState.Error &&
-                        walletStateMutable.value !is ProximityWalletState.PresentationCompleted &&
-                        !markSubmissionCompleted()
+                    if (walletStateMutable.value is ProximityWalletState.Error ||
+                        walletStateMutable.value is ProximityWalletState.PresentationCompleted
                     ) {
+                        return
+                    }
+                    if (markSubmissionCompleted()) {
+                        // The verifier closed the channel after receiving the response. Release the rest
+                        // of the BLE transport (GATT server, advertiser) as well.
+                        if ((transportProtocol as? MdlTransportProtocol)?.hasUsedL2cap() == true) {
+                            this@ProximityWallet.scope.launch { disconnect() }
+                        }
+                    } else {
                         walletStateMutable.update { ProximityWalletState.Disconnected }
                     }
                 }
@@ -374,10 +388,7 @@ class ProximityWallet private constructor(
                 Logger(TAG).debug("submitDocument progress: sent=$sent total=$total progress=$progress")
                 walletStateMutable.update { ProximityWalletState.SubmittingDocuments(progress = progress) }
                 if (progress != null && progress >= 1.0) {
-                    markSubmissionCompleted()
-                    if (walletStateMutable.value is ProximityWalletState.PresentationCompleted) {
-                        scheduleL2capCleanup()
-                    }
+                    onResponseWritten()
                 }
             }
         }.onFailure { error ->
@@ -396,14 +407,8 @@ class ProximityWallet private constructor(
             return false
         }
 
-        // Build SessionData with null payload and status=user declined
-        val sessionData =
-            encodeCbor(
-                mapOf(
-                    "data" to Value.Null,
-                    "status" to TerminationReason.REQUEST_REJECTED.code,
-                ).toCbor(),
-            )
+        // ISO 18013-5 has no "declined" status: the holder declining is a regular session termination.
+        val sessionData = MdlSessionData.encodeStatus(TerminationReason.SESSION_TERMINATION.code)
 
         // Transport layer handles fragmentation; payload is already CBOR encoded
         l2capTerminationSent = true
@@ -416,8 +421,8 @@ class ProximityWallet private constructor(
     }
 
     fun disconnect() {
-        l2capCleanupJob?.cancel()
-        l2capCleanupJob = null
+        l2capSessionEndTimeoutJob?.cancel()
+        l2capSessionEndTimeoutJob = null
         val previousState = walletStateMutable.value
         sendL2capSessionTermination(previousState)
         transportProtocol.disconnect()
@@ -439,13 +444,8 @@ class ProximityWallet private constructor(
             return
         }
 
-        val termination =
-            encodeCbor(
-                mapOf(
-                    "data" to Value.Null,
-                    "status" to TerminationReason.GENERAL_ERROR.code,
-                ).toCbor(),
-            )
+        // 10 would mean "session encryption error" in SessionData; ending the session early is plain 20.
+        val termination = MdlSessionData.encodeStatus(TerminationReason.SESSION_TERMINATION.code)
         runCatching {
             Logger(TAG).debug("Sending ISO session termination over active L2CAP before closing the channel")
             transportProtocol.sendMessage(termination, null)
@@ -455,26 +455,34 @@ class ProximityWallet private constructor(
         }
     }
 
-    private fun scheduleL2capCleanup() {
-        val mdlTransport = transportProtocol as? MdlTransportProtocol ?: return
-        if (walletStateMutable.value !is ProximityWalletState.PresentationCompleted) return
-        if (!mdlTransport.hasUsedL2cap()) return
+    /**
+     * Called once the whole response has been handed to the transport.
+     *
+     * Over GATT every chunk is confirmed by the stack, so the presentation is complete. Over L2CAP the
+     * bytes may still be queued locally, so the wallet keeps the channel open and stays in
+     * [ProximityWalletState.SubmittingDocuments] until the verifier ends the session with status 20 or
+     * closes the channel, or until [L2CAP_SESSION_END_TIMEOUT_MS] passes. All paths lead to
+     * [markSubmissionCompleted].
+     */
+    private fun onResponseWritten() {
+        val mdlTransport = transportProtocol as? MdlTransportProtocol
+        if (mdlTransport?.hasUsedL2cap() != true) {
+            markSubmissionCompleted()
+            return
+        }
+        if (l2capSessionEndTimeoutJob?.isActive == true) return
 
-        l2capCleanupJob?.cancel()
+        // A verifier closing the channel from now on is the regular session end, not a GATT fallback.
+        mdlTransport.markSessionCompleted()
         Logger(TAG).debug(
-            "L2CAP presentation sent; waiting ${L2CAP_COMPLETION_CLEANUP_DELAY_MS}ms for reader termination before closing channel",
+            "L2CAP response queued; waiting up to ${L2CAP_SESSION_END_TIMEOUT_MS}ms for the verifier to end the session",
         )
-        l2capCleanupJob =
+        l2capSessionEndTimeoutJob =
             scope.launch {
-                delay(L2CAP_COMPLETION_CLEANUP_DELAY_MS)
-                if (walletStateMutable.value is ProximityWalletState.PresentationCompleted &&
-                    mdlTransport.hasUsedL2cap()
-                ) {
-                    Logger(
-                        TAG,
-                    ).debug(
-                        "L2CAP reader did not terminate the channel; closing BLE transport after completion timeout",
-                    )
+                delay(L2CAP_SESSION_END_TIMEOUT_MS)
+                if (walletStateMutable.value is ProximityWalletState.SubmittingDocuments) {
+                    // disconnect() sends status 20 over L2CAP and marks the submission as completed.
+                    Logger(TAG).debug("Verifier did not end the L2CAP session; ending it with status 20")
                     disconnect()
                 }
             }
@@ -782,6 +790,8 @@ class ProximityWallet private constructor(
     private fun markSubmissionCompleted(): Boolean =
         if (walletStateMutable.value is ProximityWalletState.SubmittingDocuments) {
             Logger(TAG).debug("markSubmissionCompleted: transitioning to PresentationCompleted")
+            l2capSessionEndTimeoutJob?.cancel()
+            l2capSessionEndTimeoutJob = null
             (transportProtocol as? MdlTransportProtocol)?.markSessionCompleted()
             walletStateMutable.update { ProximityWalletState.PresentationCompleted }
             true

@@ -196,6 +196,9 @@ class ProximityVerifier<T> private constructor(
         ): ProximityVerifier<T>? = create(protocol, GlobalScope, verifierName, requester)
     }
 
+    @kotlin.concurrent.Volatile
+    private var responseReceived = false
+
     private val verifierStateMutable = MutableStateFlow<ProximityVerifierState>(ProximityVerifierState.Initial)
     val verifierState = verifierStateMutable.asStateFlow()
 
@@ -236,6 +239,12 @@ class ProximityVerifier<T> private constructor(
                 }
 
                 override fun onDisconnected() {
+                    if (responseReceived) {
+                        // The wallet closes the channel after our status 20. The response is already
+                        // here, so let the running verification publish its result.
+                        Logger(TAG).debug("Wallet closed the session after delivering its response")
+                        return
+                    }
                     cancelPendingOperations()
                     publishState(ProximityVerifierState.Disconnected)
                 }
@@ -375,6 +384,7 @@ class ProximityVerifier<T> private constructor(
     fun reset() {
         Logger(TAG).debug("reset() was called")
         disconnect()
+        responseReceived = false
         verifierStateMutable.update { ProximityVerifierState.Initial }
     }
 
@@ -465,6 +475,7 @@ class ProximityVerifier<T> private constructor(
                         is ProximityMdlUtils.PayloadDecryptResult.Success -> {
                             val data = result.data
                             Logger(TAG).debug("decrypt done: plaintextBytes=${data.size}")
+                            endSessionAfterResponse()
                             if (isDcApi) {
                                 // data should be the dcql response
                                 Logger(TAG).debug("verification started: dcApi=true")
@@ -527,6 +538,26 @@ class ProximityVerifier<T> private constructor(
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Tells the wallet that its response arrived, so it can close the channel.
+     *
+     * L2CAP has no transport-specific termination message, so ISO 18013-5 `SessionData` status 20 is
+     * the only signal. Without it the wallet cannot tell when it is safe to close, and a close before
+     * the data has left the wallet loses the response. GATT sessions keep their existing termination.
+     */
+    private fun endSessionAfterResponse() {
+        responseReceived = true
+        val mdlTransport = transportProtocol as? MdlTransportProtocol ?: return
+        if (!mdlTransport.hasUsedL2cap()) return
+        mdlTransport.markSessionCompleted()
+        runCatching {
+            transportProtocol.sendMessage(MdlSessionData.encodeStatus(TerminationReason.SESSION_TERMINATION.code), null)
+            Logger(TAG).debug("Sent session termination (status 20) after receiving the response")
+        }.onFailure { error ->
+            Logger(TAG).warn("Unable to send session termination: ${error.message}")
         }
     }
 

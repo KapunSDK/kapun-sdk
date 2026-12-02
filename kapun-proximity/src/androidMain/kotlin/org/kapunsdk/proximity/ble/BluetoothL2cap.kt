@@ -31,6 +31,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import org.kapunsdk.util.log.Logger
@@ -43,6 +44,28 @@ import kotlin.uuid.toJavaUuid
 
 private const val MAX_MESSAGE_SIZE = 4 * 1024 * 1024
 private const val TAG = "BluetoothL2cap"
+
+/**
+ * Delay between a requested close and the actual close of a connected L2CAP socket.
+ *
+ * A write on a [BluetoothSocket] returns once the bytes are queued in the Bluetooth stack, and closing
+ * the socket discards whatever is still queued. Deferring the close gives the stack time to send it.
+ */
+private const val DEFERRED_CLOSE_DELAY_MS = 2_000L
+
+/** Closes [socket] after [DEFERRED_CLOSE_DELAY_MS], then cancels the job reading from it. */
+private fun CoroutineScope.closeDeferred(
+    socket: BluetoothSocket,
+    ioJob: Job?,
+) {
+    Logger(TAG).debug("Closing L2CAP channel in ${DEFERRED_CLOSE_DELAY_MS}ms so queued data can still be sent")
+    launch {
+        delay(DEFERRED_CLOSE_DELAY_MS)
+        Logger(TAG).debug("Closing deferred L2CAP channel")
+        runCatching { socket.close() }
+        ioJob?.cancel()
+    }
+}
 
 @SuppressLint("MissingPermission")
 internal class BluetoothL2capServer(
@@ -142,14 +165,18 @@ internal class BluetoothL2capServer(
     override fun close() {
         Logger(TAG).debug("Closing L2CAP server socket and channel")
         closed = true
-        ioJob?.cancel()
+        val job = ioJob
         val listeningSocket = serverSocket
         val connectedSocket = socket
         serverSocket = null
         socket = null
         // Job cancellation is cooperative; closing the sockets reliably releases blocking accept/read calls.
         runCatching { listeningSocket?.close() }
-        runCatching { connectedSocket?.close() }
+        if (connectedSocket != null) {
+            ioScope.closeDeferred(connectedSocket, job)
+        } else {
+            job?.cancel()
+        }
     }
 }
 
@@ -295,7 +322,7 @@ internal class BluetoothL2capClient(
     override fun close() {
         Logger(TAG).debug("Closing L2CAP client scan and channel")
         closed = true
-        ioJob?.cancel()
+        val job = ioJob
         runCatching { scanner?.let { scan -> scanCallback?.let(scan::stopScan) } }
         val connectedSocket = socket
         socket = null
@@ -303,7 +330,13 @@ internal class BluetoothL2capClient(
         scanCallback = null
         connecting = false
         // Job cancellation is cooperative; closing the socket reliably releases blocking connect/read calls.
-        runCatching { connectedSocket?.close() }
+        // A socket that is still connecting has nothing queued, so it is closed right away.
+        if (connectedSocket?.isConnected == true) {
+            ioScope.closeDeferred(connectedSocket, job)
+        } else {
+            job?.cancel()
+            runCatching { connectedSocket?.close() }
+        }
     }
 }
 

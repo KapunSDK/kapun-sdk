@@ -20,7 +20,9 @@ import org.kapunsdk.util.extensions.asBoolean
 import org.kapunsdk.util.extensions.asBytes
 import org.kapunsdk.util.extensions.asLong
 import org.kapunsdk.util.extensions.get
+import org.kapunsdk.util.extensions.toCbor
 import uniffi.kapun_util_rust.decodeCbor
+import uniffi.kapun_util_rust.encodeCbor
 
 data class MdlSessionData(
     val data: ByteArray?,
@@ -29,6 +31,9 @@ data class MdlSessionData(
     val dcApiSelected: Boolean? = false,
 ) {
     companion object {
+        /** Encodes a `SessionData` that carries only a status, e.g. 20 (session termination). */
+        fun encodeStatus(status: Long): ByteArray = encodeCbor(mapOf("status" to status).toCbor())
+
         fun fromCbor(data: ByteArray): MdlSessionData? {
             val decoded = runCatching { decodeCbor(data) }.getOrNull() ?: return null
             val data = decoded.get("data").asBytes()
