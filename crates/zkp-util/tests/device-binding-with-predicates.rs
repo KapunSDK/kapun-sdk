@@ -40,152 +40,162 @@ use zkp_util::{
 
 #[test]
 fn device_binding_with_predicates() {
-    let mut rng = rand_core::OsRng;
+    const STACK_SIZE: usize = 50 * 1024 * 1024;
 
-    const ISSUER_ID: &str = "did:example:issuer0";
-    const ISSUER_KEY_ID: &str = "did:example:issuer0#key01";
-    const ISSUER_SK: &str = "z489BikWV616m6F5ayUNDnLxWpHVmw3tG6hSgCVE9ZxDEXz3";
-    const ISSUER_PK: &str = "zUC77roR12AzeB1bjwU6eK86NBBpJf5Rxvyqh8QcaEK6BxRTDoQucp2DSARoAABMWchDk4zxXmwfpHUeaWBg7T4q3Pne9YfnZBhStoGBmCzQcdj8pY3joRbr37w4TMcU1Pipqdp";
+    fn run() {
+        let mut rng = rand_core::OsRng;
 
-    let claims = RdfValue::Object(
-        BTreeMap::from([
-            (
-                "https://schema.org/name".into(),
-                RdfValue::String("John Doe".into()),
-            ),
-            (
-                "https://schema.org/telephone".into(),
-                RdfValue::String("+1 634 535 1587".into()),
-            ),
-            (
-                "https://schema.org/birthDate".into(),
-                RdfValue::Typed(
-                    "1990-01-01T00:00:00Z".into(),
+        const ISSUER_ID: &str = "did:example:issuer0";
+        const ISSUER_KEY_ID: &str = "did:example:issuer0#key01";
+        const ISSUER_SK: &str = "z489BikWV616m6F5ayUNDnLxWpHVmw3tG6hSgCVE9ZxDEXz3";
+        const ISSUER_PK: &str = "zUC77roR12AzeB1bjwU6eK86NBBpJf5Rxvyqh8QcaEK6BxRTDoQucp2DSARoAABMWchDk4zxXmwfpHUeaWBg7T4q3Pne9YfnZBhStoGBmCzQcdj8pY3joRbr37w4TMcU1Pipqdp";
+
+        let claims = RdfValue::Object(
+            BTreeMap::from([
+                (
+                    "https://schema.org/name".into(),
+                    RdfValue::String("John Doe".into()),
+                ),
+                (
+                    "https://schema.org/telephone".into(),
+                    RdfValue::String("+1 634 535 1587".into()),
+                ),
+                (
+                    "https://schema.org/birthDate".into(),
+                    RdfValue::Typed(
+                        "1990-01-01T00:00:00Z".into(),
+                        "http://www.w3.org/2001/XMLSchema#dateTime".into(),
+                    ),
+                ),
+                (
+                    "https://example.org/coolness".into(),
+                    RdfValue::Typed("10000".into(), xsd::INTEGER.as_str().into()),
+                ),
+            ]),
+            ObjectId::None,
+        );
+
+        // Device binding
+        let secret_key = SecpFr::rand(&mut rng);
+        let public_key = (SECP_GEN * secret_key).into_affine();
+
+        let db = {
+            let x_bytes = public_key.x.into_bigint().to_bytes_be();
+            let y_bytes = public_key.y.into_bigint().to_bytes_be();
+            let x_encoded = BASE64_STANDARD.encode(x_bytes);
+            let y_encoded = BASE64_STANDARD.encode(y_bytes);
+            let (x_1, x_2) = limbs_from_coordinate(&x_encoded).unwrap();
+            let (y_1, y_2) = limbs_from_coordinate(&y_encoded).unwrap();
+
+            (x_1, x_2, y_1, y_2)
+        };
+
+        let message = SecpFr::rand(&mut rng);
+        let message_signature = ecdsa::Signature::new_prehashed(&mut rng, message, secret_key);
+
+        let comm_key_secp = b"comm-key-secp";
+        let comm_key_tom = b"comm-key-tom";
+        let comm_key_bls = b"comm-key-bls";
+        let bpp_setup_label = b"bpp-setup";
+
+        let vc = issue(
+            &mut rng,
+            claims,
+            ISSUER_PK,
+            ISSUER_SK,
+            ISSUER_ID,
+            ISSUER_KEY_ID,
+            Some(DateTime::from_str("2020-01-01T00:00:00Z").unwrap()),
+            Some(DateTime::from_str("2025-01-01T00:00:00Z").unwrap()),
+            Some(DateTime::from_str("2030-01-01T00:00:00Z").unwrap()),
+            Some(db),
+            None,
+        )
+        .unwrap();
+
+        // println!("issuance done! {vc}");
+
+        let requirements = vec![
+            requirements::ProofRequirement::Required(DiscloseRequirement {
+                key: "https://schema.org/name".into(),
+            }),
+            requirements::ProofRequirement::Circuit {
+                id: LESS_THAN_PUBLIC_ID.to_string(),
+                private_var: "a".to_string(),
+                private_key: "https://schema.org/birthDate".to_string(),
+
+                public_var: "b".to_string(),
+                public_val: RdfValue::Typed(
+                    "2001-01-01T00:00:00Z".into(),
                     "http://www.w3.org/2001/XMLSchema#dateTime".into(),
                 ),
-            ),
-            (
-                "https://example.org/coolness".into(),
-                RdfValue::Typed("10000".into(), xsd::INTEGER.as_str().into()),
-            ),
-        ]),
-        ObjectId::None,
-    );
+            },
+            requirements::ProofRequirement::Circuit {
+                id: GREATER_THAN_PUBLIC_ID.to_string(),
+                private_var: "a".to_string(),
+                private_key: "https://example.org/coolness".to_string(),
+                public_var: "b".to_string(),
+                public_val: RdfValue::Typed("9999".into(), xsd::INTEGER.as_str().into()),
+            },
+        ];
 
-    // Device binding
-    let secret_key = SecpFr::rand(&mut rng);
-    let public_key = (SECP_GEN * secret_key).into_affine();
+        let db_requirement = DeviceBindingRequirement {
+            public_key,
+            message,
+            message_signature,
+            comm_key_secp_label: comm_key_secp.to_vec(),
+            comm_key_tom_label: comm_key_tom.to_vec(),
+            comm_key_bls_label: comm_key_bls.to_vec(),
+            bpp_setup_label: bpp_setup_label.to_vec(),
+        };
 
-    let db = {
-        let x_bytes = public_key.x.into_bigint().to_bytes_be();
-        let y_bytes = public_key.y.into_bigint().to_bytes_be();
-        let x_encoded = BASE64_STANDARD.encode(x_bytes);
-        let y_encoded = BASE64_STANDARD.encode(y_bytes);
-        let (x_1, x_2) = limbs_from_coordinate(&x_encoded).unwrap();
-        let (y_1, y_2) = limbs_from_coordinate(&y_encoded).unwrap();
+        let circuits = circuits::generate_circuits(&mut rng, &requirements);
 
-        (x_1, x_2, y_1, y_2)
-    };
+        let start = Instant::now();
 
-    let message = SecpFr::rand(&mut rng);
-    let message_signature = ecdsa::Signature::new_prehashed(&mut rng, message, secret_key);
+        let vp = present(
+            &mut rng,
+            vc,
+            &requirements,
+            Some(db_requirement),
+            &circuits.proving_keys,
+            ISSUER_PK,
+            ISSUER_ID,
+            ISSUER_KEY_ID,
+        )
+        .unwrap();
 
-    let comm_key_secp = b"comm-key-secp";
-    let comm_key_tom = b"comm-key-tom";
-    let comm_key_bls = b"comm-key-bls";
-    let bpp_setup_label = b"bpp-setup";
+        let end = Instant::now();
 
-    let vc = issue(
-        &mut rng,
-        claims,
-        ISSUER_PK,
-        ISSUER_SK,
-        ISSUER_ID,
-        ISSUER_KEY_ID,
-        Some(DateTime::from_str("2020-01-01T00:00:00Z").unwrap()),
-        Some(DateTime::from_str("2025-01-01T00:00:00Z").unwrap()),
-        Some(DateTime::from_str("2030-01-01T00:00:00Z").unwrap()),
-        Some(db),
-        None,
-    )
-    .unwrap();
+        println!("elapsed: {}", (end - start).as_millis());
 
-    // println!("issuance done! {vc}");
+        let db_verification = DeviceBindingVerificationParams {
+            message,
+            comm_key_secp_label: comm_key_secp.to_vec(),
+            comm_key_tom_label: comm_key_tom.to_vec(),
+            comm_key_bls_label: comm_key_bls.to_vec(),
+            bpp_setup_label: bpp_setup_label.to_vec(),
+        };
 
-    let requirements = vec![
-        requirements::ProofRequirement::Required(DiscloseRequirement {
-            key: "https://schema.org/name".into(),
-        }),
-        requirements::ProofRequirement::Circuit {
-            id: LESS_THAN_PUBLIC_ID.to_string(),
-            private_var: "a".to_string(),
-            private_key: "https://schema.org/birthDate".to_string(),
+        let body = verify(
+            &mut rng,
+            vp,
+            &requirements,
+            Some(db_verification),
+            &circuits.verifying_keys,
+            ISSUER_PK,
+            ISSUER_ID,
+            ISSUER_KEY_ID,
+            1,
+        )
+        .unwrap();
 
-            public_var: "b".to_string(),
-            public_val: RdfValue::Typed(
-                "2001-01-01T00:00:00Z".into(),
-                "http://www.w3.org/2001/XMLSchema#dateTime".into(),
-            ),
-        },
-        requirements::ProofRequirement::Circuit {
-            id: GREATER_THAN_PUBLIC_ID.to_string(),
-            private_var: "a".to_string(),
-            private_key: "https://example.org/coolness".to_string(),
-            public_var: "b".to_string(),
-            public_val: RdfValue::Typed("9999".into(), xsd::INTEGER.as_str().into()),
-        },
-    ];
+        println!("{body:#}")
+    }
 
-    let db_requirement = DeviceBindingRequirement {
-        public_key,
-        message,
-        message_signature,
-        comm_key_secp_label: comm_key_secp.to_vec(),
-        comm_key_tom_label: comm_key_tom.to_vec(),
-        comm_key_bls_label: comm_key_bls.to_vec(),
-        bpp_setup_label: bpp_setup_label.to_vec(),
-    };
-
-    let circuits = circuits::generate_circuits(&mut rng, &requirements);
-
-    let start = Instant::now();
-
-    let vp = present(
-        &mut rng,
-        vc,
-        &requirements,
-        Some(db_requirement),
-        &circuits.proving_keys,
-        ISSUER_PK,
-        ISSUER_ID,
-        ISSUER_KEY_ID,
-    )
-    .unwrap();
-
-    let end = Instant::now();
-
-    println!("elapsed: {}", (end - start).as_millis());
-
-    let db_verification = DeviceBindingVerificationParams {
-        message,
-        comm_key_secp_label: comm_key_secp.to_vec(),
-        comm_key_tom_label: comm_key_tom.to_vec(),
-        comm_key_bls_label: comm_key_bls.to_vec(),
-        bpp_setup_label: bpp_setup_label.to_vec(),
-    };
-
-    let body = verify(
-        &mut rng,
-        vp,
-        &requirements,
-        Some(db_verification),
-        &circuits.verifying_keys,
-        ISSUER_PK,
-        ISSUER_ID,
-        ISSUER_KEY_ID,
-        1,
-    )
-    .unwrap();
-
-    println!("{body:#}")
+    let child = std::thread::Builder::new()
+        .stack_size(STACK_SIZE)
+        .spawn(run)
+        .unwrap();
+    child.join().unwrap();
 }

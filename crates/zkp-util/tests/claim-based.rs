@@ -60,188 +60,198 @@ const ISSUER_PK: &str = "zUC77roR12AzeB1bjwU6eK86NBBpJf5Rxvyqh8QcaEK6BxRTDoQucp2
 /// without disclosing them.
 #[test]
 fn claim_based() {
-    let mut rng = rand_core::OsRng;
+    const STACK_SIZE: usize = 50 * 1024 * 1024;
 
-    let secret_key = SecpFr::rand(&mut rng);
-    let public_key = (SECP_GEN * secret_key).into_affine();
+    fn run() {
+        let mut rng = rand_core::OsRng;
 
-    let db = {
-        let x_bytes = public_key.x.into_bigint().to_bytes_be();
-        let y_bytes = public_key.y.into_bigint().to_bytes_be();
-        let x_encoded = BASE64_STANDARD.encode(x_bytes);
-        let y_encoded = BASE64_STANDARD.encode(y_bytes);
-        let (x_1, x_2) = limbs_from_coordinate(&x_encoded).unwrap();
-        let (y_1, y_2) = limbs_from_coordinate(&y_encoded).unwrap();
+        let secret_key = SecpFr::rand(&mut rng);
+        let public_key = (SECP_GEN * secret_key).into_affine();
 
-        (x_1, x_2, y_1, y_2)
-    };
+        let db = {
+            let x_bytes = public_key.x.into_bigint().to_bytes_be();
+            let y_bytes = public_key.y.into_bigint().to_bytes_be();
+            let x_encoded = BASE64_STANDARD.encode(x_bytes);
+            let y_encoded = BASE64_STANDARD.encode(y_bytes);
+            let (x_1, x_2) = limbs_from_coordinate(&x_encoded).unwrap();
+            let (y_1, y_2) = limbs_from_coordinate(&y_encoded).unwrap();
 
-    // This is done on the issuer side
-    let identity_vc = {
-        let claims = RdfValue::Object(
-            BTreeMap::from([
-                (
-                    "https://schema.org/givenName".into(),
-                    RdfValue::String("John".into()),
-                ),
-                (
-                    "https://schema.org/familyName".into(),
-                    RdfValue::String("Doe".into()),
-                ),
-                (
-                    "https://schema.org/birthDate".into(),
-                    RdfValue::Typed(
-                        "1990-01-01T00:00:00Z".into(),
-                        "http://www.w3.org/2001/XMLSchema#dateTime".into(),
+            (x_1, x_2, y_1, y_2)
+        };
+
+        // This is done on the issuer side
+        let identity_vc = {
+            let claims = RdfValue::Object(
+                BTreeMap::from([
+                    (
+                        "https://schema.org/givenName".into(),
+                        RdfValue::String("John".into()),
                     ),
-                ),
-                (
-                    "https://schema.org/telephone".into(),
-                    RdfValue::String("+1 634 535 1587".into()),
-                ),
-            ]),
-            ObjectId::None,
-        );
-
-        let vc = issue(
-            &mut rng,
-            claims,
-            ISSUER_PK,
-            ISSUER_SK,
-            ISSUER_ID,
-            ISSUER_KEY_ID,
-            Some(DateTime::from_str("2020-01-01T00:00:00Z").unwrap()),
-            Some(DateTime::from_str("2025-01-01T00:00:00Z").unwrap()),
-            Some(DateTime::from_str("2030-01-01T00:00:00Z").unwrap()),
-            Some(db),
-            None,
-        )
-        .unwrap();
-
-        // println!("issuance done! {vc}");
-        vc
-    };
-
-    // This is done on the issuer side
-    let diploma_vc = {
-        let claims = RdfValue::Object(
-            BTreeMap::from([
-                (
-                    "https://schema.org/firstName".into(),
-                    RdfValue::String("John".into()),
-                ),
-                (
-                    "https://schema.org/familyName".into(),
-                    RdfValue::String("Doe".into()),
-                ),
-                (
-                    "https://schema.org/birthDate".into(),
-                    RdfValue::Typed(
-                        "1990-01-01T00:00:00Z".into(),
-                        "http://www.w3.org/2001/XMLSchema#dateTime".into(),
+                    (
+                        "https://schema.org/familyName".into(),
+                        RdfValue::String("Doe".into()),
                     ),
-                ),
-                (
-                    "https://example.org/gpaScore".into(),
-                    RdfValue::Typed("5.5".into(), xsd::DECIMAL.as_str().into()),
-                ),
-            ]),
-            ObjectId::None,
-        );
+                    (
+                        "https://schema.org/birthDate".into(),
+                        RdfValue::Typed(
+                            "1990-01-01T00:00:00Z".into(),
+                            "http://www.w3.org/2001/XMLSchema#dateTime".into(),
+                        ),
+                    ),
+                    (
+                        "https://schema.org/telephone".into(),
+                        RdfValue::String("+1 634 535 1587".into()),
+                    ),
+                ]),
+                ObjectId::None,
+            );
 
-        let vc = issue(
-            &mut rng,
-            claims,
-            ISSUER_PK,
-            ISSUER_SK,
-            ISSUER_ID,
-            ISSUER_KEY_ID,
-            Some(DateTime::from_str("2020-01-01T00:00:00Z").unwrap()),
-            Some(DateTime::from_str("2025-01-01T00:00:00Z").unwrap()),
-            Some(DateTime::from_str("2030-01-01T00:00:00Z").unwrap()),
-            None,
-            None,
-        )
-        .unwrap();
+            let vc = issue(
+                &mut rng,
+                claims,
+                ISSUER_PK,
+                ISSUER_SK,
+                ISSUER_ID,
+                ISSUER_KEY_ID,
+                Some(DateTime::from_str("2020-01-01T00:00:00Z").unwrap()),
+                Some(DateTime::from_str("2025-01-01T00:00:00Z").unwrap()),
+                Some(DateTime::from_str("2030-01-01T00:00:00Z").unwrap()),
+                Some(db),
+                None,
+            )
+            .unwrap();
 
-        // println!("issuance done! {vc}");
-        vc
-    };
+            // println!("issuance done! {vc}");
+            vc
+        };
 
-    // The verifier generates the requirements and the circuits
-    let equal_claim_reqs = vec![
-        EqualClaimsRequirement {
-            key1: "https://schema.org/givenName".into(),
-            key2: "https://schema.org/firstName".into(),
-        },
-        EqualClaimsRequirement {
-            key1: "https://schema.org/familyName".into(),
-            key2: "https://schema.org/familyName".into(),
-        },
-        EqualClaimsRequirement {
-            key1: "https://schema.org/birthDate".into(),
-            key2: "https://schema.org/birthDate".into(),
-        },
-    ];
-    let mut requirements = vec![ProofRequirement::Required(DiscloseRequirement {
-        key: "https://example.org/gpaScore".into(),
-    })];
-    requirements.extend(
-        equal_claim_reqs
-            .iter()
-            .cloned()
-            .map(ProofRequirement::EqualClaims),
-    );
+        // This is done on the issuer side
+        let diploma_vc = {
+            let claims = RdfValue::Object(
+                BTreeMap::from([
+                    (
+                        "https://schema.org/firstName".into(),
+                        RdfValue::String("John".into()),
+                    ),
+                    (
+                        "https://schema.org/familyName".into(),
+                        RdfValue::String("Doe".into()),
+                    ),
+                    (
+                        "https://schema.org/birthDate".into(),
+                        RdfValue::Typed(
+                            "1990-01-01T00:00:00Z".into(),
+                            "http://www.w3.org/2001/XMLSchema#dateTime".into(),
+                        ),
+                    ),
+                    (
+                        "https://example.org/gpaScore".into(),
+                        RdfValue::Typed("5.5".into(), xsd::DECIMAL.as_str().into()),
+                    ),
+                ]),
+                ObjectId::None,
+            );
 
-    let message = SecpFr::rand(&mut rng);
-    let message_signature = ecdsa::Signature::new_prehashed(&mut rng, message, secret_key);
+            let vc = issue(
+                &mut rng,
+                claims,
+                ISSUER_PK,
+                ISSUER_SK,
+                ISSUER_ID,
+                ISSUER_KEY_ID,
+                Some(DateTime::from_str("2020-01-01T00:00:00Z").unwrap()),
+                Some(DateTime::from_str("2025-01-01T00:00:00Z").unwrap()),
+                Some(DateTime::from_str("2030-01-01T00:00:00Z").unwrap()),
+                None,
+                None,
+            )
+            .unwrap();
 
-    let db_req = DeviceBindingRequirement {
-        public_key,
-        message,
-        message_signature,
-        comm_key_secp_label: b"comm-key-secp".to_vec(),
-        comm_key_tom_label: b"comm-key-tom".to_vec(),
-        comm_key_bls_label: b"comm-key-bls".to_vec(),
-        bpp_setup_label: b"bpp-setup".to_vec(),
-    };
+            // println!("issuance done! {vc}");
+            vc
+        };
 
-    let vp = present_two(
-        &mut rng,
-        identity_vc,
-        &Vec::new(),
-        Some(db_req),
-        diploma_vc,
-        &vec![DiscloseRequirement {
+        // The verifier generates the requirements and the circuits
+        let equal_claim_reqs = vec![
+            EqualClaimsRequirement {
+                key1: "https://schema.org/givenName".into(),
+                key2: "https://schema.org/firstName".into(),
+            },
+            EqualClaimsRequirement {
+                key1: "https://schema.org/familyName".into(),
+                key2: "https://schema.org/familyName".into(),
+            },
+            EqualClaimsRequirement {
+                key1: "https://schema.org/birthDate".into(),
+                key2: "https://schema.org/birthDate".into(),
+            },
+        ];
+        let mut requirements = vec![ProofRequirement::Required(DiscloseRequirement {
             key: "https://example.org/gpaScore".into(),
-        }],
-        &equal_claim_reqs,
-        ISSUER_PK,
-        ISSUER_ID,
-        ISSUER_KEY_ID,
-    )
-    .unwrap();
+        })];
+        requirements.extend(
+            equal_claim_reqs
+                .iter()
+                .cloned()
+                .map(ProofRequirement::EqualClaims),
+        );
 
-    let db_verify_params = DeviceBindingVerificationParams {
-        message,
-        comm_key_secp_label: b"comm-key-secp".to_vec(),
-        comm_key_tom_label: b"comm-key-tom".to_vec(),
-        comm_key_bls_label: b"comm-key-bls".to_vec(),
-        bpp_setup_label: b"bpp-setup".to_vec(),
-    };
+        let message = SecpFr::rand(&mut rng);
+        let message_signature = ecdsa::Signature::new_prehashed(&mut rng, message, secret_key);
 
-    let body = verify(
-        &mut rng,
-        vp,
-        &requirements,
-        Some(db_verify_params),
-        &HashMap::new(),
-        ISSUER_PK,
-        ISSUER_ID,
-        ISSUER_KEY_ID,
-        2,
-    )
-    .unwrap();
+        let db_req = DeviceBindingRequirement {
+            public_key,
+            message,
+            message_signature,
+            comm_key_secp_label: b"comm-key-secp".to_vec(),
+            comm_key_tom_label: b"comm-key-tom".to_vec(),
+            comm_key_bls_label: b"comm-key-bls".to_vec(),
+            bpp_setup_label: b"bpp-setup".to_vec(),
+        };
 
-    println!("{body:#}")
+        let vp = present_two(
+            &mut rng,
+            identity_vc,
+            &Vec::new(),
+            Some(db_req),
+            diploma_vc,
+            &vec![DiscloseRequirement {
+                key: "https://example.org/gpaScore".into(),
+            }],
+            &equal_claim_reqs,
+            ISSUER_PK,
+            ISSUER_ID,
+            ISSUER_KEY_ID,
+        )
+        .unwrap();
+
+        let db_verify_params = DeviceBindingVerificationParams {
+            message,
+            comm_key_secp_label: b"comm-key-secp".to_vec(),
+            comm_key_tom_label: b"comm-key-tom".to_vec(),
+            comm_key_bls_label: b"comm-key-bls".to_vec(),
+            bpp_setup_label: b"bpp-setup".to_vec(),
+        };
+
+        let body = verify(
+            &mut rng,
+            vp,
+            &requirements,
+            Some(db_verify_params),
+            &HashMap::new(),
+            ISSUER_PK,
+            ISSUER_ID,
+            ISSUER_KEY_ID,
+            2,
+        )
+        .unwrap();
+
+        println!("{body:#}")
+    }
+
+    let child = std::thread::Builder::new()
+        .stack_size(STACK_SIZE)
+        .spawn(run)
+        .unwrap();
+    child.join().unwrap();
 }

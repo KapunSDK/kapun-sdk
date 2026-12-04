@@ -91,11 +91,5 @@ kapun-crypto-provider = { path = "crates/kapun-crypto-provider" }
 zkp-util = { path = "crates/zkp-util" }
 rdf-util = { path = "crates/rdf-util" }
 
-# HPI's workspace patch isn't inherited by downstream consumers. Keep its Midnight
-# packages unified so `single-h-commitment` resolves against the lockfile's revision.
 [patch.crates-io]
-midnight-circuits = { git = "https://github.com/midnightntwrk/midnight-zk", branch = "main" }
-midnight-curves = { git = "https://github.com/midnightntwrk/midnight-zk", branch = "main" }
-midnight-proofs = { git = "https://github.com/midnightntwrk/midnight-zk", branch = "main" }
-midnight-zk-stdlib = { git = "https://github.com/midnightntwrk/midnight-zk", branch = "main" }
 ark-secp256r1 = { git = "https://github.com/arkworks-rs/curves", rev = "e2d16a27" }

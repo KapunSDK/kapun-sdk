@@ -19,7 +19,6 @@ use std::time::Instant;
 
 use anyhow::{anyhow, Context};
 use ark_bls12_381::G1Affine as BlsG1Affine;
-use ark_ec::short_weierstrass::SWCurveConfig;
 use ark_ff::{BigInteger, PrimeField as ArkPrimeField};
 use ark_serialize::{CanonicalDeserialize, CanonicalSerialize};
 use base64::Engine;
@@ -37,7 +36,6 @@ use ecdsa_pops::{
 use ecdsa_pops::halo2curves::ff::{Field, PrimeField};
 use kvac::bbs_sharp::ecdsa;
 use num_bigint::BigUint;
-use pedersen::pedersen_config::PedersenConfig;
 use rand_core::{OsRng, RngCore};
 use rok::{Nizk, Relation, RoK};
 
@@ -111,7 +109,7 @@ pub struct DeviceBindingPresentationSigma {
     pub K: Secp256r1Affine,
 }
 
-const SIGMA_SERIALIZATION_MAGIC: &[u8] = b"zkp-util-device-binding-sigma-v2";
+const SIGMA_SERIALIZATION_MAGIC: &[u8] = b"zkp-util-device-binding-sigma-v3";
 const SIGMA_TRANSCRIPT_LABEL: &[u8] = b"pop sigma proof";
 
 fn sigma_setup_label(label: &[u8]) -> String {
@@ -122,16 +120,9 @@ fn sigma_setup_label(label: &[u8]) -> String {
 }
 
 fn sigma_nizk(label: &[u8]) -> PoPSigmaNizk {
-    // CDLS's scalar multiplication proof uses these fixed T256 generators. Keep
-    // the BLS commitment generators label-derived, but use the matching T256
-    // generators for both proof creation and verification.
-    let cdls_g = <t256::Config as SWCurveConfig>::GENERATOR;
-    let cdls_h = <t256::Config as PedersenConfig>::GENERATOR2;
-    PoPSigmaNizk::new_with_t256_key(
-        &sigma_setup_label(label),
-        ecdsa_pops::utils::cdls_t256_to_t256(&cdls_g),
-        ecdsa_pops::utils::cdls_t256_to_t256(&cdls_h),
-    )
+    // The current ecdsa_pops API derives both BLS and T256 commitment
+    // generators from this domain-separated label.
+    PoPSigmaNizk::new(&sigma_setup_label(label))
 }
 
 impl std::fmt::Debug for DeviceBindingPresentationSigma {
