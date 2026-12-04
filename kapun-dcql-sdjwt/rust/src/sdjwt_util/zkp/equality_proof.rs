@@ -1,18 +1,17 @@
-use base64::Engine;
+use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
 use curve25519_dalek::{RistrettoPoint, Scalar, ristretto::CompressedRistretto};
 use kapun_util_rust::log_debug;
-use next_gen_signatures::BASE64_URL_SAFE_NO_PAD;
 use sha2::Sha512;
 
 use crate::{sdjwt::SdJwtRust, sdjwt_util::hash_algs::ec_pedersen::canonicalize::stringify_value};
 
 pub struct EqualityProof {
-    s1: Scalar,
-    r1: Scalar,
-    s2: Scalar,
-    r2: Scalar,
-    com1: RistrettoPoint,
-    com2: RistrettoPoint,
+    pub s1: Scalar,
+    pub r1: Scalar,
+    pub s2: Scalar,
+    pub r2: Scalar,
+    pub com1: RistrettoPoint,
+    pub com2: RistrettoPoint,
 }
 
 impl EqualityProof {
@@ -169,6 +168,11 @@ impl EqualityProof {
 
         let rand_y2 = Scalar::random(&mut rng);
         let random_com2 = rand_x1 * g2 + rand_y2 * h2;
+
+        // Add the random commitments to the Fiat-Shamir transformation
+        challenge_bytes.extend_from_slice(random_com1.compress().as_bytes());
+        challenge_bytes.extend_from_slice(random_com2.compress().as_bytes());
+
         let challenge = Scalar::hash_from_bytes::<Sha512>(&challenge_bytes);
 
         let s1 = rand_x1 - challenge * value1;

@@ -84,9 +84,8 @@ impl TryFrom<&str> for SdJwtHasher {
 #[cfg(test)]
 #[cfg(feature = "experimental")]
 mod tests {
-    use base64::Engine;
+    use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
     use curve25519_dalek::{Scalar, ristretto::CompressedRistretto};
-    use next_gen_signatures::BASE64_URL_SAFE_NO_PAD;
 
     #[test]
     fn test_scalar() {
