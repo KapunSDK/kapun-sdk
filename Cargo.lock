@@ -170,12 +170,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "anes"
-version = "0.1.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b46cbb362ab8752921c97e041f5e366ee6297bd428a31275b9fcf1e380f7299"
-
-[[package]]
 name = "anstream"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -814,26 +808,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bincode"
-version = "2.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36eaf5d7b090263e8150820482d5d93cd964a81e4019913c972f4edcc6edb740"
-dependencies = [
- "bincode_derive",
- "serde",
- "unty",
-]
-
-[[package]]
-name = "bincode_derive"
-version = "2.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bf95709a440f45e986983918d0e8a1f30a9b1df04918fc828670606804ac3c09"
-dependencies = [
- "virtue",
-]
-
-[[package]]
 name = "bindgen"
 version = "0.70.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -938,33 +912,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "blake2b_halo2"
-version = "0.2.0"
-source = "git+https://github.com/eryxcoop/blake2b_halo2?rev=257ae18#257ae1887724ae1ed41f46effd84eb2b017433bc"
-dependencies = [
- "blake2b_simd",
- "ff 0.13.1",
- "hex",
- "midnight-curves 0.3.0",
- "midnight-proofs",
- "num-bigint 0.4.8",
- "rand 0.8.8",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "blake2b_simd"
-version = "1.0.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b79834656f71332577234b50bfc009996f7449e0c056884e6a02492ded0ca2f3"
-dependencies = [
- "arrayref",
- "arrayvec",
- "constant_time_eq",
-]
-
-[[package]]
 name = "blake2s_simd"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1050,18 +997,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "blst"
-version = "0.3.16"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dcdb4c7013139a150f9fc55d123186dbfaba0d912817466282c73ac49e71fb45"
-dependencies = [
- "cc",
- "glob",
- "threadpool",
- "zeroize",
-]
-
-[[package]]
 name = "bs58"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1074,17 +1009,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bf88ba1141d185c399bee5288d850d63b8369520c1eafc32a0430b5b6c287bf4"
 dependencies = [
  "tinyvec",
-]
-
-[[package]]
-name = "bstr"
-version = "1.12.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63044e1ae8e69f3b5a92c736ca6269b8d12fa7efe39bf34ddb06d102cf0e2cab"
-dependencies = [
- "memchr",
- "regex-automata",
- "serde",
 ]
 
 [[package]]
@@ -1131,6 +1055,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "bulletproofs_plus_plus"
+version = "0.9.0"
+source = "git+https://github.com/alexandroszacharakis8/docknetwork-crypto#712136517409050bd3950294d78b2343774805cc"
+dependencies = [
+ "ark-ec",
+ "ark-ff",
+ "ark-poly",
+ "ark-serialize",
+ "ark-std",
+ "cfg_eval",
+ "digest 0.10.7",
+ "dock_crypto_utils 0.23.0",
+ "rayon",
+ "serde",
+ "serde_with 1.14.0",
+ "zeroize",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1141,12 +1084,6 @@ name = "by_address"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "64fa3c856b712db6612c019f14756e64e4bcea13337a6b33b696333a9eaa2d06"
-
-[[package]]
-name = "byte-slice-cast"
-version = "1.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7575182f7272186991736b70173b0ea045398f984bf5ebbb3804736ce1330c9d"
 
 [[package]]
 name = "bytecheck"
@@ -1271,12 +1208,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cast"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "37b2a672a2cb129a2e41c10b1224bb368f9f37a2b16b612598138befd7b37eb5"
-
-[[package]]
 name = "cbc"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1314,23 +1245,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cdls-macros"
-version = "0.0.1"
-source = "git+https://github.com/hpicrypto/ecdsa_pops.git?rev=5cf1c72db8b182be7aac879cfea7105ce1b93ee6#5cf1c72db8b182be7aac879cfea7105ce1b93ee6"
-dependencies = [
- "ark-ec",
- "ark-ff",
- "ark-ff-macros",
- "ark-std",
- "criterion",
- "merlin",
- "pedersen",
- "rand 0.8.8",
- "rand_core 0.6.4",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "cexpr"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1344,6 +1258,17 @@ name = "cfg-if"
 version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
+
+[[package]]
+name = "cfg_eval"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "45565fc9416b9896014f5732ac776f810ee53a66730c17e4020c3ec064a8f88f"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "chacha20"
@@ -1611,18 +1536,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "console"
-version = "0.15.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "054ccb5b10f9f2cbf51eb355ca1d05c2d279ce1804688d0db74b4733a5aeafd8"
-dependencies = [
- "encode_unicode",
- "libc",
- "once_cell",
- "windows-sys 0.59.0",
-]
-
-[[package]]
 name = "console_error_panic_hook"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1873,42 +1786,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "criterion"
-version = "0.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2b12d017a929603d80db1831cd3a24082f8137ce19c69e6447f54f5fc8d692f"
-dependencies = [
- "anes",
- "cast",
- "ciborium",
- "clap",
- "criterion-plot",
- "is-terminal",
- "itertools 0.10.5",
- "num-traits",
- "once_cell",
- "oorandom",
- "plotters",
- "rayon",
- "regex",
- "serde",
- "serde_derive",
- "serde_json",
- "tinytemplate",
- "walkdir",
-]
-
-[[package]]
-name = "criterion-plot"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b50826342786a51a89e2da3a28f1c32b06e387201bc2d19791f622c673706b1"
-dependencies = [
- "cast",
- "itertools 0.10.5",
-]
-
-[[package]]
 name = "critical-section"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1974,6 +1851,19 @@ checksum = "0dc92fb57ca44df6db8059111ab3af99a63d5d0f8375d9972e319a379c6bab76"
 dependencies = [
  "generic-array",
  "rand_core 0.6.4",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
+name = "crypto-bigint"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "96272c2ff28b807e09250b180ad1fb7889a3258f7455759b5c3c58b719467130"
+dependencies = [
+ "num-traits",
+ "rand_core 0.6.4",
+ "serdect 0.3.0",
  "subtle",
  "zeroize",
 ]
@@ -2586,7 +2476,7 @@ dependencies = [
  "ark-serialize",
  "ark-std",
  "digest 0.10.7",
- "dock_merlin",
+ "dock_merlin 3.0.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "hkdf 0.12.4",
  "itertools 0.12.1",
  "num",
@@ -2610,7 +2500,7 @@ dependencies = [
  "ark-serialize",
  "ark-std",
  "digest 0.10.7",
- "dock_merlin",
+ "dock_merlin 3.0.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "hkdf 0.12.4",
  "itertools 0.12.1",
  "num",
@@ -2634,9 +2524,33 @@ dependencies = [
  "ark-serialize",
  "ark-std",
  "digest 0.10.7",
- "dock_merlin",
+ "dock_merlin 3.0.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "hkdf 0.12.4",
  "itertools 0.12.1",
+ "num",
+ "rayon",
+ "serde",
+ "serde_with 1.14.0",
+ "sha2 0.10.9",
+ "zeroize",
+]
+
+[[package]]
+name = "dock_crypto_utils"
+version = "0.23.0"
+source = "git+https://github.com/alexandroszacharakis8/docknetwork-crypto#712136517409050bd3950294d78b2343774805cc"
+dependencies = [
+ "aead 0.5.2",
+ "ark-ec",
+ "ark-ff",
+ "ark-poly",
+ "ark-serialize",
+ "ark-std",
+ "cfg_eval",
+ "digest 0.10.7",
+ "dock_merlin 3.0.0 (git+https://github.com/alexandroszacharakis8/docknetwork-crypto)",
+ "hkdf 0.12.4",
+ "itertools 0.14.0",
  "num",
  "rayon",
  "serde",
@@ -2650,6 +2564,20 @@ name = "dock_merlin"
 version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f19d398293c9cb71dda798a521c7ffc5182d6222e0d66f731041755efaaa7ced"
+dependencies = [
+ "ark-serialize",
+ "ark-std",
+ "byteorder",
+ "keccak 0.1.6",
+ "rand_core 0.6.4",
+ "serde",
+ "zeroize",
+]
+
+[[package]]
+name = "dock_merlin"
+version = "3.0.0"
+source = "git+https://github.com/alexandroszacharakis8/docknetwork-crypto#712136517409050bd3950294d78b2343774805cc"
 dependencies = [
  "ark-serialize",
  "ark-std",
@@ -2704,7 +2632,7 @@ dependencies = [
 [[package]]
 name = "ecdsa_pops"
 version = "0.1.0"
-source = "git+https://github.com/hpicrypto/ecdsa_pops.git?rev=5cf1c72db8b182be7aac879cfea7105ce1b93ee6#5cf1c72db8b182be7aac879cfea7105ce1b93ee6"
+source = "git+https://github.com/hpicrypto/ecdsa_pops.git?rev=cf6e59dadde4b2a35f99d921a91d56ff00fb87b8#cf6e59dadde4b2a35f99d921a91d56ff00fb87b8"
 dependencies = [
  "ark-ec",
  "ark-ff",
@@ -2713,23 +2641,18 @@ dependencies = [
  "ark-std",
  "bellpepper",
  "bellpepper-core",
- "bincode 1.3.3",
- "blake2b_simd",
+ "bincode",
+ "dock_crypto_utils 0.23.0",
+ "equality_across_groups",
  "ff 0.13.1",
  "halo2curves",
  "merlin",
- "midnight-curves 0.3.0",
- "midnight-proofs",
- "midnight-zk-stdlib",
  "num-bigint 0.4.8",
  "num-traits",
- "pedersen",
- "pop_circuit_ffa",
  "r1csipa",
  "rand_core 0.6.4",
  "rok",
  "serde",
- "t256",
  "thiserror 1.0.69",
 ]
 
@@ -2913,12 +2836,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 
 [[package]]
-name = "encode_unicode"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "34aa73646ffb006b8f5147f3dc182bd4bcb190227ce861fc4a4844bf8e3cb2c0"
-
-[[package]]
 name = "encoding_rs"
 version = "0.8.41"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3005,6 +2922,25 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "equality_across_groups"
+version = "0.2.0"
+source = "git+https://github.com/alexandroszacharakis8/docknetwork-crypto#712136517409050bd3950294d78b2343774805cc"
+dependencies = [
+ "ark-ec",
+ "ark-ff",
+ "ark-secp256r1",
+ "ark-serialize",
+ "ark-std",
+ "bulletproofs_plus_plus 0.9.0",
+ "crypto-bigint 0.6.1",
+ "dock_crypto_utils 0.23.0",
+ "kvac 0.8.0",
+ "rayon",
+ "schnorr_pok 0.23.0",
+ "zeroize",
 ]
 
 [[package]]
@@ -3579,18 +3515,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "goldenfile"
-version = "1.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf39e208efa110ca273f7255aea02485103ffcb7e5dfa5e4196b05a02411618e"
-dependencies = [
- "scopeguard",
- "similar-asserts",
- "tempfile",
- "yansi",
-]
-
-[[package]]
 name = "group"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3665,9 +3589,8 @@ dependencies = [
 
 [[package]]
 name = "halo2curves"
-version = "0.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d124fcb02bccc7a9253a8aaa99a365f47f0f8b5a363b26a494f06f4a221bd4b7"
+version = "0.8.0"
+source = "git+https://github.com/zaverucha/signature-proof#f040bd34004c17fa475cb03e481e94101a98e886"
 dependencies = [
  "digest 0.10.7",
  "ff 0.13.1",
@@ -3675,27 +3598,22 @@ dependencies = [
  "halo2derive",
  "hex",
  "lazy_static",
- "libm",
  "num-bigint 0.4.8",
- "num-integer",
- "num-traits",
  "pairing 0.23.0",
  "paste",
- "plonky2_maybe_rayon",
+ "rand 0.8.8",
  "rand_core 0.6.4",
  "rayon",
  "serde",
  "serde_arrays",
  "sha2 0.10.9",
- "static_assertions",
  "subtle",
 ]
 
 [[package]]
 name = "halo2derive"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a0d74794c1b24716c5abf5d6bfd98ee3c2d346bc67da374ba21d80adb38c336c"
+version = "0.1.0"
+source = "git+https://github.com/zaverucha/signature-proof#f040bd34004c17fa475cb03e481e94101a98e886"
 dependencies = [
  "num-bigint 0.4.8",
  "num-integer",
@@ -3908,12 +3826,6 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 dependencies = [
  "serde",
 ]
-
-[[package]]
-name = "hex-literal"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e712f64ec3850b98572bffac52e2c6f282b29fe6c5fa6d42334b30be438d95c1"
 
 [[package]]
 name = "hex_fmt"
@@ -4638,17 +4550,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "928bae27f42bc99b60d9ac7334e3a21d10ad8f1835a4e12ec3ec0464765ed1b3"
 dependencies = [
  "once_cell",
-]
-
-[[package]]
-name = "is-terminal"
-version = "0.4.17"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3640c1c38b8e4e43584d8df18be5fc6b0aa314ce6ebf51b53313d4306cca8e46"
-dependencies = [
- "hermit-abi",
- "libc",
- "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5666,6 +5567,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "kvac"
+version = "0.8.0"
+source = "git+https://github.com/alexandroszacharakis8/docknetwork-crypto#712136517409050bd3950294d78b2343774805cc"
+dependencies = [
+ "ark-ec",
+ "ark-ff",
+ "ark-secp256r1",
+ "ark-serialize",
+ "ark-std",
+ "cfg_eval",
+ "digest 0.10.7",
+ "dock_crypto_utils 0.23.0",
+ "itertools 0.14.0",
+ "rayon",
+ "schnorr_pok 0.23.0",
+ "zeroize",
+]
+
+[[package]]
 name = "langtag"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6035,130 +5955,6 @@ dependencies = [
  "keccak 0.1.6",
  "rand_core 0.6.4",
  "zeroize",
-]
-
-[[package]]
-name = "midnight-circuits"
-version = "7.0.0"
-source = "git+https://github.com/midnightntwrk/midnight-zk?branch=main#af4bd615036dbab66fece84fd354c6d4cf7d4638"
-dependencies = [
- "base64 0.13.1",
- "ff 0.13.1",
- "goldenfile",
- "group 0.13.0",
- "lazy_static",
- "midnight-curves 0.3.0",
- "midnight-proofs",
- "num-bigint 0.4.8",
- "num-integer",
- "num-traits",
- "rand 0.8.8",
- "rand_chacha 0.3.1",
- "ripemd",
- "rustc-hash 2.1.3",
- "serde_json",
- "sha2 0.10.9",
- "subtle",
-]
-
-[[package]]
-name = "midnight-curves"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "71df41292a1fd7796bf6c0c6eff7ad717d628406a59a79240e68579716c3566a"
-dependencies = [
- "bitvec",
- "blst",
- "byte-slice-cast",
- "digest 0.10.7",
- "ff 0.13.1",
- "getrandom 0.2.17",
- "group 0.13.0",
- "halo2derive",
- "hex",
- "lazy_static",
- "num-bigint 0.4.8",
- "pairing 0.23.0",
- "paste",
- "rand_core 0.6.4",
- "rayon",
- "serde",
- "serde_arrays",
- "sha2 0.10.9",
- "subtle",
-]
-
-[[package]]
-name = "midnight-curves"
-version = "0.3.0"
-source = "git+https://github.com/midnightntwrk/midnight-zk?branch=main#af4bd615036dbab66fece84fd354c6d4cf7d4638"
-dependencies = [
- "bitvec",
- "blst",
- "byte-slice-cast",
- "curve25519-dalek 4.1.3",
- "digest 0.10.7",
- "ff 0.13.1",
- "getrandom 0.2.17",
- "group 0.13.0",
- "hex",
- "k256",
- "lazy_static",
- "num-bigint 0.4.8",
- "p256 0.13.2",
- "pairing 0.23.0",
- "paste",
- "primeorder",
- "rand_core 0.6.4",
- "rayon",
- "serde",
- "serde_arrays",
- "sha2 0.10.9",
- "subtle",
-]
-
-[[package]]
-name = "midnight-proofs"
-version = "0.8.0"
-source = "git+https://github.com/midnightntwrk/midnight-zk?branch=main#af4bd615036dbab66fece84fd354c6d4cf7d4638"
-dependencies = [
- "blake2b_simd",
- "ff 0.13.1",
- "getrandom 0.2.17",
- "group 0.13.0",
- "itertools 0.14.0",
- "midnight-curves 0.3.0",
- "num-bigint 0.4.8",
- "rand_chacha 0.3.1",
- "rand_core 0.6.4",
- "rayon",
- "rustc-hash 2.1.3",
- "serde",
- "serde_derive",
- "tracing",
-]
-
-[[package]]
-name = "midnight-zk-stdlib"
-version = "2.1.0"
-source = "git+https://github.com/midnightntwrk/midnight-zk?branch=main#af4bd615036dbab66fece84fd354c6d4cf7d4638"
-dependencies = [
- "base64 0.13.1",
- "bincode 2.0.1",
- "blake2b_halo2",
- "blake2b_simd",
- "ff 0.13.1",
- "group 0.13.0",
- "hex-literal",
- "midnight-circuits",
- "midnight-curves 0.3.0",
- "midnight-proofs",
- "num-bigint 0.4.8",
- "num-traits",
- "rand 0.8.8",
- "rayon",
- "sha2 0.10.9",
- "sha3-circuit",
 ]
 
 [[package]]
@@ -6658,12 +6454,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
-name = "oorandom"
-version = "11.1.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d6790f58c7ff633d8771f42965289203411a5e5c68388703c06e14f24770b41e"
-
-[[package]]
 name = "opaque-debug"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7045,21 +6835,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pedersen"
-version = "0.0.1-alpha.1"
-source = "git+https://github.com/hpicrypto/ecdsa_pops.git?rev=5cf1c72db8b182be7aac879cfea7105ce1b93ee6#5cf1c72db8b182be7aac879cfea7105ce1b93ee6"
-dependencies = [
- "ark-ec",
- "ark-ff",
- "ark-serialize",
- "ark-std",
- "merlin",
- "num-bigint 0.4.8",
- "rand 0.8.8",
- "rayon",
-]
-
-[[package]]
 name = "peg"
 version = "0.8.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7314,43 +7089,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "plonky2_maybe_rayon"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9e1e554181dc95243b8d9948ae7bae5759c7fb2502fed28f671f95ef38079406"
-dependencies = [
- "rayon",
-]
-
-[[package]]
-name = "plotters"
-version = "0.3.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5aeb6f403d7a4911efb1e33402027fc44f29b5bf6def3effcc22d7bb75f2b747"
-dependencies = [
- "num-traits",
- "plotters-backend",
- "plotters-svg",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "plotters-backend"
-version = "0.3.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "df42e13c12958a16b3f7f4386b9ab1f3e7933914ecea48da7139435263a4172a"
-
-[[package]]
-name = "plotters-svg"
-version = "0.3.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "51bae2ac328883f7acdfea3d66a7c35751187f870bc81f94563733a154d7a670"
-dependencies = [
- "plotters-backend",
-]
-
-[[package]]
 name = "png"
 version = "0.17.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7417,21 +7155,6 @@ dependencies = [
  "cpubits",
  "cpufeatures 0.3.1",
  "universal-hash 0.6.1",
-]
-
-[[package]]
-name = "pop_circuit_ffa"
-version = "0.1.0"
-source = "git+https://github.com/hpicrypto/ecdsa_pops.git?rev=5cf1c72db8b182be7aac879cfea7105ce1b93ee6#5cf1c72db8b182be7aac879cfea7105ce1b93ee6"
-dependencies = [
- "blake2b_simd",
- "ff 0.13.1",
- "group 0.13.0",
- "midnight-circuits",
- "midnight-curves 0.3.0",
- "midnight-proofs",
- "midnight-zk-stdlib",
- "rand 0.8.8",
 ]
 
 [[package]]
@@ -7589,12 +7312,12 @@ dependencies = [
  "ark-serialize",
  "ark-std",
  "bbs_plus 0.23.0",
- "bulletproofs_plus_plus",
+ "bulletproofs_plus_plus 0.7.0",
  "chacha20poly1305",
  "coconut-crypto",
  "digest 0.10.7",
  "dock_crypto_utils 0.21.0",
- "dock_merlin",
+ "dock_merlin 3.0.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "itertools 0.12.1",
  "kvac 0.6.0",
  "legogroth16",
@@ -7738,11 +7461,11 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 [[package]]
 name = "r1csipa"
 version = "0.1.0"
-source = "git+https://github.com/hpicrypto/ecdsa_pops.git?rev=5cf1c72db8b182be7aac879cfea7105ce1b93ee6#5cf1c72db8b182be7aac879cfea7105ce1b93ee6"
+source = "git+https://github.com/hpicrypto/ecdsa_pops.git?rev=cf6e59dadde4b2a35f99d921a91d56ff00fb87b8#cf6e59dadde4b2a35f99d921a91d56ff00fb87b8"
 dependencies = [
  "ark-std",
  "bellpepper-core",
- "bincode 1.3.3",
+ "bincode",
  "halo2curves",
  "merlin",
  "rand_core 0.6.4",
@@ -8351,15 +8074,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ripemd"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4dd4211456b4172d7e44261920c25acf07367c4f04bb5f5d54fc21b090d9b159"
-dependencies = [
- "digest 0.11.3",
-]
-
-[[package]]
 name = "rkyv"
 version = "0.8.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8392,10 +8106,10 @@ dependencies = [
 [[package]]
 name = "rok"
 version = "0.1.0"
-source = "git+https://github.com/hpicrypto/ecdsa_pops.git?rev=5cf1c72db8b182be7aac879cfea7105ce1b93ee6#5cf1c72db8b182be7aac879cfea7105ce1b93ee6"
+source = "git+https://github.com/hpicrypto/ecdsa_pops.git?rev=cf6e59dadde4b2a35f99d921a91d56ff00fb87b8#cf6e59dadde4b2a35f99d921a91d56ff00fb87b8"
 dependencies = [
  "ark-std",
- "bincode 1.3.3",
+ "bincode",
  "merlin",
  "serde",
  "thiserror 1.0.69",
@@ -8665,7 +8379,7 @@ dependencies = [
  "ark-std",
  "digest 0.10.7",
  "dock_crypto_utils 0.21.0",
- "dock_merlin",
+ "dock_merlin 3.0.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "legogroth16",
  "rayon",
  "serde",
@@ -8754,6 +8468,24 @@ dependencies = [
  "ark-std",
  "digest 0.10.7",
  "dock_crypto_utils 0.22.0",
+ "rayon",
+ "serde",
+ "serde_with 1.14.0",
+ "zeroize",
+]
+
+[[package]]
+name = "schnorr_pok"
+version = "0.23.0"
+source = "git+https://github.com/alexandroszacharakis8/docknetwork-crypto#712136517409050bd3950294d78b2343774805cc"
+dependencies = [
+ "ark-ec",
+ "ark-ff",
+ "ark-serialize",
+ "ark-std",
+ "cfg_eval",
+ "digest 0.10.7",
+ "dock_crypto_utils 0.23.0",
  "rayon",
  "serde",
  "serde_with 1.14.0",
@@ -8991,9 +8723,9 @@ dependencies = [
 
 [[package]]
 name = "serde_arrays"
-version = "0.2.0"
+version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94a16b99c5ea4fe3daccd14853ad260ec00ea043b2708d1fd1da3106dcd8d9df"
+checksum = "38636132857f68ec3d5f3eb121166d2af33cb55174c4d5ff645db6165cbef0fd"
 dependencies = [
  "serde",
 ]
@@ -9228,19 +8960,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sha3-circuit"
-version = "0.1.0"
-source = "git+https://github.com/alexandroszacharakis8/sha3-circuit?rev=1a3ef7d#1a3ef7d2ce603a26081f428fa74b4a631e243f25"
-dependencies = [
- "blake2b_simd",
- "ff 0.13.1",
- "midnight-curves 0.2.0",
- "midnight-proofs",
- "num-bigint 0.4.8",
- "rand 0.8.8",
-]
-
-[[package]]
 name = "shake"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9355,26 +9074,6 @@ name = "simdutf8"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
-
-[[package]]
-name = "similar"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bbbb5d9659141646ae647b42fe094daf6c6192d1620870b449d9557f748b2daa"
-dependencies = [
- "bstr",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "similar-asserts"
-version = "1.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b5b441962c817e33508847a22bd82f03a30cff43642dc2fae8b050566121eb9a"
-dependencies = [
- "console",
- "similar",
-]
 
 [[package]]
 name = "simple_asn1"
@@ -9772,7 +9471,7 @@ version = "5.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "656b45c05d95a5704399aeef6bd0ddec7b2b3531b7c9e900abbf7c4d2190c925"
 dependencies = [
- "bincode 1.3.3",
+ "bincode",
  "fancy-regex 0.16.2",
  "flate2",
  "fnv",
@@ -9827,25 +9526,6 @@ checksum = "8e1d1b10ced5ca923a1fcb8d03e96b8d3268065d724548c0211415ff6ac6bac4"
 dependencies = [
  "core-foundation-sys",
  "libc",
-]
-
-[[package]]
-name = "t256"
-version = "0.0.1-alpha.1"
-source = "git+https://github.com/hpicrypto/ecdsa_pops.git?rev=5cf1c72db8b182be7aac879cfea7105ce1b93ee6#5cf1c72db8b182be7aac879cfea7105ce1b93ee6"
-dependencies = [
- "ark-ec",
- "ark-ff",
- "ark-ff-macros",
- "ark-secp256r1",
- "ark-std",
- "cdls-macros",
- "criterion",
- "merlin",
- "pedersen",
- "rand 0.8.8",
- "rand_core 0.6.4",
- "sha2 0.10.9",
 ]
 
 [[package]]
@@ -9959,15 +9639,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "threadpool"
-version = "1.8.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d050e60b33d41c19108b32cea32164033a9013fe3b46cbd4457559bfbf77afaa"
-dependencies = [
- "num_cpus",
-]
-
-[[package]]
 name = "time"
 version = "0.3.55"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10043,16 +9714,6 @@ dependencies = [
  "displaydoc",
  "serde_core",
  "zerovec 0.11.8",
-]
-
-[[package]]
-name = "tinytemplate"
-version = "1.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "be4d6b5f19ff7664e8c98d03e2139cb510db9b0a60b55f8e8709b689d939b6bc"
-dependencies = [
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -11010,12 +10671,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
 
 [[package]]
-name = "unty"
-version = "0.0.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d49784317cd0d1ee7ec5c716dd598ec5b4483ea832a2dced265471cc0f690ae"
-
-[[package]]
 name = "ureq"
 version = "2.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11202,12 +10857,6 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
-
-[[package]]
-name = "virtue"
-version = "0.0.18"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "051eb1abcf10076295e815102942cc58f9d5e3b4560e46e53c21e8ff6f3af7b1"
 
 [[package]]
 name = "visibility"
@@ -12259,12 +11908,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "yansi"
-version = "1.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cfe53a6657fd280eaa890a3bc59152892ffa3e30101319d168b781ed6529b049"
-
-[[package]]
 name = "yasna"
 version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -12467,7 +12110,6 @@ dependencies = [
  "legogroth16",
  "multibase",
  "num-bigint 0.4.8",
- "pedersen",
  "proof_system",
  "rand_core 0.6.4",
  "rdf-proofs",
@@ -12475,7 +12117,6 @@ dependencies = [
  "rok",
  "serde",
  "serde_json",
- "t256",
 ]
 
 [[package]]
