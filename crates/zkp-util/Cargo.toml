@@ -30,4 +30,3 @@ rok = { git = "https://github.com/hpicrypto/ecdsa_pops.git", rev = "cf6e59dadde4
 
 [features]
 default = []
-asm = ["ecdsa_pops/asm"]

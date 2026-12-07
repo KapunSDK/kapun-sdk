@@ -59,7 +59,7 @@ third-party = [
     # kapun-x509's tests and kapun-x509-cli enable `legacy-crypto`, which makes josekit accept
     # SHA-1 RSA signatures (RS1, sha1WithRSAEncryption).
     { name = "josekit", git = "https://github.com/heidiverse/josekit-rs.git" },
-    # zkp-util's non-default `asm` feature switches the proof system to its assembly backend.
+    # Keep HPI's optional assembly backend out of cross-target SDK builds.
     { name = "ecdsa_pops", git = "https://github.com/hpicrypto/ecdsa_pops.git", rev = "cf6e59dadde4b2a35f99d921a91d56ff00fb87b8" },
     { name = "r1csipa", git = "https://github.com/hpicrypto/ecdsa_pops.git", rev = "cf6e59dadde4b2a35f99d921a91d56ff00fb87b8" },
 ]
