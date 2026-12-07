@@ -308,8 +308,7 @@ mod tests {
         challenge_bytes.extend_from_slice(&g2);
         challenge_bytes.extend_from_slice(&h2);
         challenge_bytes.extend_from_slice(&vec![0xde, 0xad]);
-        challenge_bytes.extend_from_slice(deserialized_proof.com1.compress().as_bytes());
-        challenge_bytes.extend_from_slice(deserialized_proof.com2.compress().as_bytes());
+        challenge_bytes.extend_from_slice(&deserialized_proof.get_challenge_contribution());
         assert!(deserialized_proof.verify(challenge_bytes, "dob", &sdjwt1, &sdjwt2));
         assert!(deserialized_proof.verify(equality_proof.1.clone(), "dob", &sdjwt1, &sdjwt2));
     }
@@ -443,8 +442,7 @@ mod tests {
         challenge_bytes.extend_from_slice(&g2);
         challenge_bytes.extend_from_slice(&h2);
         challenge_bytes.extend_from_slice(&vec![0xde, 0xad]);
-        challenge_bytes.extend_from_slice(deserialized_proof.com1.compress().as_bytes());
-        challenge_bytes.extend_from_slice(deserialized_proof.com2.compress().as_bytes());
+        challenge_bytes.extend_from_slice(&deserialized_proof.get_challenge_contribution());
         assert!(deserialized_proof.verify(challenge_bytes.clone(), "dob", &sd_jwt1, &sd_jwt2));
         assert!(!deserialized_proof.verify(challenge_bytes, "dob", &sd_jwt1, &sd_jwt3))
     }

@@ -6,15 +6,25 @@ use sha2::Sha512;
 use crate::{sdjwt::SdJwtRust, sdjwt_util::hash_algs::ec_pedersen::canonicalize::stringify_value};
 
 pub struct EqualityProof {
-    pub s1: Scalar,
-    pub r1: Scalar,
-    pub s2: Scalar,
-    pub r2: Scalar,
-    pub com1: RistrettoPoint,
-    pub com2: RistrettoPoint,
+    s1: Scalar,
+    r1: Scalar,
+    s2: Scalar,
+    r2: Scalar,
+    com1: RistrettoPoint,
+    com2: RistrettoPoint,
 }
 
 impl EqualityProof {
+    /// Returns the challenge contribution from the random commitments
+    /// (stage1 in sigma protocol)
+    pub fn get_challenge_contribution(&self) -> Vec<u8> {
+        let mut challenge_contrib = vec![];
+        challenge_contrib.extend_from_slice(self.com1.compress().as_bytes());
+        challenge_contrib.extend_from_slice(self.com2.compress().as_bytes());
+        challenge_contrib
+    }
+    /// Construct the equality proof over `attr` for two SD-JWTs. Uses `nonce` from a e.g. presentation request
+    /// to bind the proof to the session.
     pub fn from_sdjwts(
         attr: &str,
         sd_jwt1: &SdJwtRust,
@@ -196,6 +206,9 @@ impl EqualityProof {
             challenge_bytes,
         ))
     }
+    /// Verifies this equality proof over two SD-JWT's attributes. Uses `context` for the
+    /// challenge contributions. The verifier should construct `context` by herself, using
+    /// all defined public parameters.
     pub fn verify(
         &self,
         context: Vec<u8>,
