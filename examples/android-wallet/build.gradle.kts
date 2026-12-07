@@ -60,6 +60,9 @@ android {
 
 dependencies {
     implementation(project(":kapun-wallet"))
+    implementation(project(":kapun-wallet-format-bbs"))
+    implementation(project(":kapun-wallet-format-mdoc"))
+    implementation(project(":kapun-wallet-format-openbadges"))
     implementation(project(":kapun-proximity"))
     implementation(project(":kapun-crypto"))
 

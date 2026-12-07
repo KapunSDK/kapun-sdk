@@ -40,7 +40,6 @@ kotlin {
         commonMain.dependencies {
             api(project(":kapun-credential-core"))
             api(project(":kapun-dcql"))
-            implementation(project(":kapun-dcql-sdjwt"))
             implementation(project(":kapun-util"))
             implementation(project(":kapun-crypto"))
             implementation(libs.kotlin.serialization)

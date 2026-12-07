@@ -59,7 +59,6 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":kapun-util"))
             implementation(project(":kapun-dcql"))
-            implementation(project(":kapun-credentials"))
 
             implementation(libs.kotlin.coroutines)
             implementation(libs.kotlin.serialization)

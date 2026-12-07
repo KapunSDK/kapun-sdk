@@ -48,7 +48,6 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":kapun-util"))
-            implementation(project(":kapun-credentials"))
             implementation(project(":kapun-crypto"))
 
             implementation(libs.kotlin.coroutines)
