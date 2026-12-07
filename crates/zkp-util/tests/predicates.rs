@@ -30,105 +30,115 @@ use zkp_util::{
 
 #[test]
 fn predicates() {
-    let mut rng = rand_core::OsRng;
+    const STACK_SIZE: usize = 50 * 1024 * 1024;
 
-    const ISSUER_ID: &str = "did:example:issuer0";
-    const ISSUER_KEY_ID: &str = "did:example:issuer0#key01";
-    const ISSUER_SK: &str = "z489BikWV616m6F5ayUNDnLxWpHVmw3tG6hSgCVE9ZxDEXz3";
-    const ISSUER_PK: &str = "zUC77roR12AzeB1bjwU6eK86NBBpJf5Rxvyqh8QcaEK6BxRTDoQucp2DSARoAABMWchDk4zxXmwfpHUeaWBg7T4q3Pne9YfnZBhStoGBmCzQcdj8pY3joRbr37w4TMcU1Pipqdp";
+    fn run() {
+        let mut rng = rand_core::OsRng;
 
-    let claims = RdfValue::Object(
-        BTreeMap::from([
-            (
-                "https://schema.org/name".into(),
-                RdfValue::String("John Doe".into()),
-            ),
-            (
-                "https://schema.org/telephone".into(),
-                RdfValue::String("+1 634 535 1587".into()),
-            ),
-            (
-                "https://schema.org/birthDate".into(),
-                RdfValue::Typed(
-                    "1990-01-01T00:00:00Z".into(),
+        const ISSUER_ID: &str = "did:example:issuer0";
+        const ISSUER_KEY_ID: &str = "did:example:issuer0#key01";
+        const ISSUER_SK: &str = "z489BikWV616m6F5ayUNDnLxWpHVmw3tG6hSgCVE9ZxDEXz3";
+        const ISSUER_PK: &str = "zUC77roR12AzeB1bjwU6eK86NBBpJf5Rxvyqh8QcaEK6BxRTDoQucp2DSARoAABMWchDk4zxXmwfpHUeaWBg7T4q3Pne9YfnZBhStoGBmCzQcdj8pY3joRbr37w4TMcU1Pipqdp";
+
+        let claims = RdfValue::Object(
+            BTreeMap::from([
+                (
+                    "https://schema.org/name".into(),
+                    RdfValue::String("John Doe".into()),
+                ),
+                (
+                    "https://schema.org/telephone".into(),
+                    RdfValue::String("+1 634 535 1587".into()),
+                ),
+                (
+                    "https://schema.org/birthDate".into(),
+                    RdfValue::Typed(
+                        "1990-01-01T00:00:00Z".into(),
+                        "http://www.w3.org/2001/XMLSchema#dateTime".into(),
+                    ),
+                ),
+                (
+                    "https://example.org/coolness".into(),
+                    RdfValue::Typed("10000".into(), xsd::INTEGER.as_str().into()),
+                ),
+            ]),
+            ObjectId::None,
+        );
+
+        let vc = issue(
+            &mut rng,
+            claims,
+            ISSUER_PK,
+            ISSUER_SK,
+            ISSUER_ID,
+            ISSUER_KEY_ID,
+            Some(DateTime::from_str("2020-01-01T00:00:00Z").unwrap()),
+            Some(DateTime::from_str("2025-01-01T00:00:00Z").unwrap()),
+            Some(DateTime::from_str("2030-01-01T00:00:00Z").unwrap()),
+            None,
+            None,
+        )
+        .unwrap();
+
+        // println!("issuance done! {vc}");
+
+        let requirements = vec![
+            requirements::ProofRequirement::Required(DiscloseRequirement {
+                key: "https://schema.org/name".into(),
+            }),
+            requirements::ProofRequirement::Circuit {
+                id: LESS_THAN_PUBLIC_ID.to_string(),
+                private_var: "a".to_string(),
+                private_key: "https://schema.org/birthDate".to_string(),
+
+                public_var: "b".to_string(),
+                public_val: RdfValue::Typed(
+                    "2001-01-01T00:00:00Z".into(),
                     "http://www.w3.org/2001/XMLSchema#dateTime".into(),
                 ),
-            ),
-            (
-                "https://example.org/coolness".into(),
-                RdfValue::Typed("10000".into(), xsd::INTEGER.as_str().into()),
-            ),
-        ]),
-        ObjectId::None,
-    );
+            },
+            requirements::ProofRequirement::Circuit {
+                id: GREATER_THAN_PUBLIC_ID.to_string(),
+                private_var: "a".to_string(),
+                private_key: "https://example.org/coolness".to_string(),
+                public_var: "b".to_string(),
+                public_val: RdfValue::Typed("9999".into(), xsd::INTEGER.as_str().into()),
+            },
+        ];
 
-    let vc = issue(
-        &mut rng,
-        claims,
-        ISSUER_PK,
-        ISSUER_SK,
-        ISSUER_ID,
-        ISSUER_KEY_ID,
-        Some(DateTime::from_str("2020-01-01T00:00:00Z").unwrap()),
-        Some(DateTime::from_str("2025-01-01T00:00:00Z").unwrap()),
-        Some(DateTime::from_str("2030-01-01T00:00:00Z").unwrap()),
-        None,
-        None,
-    )
-    .unwrap();
+        let circuits = circuits::generate_circuits(&mut rng, &requirements);
 
-    // println!("issuance done! {vc}");
+        let vp = present(
+            &mut rng,
+            vc,
+            &requirements,
+            None,
+            &circuits.proving_keys,
+            ISSUER_PK,
+            ISSUER_ID,
+            ISSUER_KEY_ID,
+        )
+        .unwrap();
 
-    let requirements = vec![
-        requirements::ProofRequirement::Required(DiscloseRequirement {
-            key: "https://schema.org/name".into(),
-        }),
-        requirements::ProofRequirement::Circuit {
-            id: LESS_THAN_PUBLIC_ID.to_string(),
-            private_var: "a".to_string(),
-            private_key: "https://schema.org/birthDate".to_string(),
+        let body = verify(
+            &mut rng,
+            vp,
+            &requirements,
+            None,
+            &circuits.verifying_keys,
+            ISSUER_PK,
+            ISSUER_ID,
+            ISSUER_KEY_ID,
+            1,
+        )
+        .unwrap();
 
-            public_var: "b".to_string(),
-            public_val: RdfValue::Typed(
-                "2001-01-01T00:00:00Z".into(),
-                "http://www.w3.org/2001/XMLSchema#dateTime".into(),
-            ),
-        },
-        requirements::ProofRequirement::Circuit {
-            id: GREATER_THAN_PUBLIC_ID.to_string(),
-            private_var: "a".to_string(),
-            private_key: "https://example.org/coolness".to_string(),
-            public_var: "b".to_string(),
-            public_val: RdfValue::Typed("9999".into(), xsd::INTEGER.as_str().into()),
-        },
-    ];
+        println!("{body:#}")
+    }
 
-    let circuits = circuits::generate_circuits(&mut rng, &requirements);
-
-    let vp = present(
-        &mut rng,
-        vc,
-        &requirements,
-        None,
-        &circuits.proving_keys,
-        ISSUER_PK,
-        ISSUER_ID,
-        ISSUER_KEY_ID,
-    )
-    .unwrap();
-
-    let body = verify(
-        &mut rng,
-        vp,
-        &requirements,
-        None,
-        &circuits.verifying_keys,
-        ISSUER_PK,
-        ISSUER_ID,
-        ISSUER_KEY_ID,
-        1,
-    )
-    .unwrap();
-
-    println!("{body:#}")
+    let child = std::thread::Builder::new()
+        .stack_size(STACK_SIZE)
+        .spawn(run)
+        .unwrap();
+    child.join().unwrap();
 }

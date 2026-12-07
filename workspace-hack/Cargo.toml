@@ -18,36 +18,28 @@ publish = false
 aead = { version = "0.5", default-features = false, features = ["alloc", "getrandom"] }
 ahash = { version = "0.8", features = ["serde"] }
 ark-ec = { version = "0.4", features = ["parallel"] }
-ark-ff = { version = "0.4", features = ["parallel"] }
+ark-ff = { version = "0.4", default-features = false, features = ["parallel"] }
 ark-poly = { version = "0.4", default-features = false, features = ["parallel"] }
 ark-secp256r1 = { git = "https://github.com/arkworks-rs/curves", rev = "e2d16a27" }
 ark-serialize = { version = "0.4", features = ["derive", "std"] }
-ark-std = { version = "0.4", features = ["getrandom", "parallel"] }
+ark-std = { version = "0.4", features = ["parallel"] }
 arrayvec = { version = "0.7" }
 asn1-rs = { version = "0.6", features = ["datetime"] }
 base64 = { version = "0.23" }
 bitflags = { version = "2", default-features = false, features = ["serde"] }
-bitvec = { version = "1" }
 bumpalo = { version = "3", features = ["boxed", "collections"] }
 byteorder = { version = "1", features = ["i128"] }
 camino = { version = "1", default-features = false, features = ["serde1"] }
 chrono = { version = "0.4" }
 cipher = { version = "0.4", default-features = false, features = ["alloc", "block-padding", "zeroize"] }
-clap = { version = "4", features = ["derive"] }
-clap_builder = { version = "4", default-features = false, features = ["color", "help", "std", "suggestions", "usage"] }
-const-oid = { version = "0.10", default-features = false, features = ["db"] }
 crc32fast = { version = "1" }
-crypto-common-6f8ce4dd05d13bba = { package = "crypto-common", version = "0.2", default-features = false, features = ["getrandom"] }
-crypto-common-c65f7effa3be6d31 = { package = "crypto-common", version = "0.1", default-features = false, features = ["getrandom", "std"] }
-curve25519-dalek = { version = "4", features = ["digest", "group"] }
+crypto-common = { version = "0.1", default-features = false, features = ["getrandom", "std"] }
+curve25519-dalek = { version = "4", features = ["digest", "rand_core"] }
 data-encoding = { version = "2" }
-der-c38e5c1d305a1b54 = { package = "der", version = "0.8", default-features = false, features = ["derive", "flagset", "oid", "pem", "std"] }
-der-ca01ad9e24f5d932 = { package = "der", version = "0.7", default-features = false, features = ["oid", "pem", "std"] }
+der = { version = "0.8", default-features = false, features = ["derive", "flagset", "oid", "pem", "std"] }
 digest-274715c4dabd11b0 = { package = "digest", version = "0.9", default-features = false, features = ["std"] }
 digest-93f6ce9d446188ac = { package = "digest", version = "0.10", features = ["mac", "oid", "std"] }
-digest-a6292c17cd707f01 = { package = "digest", version = "0.11", features = ["alloc", "mac", "oid", "rand_core"] }
 either = { version = "1", features = ["use_std"] }
-elliptic-curve = { version = "0.13", features = ["bits", "ecdh", "hash2curve", "hazmat", "jwk", "pem", "std"] }
 enum-ordinalize = { version = "4" }
 ff = { version = "0.13", features = ["derive"] }
 flate2 = { version = "1", features = ["zlib-rs"] }
@@ -60,20 +52,19 @@ futures-sink = { version = "0.3" }
 futures-util = { version = "0.3", default-features = false, features = ["async-await-macro", "channel", "io", "sink"] }
 generic-array = { version = "0.14", default-features = false, features = ["more_lengths", "zeroize"] }
 getrandom-6f8ce4dd05d13bba = { package = "getrandom", version = "0.2", default-features = false, features = ["js", "std"] }
-group = { version = "0.13", features = ["tests"] }
+group = { version = "0.13" }
 heapless = { version = "0.7", features = ["serde"] }
 hex = { version = "0.4", features = ["serde"] }
 hkdf = { version = "0.12", default-features = false, features = ["std"] }
 hmac = { version = "0.12", default-features = false, features = ["reset", "std"] }
 http = { version = "1" }
 httparse = { version = "1" }
-hybrid-array = { version = "0.4", default-features = false, features = ["alloc", "ctutils", "extra-sizes"] }
 idna = { version = "1" }
 indexmap = { version = "2", features = ["serde"] }
 inout = { version = "0.1", default-features = false, features = ["block-padding"] }
+itertools = { version = "0.10", default-features = false, features = ["use_std"] }
 json-ld = { version = "0.21", default-features = false, features = ["reqwest"] }
 json-ld-core = { version = "0.21", features = ["reqwest"] }
-k256 = { version = "0.13", features = ["bits", "ecdh", "expose-field", "jwk"] }
 lazy_static = { version = "1", default-features = false, features = ["spin_no_std"] }
 libm = { version = "0.2" }
 libsecp256k1-core = { version = "0.3" }
@@ -85,7 +76,7 @@ num-integer = { version = "0.1", features = ["i128"] }
 num-rational = { version = "0.4", features = ["num-bigint-std"] }
 num-traits = { version = "0.2", features = ["i128", "libm"] }
 oid-registry = { version = "0.7", features = ["crypto", "x509"] }
-p256 = { version = "0.13", features = ["bits", "ecdh", "expose-field", "hash2curve", "jwk"] }
+p256 = { version = "0.13", features = ["ecdh", "expose-field", "hash2curve", "jwk"] }
 peg-runtime = { version = "0.8", default-features = false, features = ["std"] }
 percent-encoding = { version = "2" }
 phf_shared = { version = "0.13", default-features = false, features = ["std"] }
@@ -96,13 +87,12 @@ rand_core-3b31131e45eafb45 = { package = "rand_core", version = "0.6", default-f
 rand_core-d8f496e17d97b5cb = { package = "rand_core", version = "0.5", default-features = false, features = ["std"] }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 reqwest = { version = "0.11", default-features = false, features = ["blocking", "cookies", "json", "multipart", "rustls-tls"] }
-scopeguard = { version = "1" }
-sec1 = { version = "0.7", features = ["pem", "serde", "std", "subtle"] }
 semver = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["alloc", "derive"] }
 serde_core = { version = "1", features = ["alloc"] }
-serde_json = { version = "1", features = ["alloc", "preserve_order", "unbounded_depth"] }
+serde_json = { version = "1", features = ["preserve_order", "unbounded_depth"] }
 serdect = { version = "0.2" }
+sha2 = { version = "0.10" }
 sha3 = { version = "0.10" }
 signature = { version = "3", default-features = false, features = ["alloc", "digest", "rand_core"] }
 simd-adler32 = { version = "0.3" }
@@ -130,7 +120,7 @@ zerovec = { version = "0.11", default-features = false, features = ["alloc", "de
 [build-dependencies]
 camino = { version = "1", default-features = false, features = ["serde1"] }
 crc32fast = { version = "1" }
-crypto-common-c65f7effa3be6d31 = { package = "crypto-common", version = "0.1", default-features = false, features = ["getrandom", "std"] }
+crypto-common = { version = "0.1", default-features = false, features = ["getrandom", "std"] }
 data-encoding = { version = "2" }
 digest-274715c4dabd11b0 = { package = "digest", version = "0.9", default-features = false, features = ["std"] }
 digest-93f6ce9d446188ac = { package = "digest", version = "0.10", features = ["mac", "oid", "std"] }
@@ -161,12 +151,13 @@ rand_core-3b31131e45eafb45 = { package = "rand_core", version = "0.6", default-f
 semver = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["alloc", "derive"] }
 serde_core = { version = "1", features = ["alloc"] }
+sha2 = { version = "0.10" }
 simd-adler32 = { version = "0.3" }
 slab = { version = "0.4" }
 smallvec = { version = "1", default-features = false, features = ["const_new", "union", "write"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["alloc"] }
 subtle = { version = "2", features = ["const-generics"] }
-syn-7b89eefb6aaa9bf3 = { package = "syn", version = "3", features = ["extra-traits", "full", "visit-mut"] }
+syn-7b89eefb6aaa9bf3 = { package = "syn", version = "3", features = ["extra-traits", "fold", "full", "visit", "visit-mut"] }
 syn-dff4ba8e3ae991db = { package = "syn", version = "1", features = ["extra-traits", "full", "visit"] }
 syn-f595c2ba2a3f28df = { package = "syn", version = "2", features = ["extra-traits", "fold", "full", "visit", "visit-mut"] }
 tinystr = { version = "0.8", features = ["zerovec"] }
@@ -187,13 +178,14 @@ hyper-582f2526e08bb6a0 = { package = "hyper", version = "0.14", features = ["cli
 hyper-dff4ba8e3ae991db = { package = "hyper", version = "1", features = ["full"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "client-proxy-system", "http1", "http2", "server"] }
 libc = { version = "0.2" }
-miniz_oxide = { version = "0.8", features = ["simd"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
+scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
+tracing = { version = "0.1" }
 
 [target.aarch64-apple-darwin.build-dependencies]
 bitflags = { version = "2", default-features = false, features = ["serde", "std"] }
@@ -216,14 +208,15 @@ hyper-582f2526e08bb6a0 = { package = "hyper", version = "0.14", features = ["cli
 hyper-dff4ba8e3ae991db = { package = "hyper", version = "1", features = ["full"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "client-proxy-system", "http1", "http2", "server"] }
 libc = { version = "0.2" }
-miniz_oxide = { version = "0.8", features = ["simd"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
+scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 spin = { version = "0.9" }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
+tracing = { version = "0.1" }
 
 [target.x86_64-apple-darwin.build-dependencies]
 bitflags = { version = "2", default-features = false, features = ["serde", "std"] }
@@ -237,7 +230,6 @@ regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
-syn-7b89eefb6aaa9bf3 = { package = "syn", version = "3", default-features = false, features = ["visit"] }
 
 [target.aarch64-unknown-linux-gnu.dependencies]
 bitflags = { version = "2", default-features = false, features = ["std"] }
@@ -246,14 +238,15 @@ hyper-582f2526e08bb6a0 = { package = "hyper", version = "0.14", features = ["cli
 hyper-dff4ba8e3ae991db = { package = "hyper", version = "1", features = ["full"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "client-proxy-system", "http1", "http2", "server"] }
 libc = { version = "0.2" }
-miniz_oxide = { version = "0.8", features = ["simd"] }
 openssl-sys = { version = "0.9", default-features = false, features = ["vendored"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
+scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
+tracing = { version = "0.1" }
 
 [target.aarch64-unknown-linux-gnu.build-dependencies]
 bitflags = { version = "2", default-features = false, features = ["serde", "std"] }
@@ -274,15 +267,16 @@ hyper-582f2526e08bb6a0 = { package = "hyper", version = "0.14", features = ["cli
 hyper-dff4ba8e3ae991db = { package = "hyper", version = "1", features = ["full"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "client-proxy-system", "http1", "http2", "server"] }
 libc = { version = "0.2" }
-miniz_oxide = { version = "0.8", features = ["simd"] }
 openssl-sys = { version = "0.9", default-features = false, features = ["vendored"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
+scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 spin = { version = "0.9" }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
+tracing = { version = "0.1" }
 
 [target.x86_64-unknown-linux-gnu.build-dependencies]
 bitflags = { version = "2", default-features = false, features = ["serde", "std"] }
@@ -295,7 +289,6 @@ regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
-syn-7b89eefb6aaa9bf3 = { package = "syn", version = "3", default-features = false, features = ["visit"] }
 
 [target.x86_64-pc-windows-gnu.dependencies]
 getrandom-9fbad63c4bcf4a8f = { package = "getrandom", version = "0.4", default-features = false, features = ["std", "sys_rng"] }
@@ -303,14 +296,14 @@ hyper-582f2526e08bb6a0 = { package = "hyper", version = "0.14", features = ["cli
 hyper-dff4ba8e3ae991db = { package = "hyper", version = "1", features = ["full"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "client-proxy-system", "http1", "http2", "server"] }
 libc = { version = "0.2" }
-miniz_oxide = { version = "0.8", features = ["simd"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
+scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 spin = { version = "0.9" }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
-windows-sys-73dcd821b1037cfd = { package = "windows-sys", version = "0.59", features = ["Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Diagnostics_Debug", "Win32_System_Kernel", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse"] }
+tracing = { version = "0.1" }
 windows-sys-b21d60becc0929df = { package = "windows-sys", version = "0.52", features = ["Win32_Foundation", "Win32_Networking_WinSock", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
 windows-sys-d4189bed749088b6 = { package = "windows-sys", version = "0.61", features = ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Wdk_System_IO", "Win32_Networking_WinSock", "Win32_Security_Authentication_Identity", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
 
@@ -324,7 +317,6 @@ regex-automata = { version = "0.4", default-features = false, features = ["dfa",
 regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
-syn-7b89eefb6aaa9bf3 = { package = "syn", version = "3", default-features = false, features = ["visit"] }
 windows-sys-d4189bed749088b6 = { package = "windows-sys", version = "0.61", features = ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Wdk_System_IO", "Win32_Networking_WinSock", "Win32_Security_Authentication_Identity", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
 
 [target.aarch64-linux-android.dependencies]
@@ -335,14 +327,15 @@ hyper-582f2526e08bb6a0 = { package = "hyper", version = "0.14", features = ["cli
 hyper-dff4ba8e3ae991db = { package = "hyper", version = "1", features = ["full"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "client-proxy-system", "http1", "http2", "server"] }
 libc = { version = "0.2" }
-miniz_oxide = { version = "0.8", features = ["simd"] }
 openssl = { version = "0.10", features = ["vendored"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
+scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
+tracing = { version = "0.1" }
 
 [target.aarch64-linux-android.build-dependencies]
 bitflags = { version = "2", default-features = false, features = ["serde", "std"] }
@@ -365,15 +358,16 @@ hyper-582f2526e08bb6a0 = { package = "hyper", version = "0.14", features = ["cli
 hyper-dff4ba8e3ae991db = { package = "hyper", version = "1", features = ["full"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "client-proxy-system", "http1", "http2", "server"] }
 libc = { version = "0.2" }
-miniz_oxide = { version = "0.8", features = ["simd"] }
 openssl = { version = "0.10", features = ["vendored"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
+scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 spin = { version = "0.9" }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
+tracing = { version = "0.1" }
 
 [target.x86_64-linux-android.build-dependencies]
 bitflags = { version = "2", default-features = false, features = ["serde", "std"] }
@@ -387,7 +381,6 @@ regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
-syn-7b89eefb6aaa9bf3 = { package = "syn", version = "3", default-features = false, features = ["visit"] }
 
 [target.armv7-linux-androideabi.dependencies]
 bitflags = { version = "2", default-features = false, features = ["std"] }
@@ -397,13 +390,14 @@ hyper-582f2526e08bb6a0 = { package = "hyper", version = "0.14", features = ["cli
 hyper-dff4ba8e3ae991db = { package = "hyper", version = "1", features = ["full"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "client-proxy-system", "http1", "http2", "server"] }
 libc = { version = "0.2" }
-miniz_oxide = { version = "0.8", features = ["simd"] }
 openssl = { version = "0.10", features = ["vendored"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
+scopeguard = { version = "1" }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
+tracing = { version = "0.1" }
 
 [target.armv7-linux-androideabi.build-dependencies]
 bitflags = { version = "2", default-features = false, features = ["serde", "std"] }
@@ -426,13 +420,14 @@ hyper-582f2526e08bb6a0 = { package = "hyper", version = "0.14", features = ["cli
 hyper-dff4ba8e3ae991db = { package = "hyper", version = "1", features = ["full"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "client-proxy-system", "http1", "http2", "server"] }
 libc = { version = "0.2" }
-miniz_oxide = { version = "0.8", features = ["simd"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
+scopeguard = { version = "1" }
 security-framework-sys = { version = "2", features = ["OSX_10_10", "OSX_10_11", "OSX_10_9"] }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
+tracing = { version = "0.1" }
 
 [target.aarch64-apple-ios.build-dependencies]
 bitflags = { version = "2", default-features = false, features = ["serde", "std"] }
@@ -454,13 +449,14 @@ hyper-582f2526e08bb6a0 = { package = "hyper", version = "0.14", features = ["cli
 hyper-dff4ba8e3ae991db = { package = "hyper", version = "1", features = ["full"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "client-proxy-system", "http1", "http2", "server"] }
 libc = { version = "0.2" }
-miniz_oxide = { version = "0.8", features = ["simd"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
 ring = { version = "0.17", features = ["std"] }
+scopeguard = { version = "1" }
 security-framework-sys = { version = "2", features = ["OSX_10_10", "OSX_10_11", "OSX_10_9"] }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
+tracing = { version = "0.1" }
 
 [target.aarch64-apple-ios-sim.build-dependencies]
 bitflags = { version = "2", default-features = false, features = ["serde", "std"] }
