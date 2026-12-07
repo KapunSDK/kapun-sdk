@@ -24,6 +24,8 @@ import org.kapunsdk.util.network.KapunNetworkConfiguration
 import org.kapunsdk.visualization.KapunVisualization
 import org.kapunsdk.wallet.crypto.factories.HardwareSignerFactory
 import org.kapunsdk.wallet.di.KapunWalletKoinContext
+import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
+import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
 import org.koin.dsl.module
 
 actual class KapunSdk(
@@ -32,24 +34,28 @@ actual class KapunSdk(
     actual fun initialize(
         logSink: LogSink?,
         databaseName: String,
+        credentialFormats: List<WalletCredentialFormatProvider>,
     ) {
-        initialize(logSink, databaseName, KapunNetworkConfiguration())
+        initialize(logSink, databaseName, KapunNetworkConfiguration(), credentialFormats)
     }
 
     actual fun initialize(
         logSink: LogSink?,
         databaseName: String,
         networkConfiguration: KapunNetworkConfiguration,
+        credentialFormats: List<WalletCredentialFormatProvider>,
     ) {
         Logger.sink = logSink
         bridgeAllRustLogSinks()
+        val credentialFormatRegistry = WalletCredentialFormatRegistry(credentialFormats)
+        credentialFormatRegistry.register()
         uniffi.kapun_wallet_rust.setUntrustedTls(networkConfiguration.allowUntrustedCertificates)
         uniffi.kapun_wallet_rust.setUserAgent(networkConfiguration.userAgent)
         uniffi.kapun_util_rust.setUserAgent(networkConfiguration.userAgent)
         KapunTrust().initialize(networkConfiguration)
         KapunIssuance().initialize(networkConfiguration)
         KapunVisualization().initialize()
-        KapunWalletKoinContext.initialize(databaseName, networkConfiguration) {
+        KapunWalletKoinContext.initialize(databaseName, networkConfiguration, credentialFormatRegistry) {
             modules(
                 module {
                     single<HardwareSignerFactory> { hardwareSignerFactory }

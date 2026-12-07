@@ -30,11 +30,6 @@ import kotlinx.serialization.json.JsonNames
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.kapunsdk.BbsParser
-import org.kapunsdk.MdocParser
-import org.kapunsdk.OpenBadgeParser
-import org.kapunsdk.SdJwtParser
-import org.kapunsdk.W3CParser
 import org.kapunsdk.bbsCombinedClaimBasedProof
 import org.kapunsdk.credentials.Bbs
 import org.kapunsdk.credentials.JwkThumbprint
@@ -76,7 +71,6 @@ import uniffi.kapun_dcql_rust.CredentialSetOption
 import uniffi.kapun_dcql_rust.DcqlQuery
 import uniffi.kapun_dcql_rust.parseCredential
 import uniffi.kapun_dcql_rust.registerMatcher
-import uniffi.kapun_dcql_rust.registerParser
 import uniffi.kapun_dcql_rust.selectParsedCredentialsWithInfo
 import uniffi.kapun_util_rust.Value
 import uniffi.kapun_util_rust.encodeCbor
@@ -370,11 +364,6 @@ class PresentationProcessKt private constructor(
                     }
                 }
 
-            registerParser(BbsParser)
-            registerParser(MdocParser)
-            registerParser(OpenBadgeParser)
-            registerParser(SdJwtParser)
-            registerParser(W3CParser)
             registerMatcher(AkiAuthorityMatcher)
             registerMatcher(DidAuthorityMatcher)
 

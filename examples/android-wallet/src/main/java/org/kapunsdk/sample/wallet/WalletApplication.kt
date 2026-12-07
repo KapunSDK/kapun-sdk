@@ -20,6 +20,9 @@ import org.kapunsdk.proximity.KapunProximity
 import org.kapunsdk.sample.wallet.di.viewModelsModule
 import org.kapunsdk.util.log.platformConsoleLogSink
 import org.kapunsdk.wallet.KapunSdk
+import org.kapunsdk.wallet.formats.bbs.BbsWalletFormat
+import org.kapunsdk.wallet.formats.mdoc.MdocWalletFormat
+import org.kapunsdk.wallet.formats.openbadges.OpenBadgesWalletFormat
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
@@ -30,7 +33,15 @@ class WalletApplication : Application() {
         // platformConsoleLogSink() restores the SDK's old unconditional console-logging
         // behavior (Logcat here); a real host app would instead implement LogSink to forward
         // into its own logging pipeline. Without any sink, the SDK logs nothing.
-        KapunSdk(this).initialize(logSink = platformConsoleLogSink())
+        KapunSdk(this).initialize(
+            logSink = platformConsoleLogSink(),
+            credentialFormats =
+                listOf(
+                    BbsWalletFormat,
+                    MdocWalletFormat,
+                    OpenBadgesWalletFormat,
+                ),
+        )
         KapunProximity(this).initialize()
 
         startKoin {
