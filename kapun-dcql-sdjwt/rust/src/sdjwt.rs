@@ -114,8 +114,6 @@ mod tests {
     #[cfg(feature = "experimental")]
     use kapun_credential_core_rust::{claims_pointer::Selector, pointer};
     #[cfg(feature = "experimental")]
-    use next_gen_signatures::BASE64_URL_SAFE_NO_PAD;
-    #[cfg(feature = "experimental")]
     use p256::ecdsa::{Signature, SigningKey, signature::Signer};
     #[cfg(feature = "experimental")]
     use std::sync::Arc;
@@ -299,10 +297,10 @@ mod tests {
             .as_str()
             .unwrap()
             .to_string();
-        let g1 = BASE64_URL_SAFE_NO_PAD.decode(g1).unwrap();
-        let h1 = BASE64_URL_SAFE_NO_PAD.decode(h1).unwrap();
-        let g2 = BASE64_URL_SAFE_NO_PAD.decode(g2).unwrap();
-        let h2 = BASE64_URL_SAFE_NO_PAD.decode(h2).unwrap();
+        let g1 = TEST_BASE64_URL_SAFE_NO_PAD.decode(g1).unwrap();
+        let h1 = TEST_BASE64_URL_SAFE_NO_PAD.decode(h1).unwrap();
+        let g2 = TEST_BASE64_URL_SAFE_NO_PAD.decode(g2).unwrap();
+        let h2 = TEST_BASE64_URL_SAFE_NO_PAD.decode(h2).unwrap();
         let mut challenge_bytes = vec![];
         challenge_bytes.extend_from_slice("dob".as_bytes());
         challenge_bytes.extend_from_slice(&g1);
@@ -310,6 +308,7 @@ mod tests {
         challenge_bytes.extend_from_slice(&g2);
         challenge_bytes.extend_from_slice(&h2);
         challenge_bytes.extend_from_slice(&vec![0xde, 0xad]);
+        challenge_bytes.extend_from_slice(&deserialized_proof.get_challenge_contribution());
         assert!(deserialized_proof.verify(challenge_bytes, "dob", &sdjwt1, &sdjwt2));
         assert!(deserialized_proof.verify(equality_proof.1.clone(), "dob", &sdjwt1, &sdjwt2));
     }
@@ -432,10 +431,10 @@ mod tests {
             .as_str()
             .unwrap()
             .to_string();
-        let g1 = BASE64_URL_SAFE_NO_PAD.decode(g1).unwrap();
-        let h1 = BASE64_URL_SAFE_NO_PAD.decode(h1).unwrap();
-        let g2 = BASE64_URL_SAFE_NO_PAD.decode(g2).unwrap();
-        let h2 = BASE64_URL_SAFE_NO_PAD.decode(h2).unwrap();
+        let g1 = TEST_BASE64_URL_SAFE_NO_PAD.decode(g1).unwrap();
+        let h1 = TEST_BASE64_URL_SAFE_NO_PAD.decode(h1).unwrap();
+        let g2 = TEST_BASE64_URL_SAFE_NO_PAD.decode(g2).unwrap();
+        let h2 = TEST_BASE64_URL_SAFE_NO_PAD.decode(h2).unwrap();
         let mut challenge_bytes = vec![];
         challenge_bytes.extend_from_slice("dob".as_bytes());
         challenge_bytes.extend_from_slice(&g1);
@@ -443,6 +442,7 @@ mod tests {
         challenge_bytes.extend_from_slice(&g2);
         challenge_bytes.extend_from_slice(&h2);
         challenge_bytes.extend_from_slice(&vec![0xde, 0xad]);
+        challenge_bytes.extend_from_slice(&deserialized_proof.get_challenge_contribution());
         assert!(deserialized_proof.verify(challenge_bytes.clone(), "dob", &sd_jwt1, &sd_jwt2));
         assert!(!deserialized_proof.verify(challenge_bytes, "dob", &sd_jwt1, &sd_jwt3))
     }
@@ -532,8 +532,8 @@ mod tests {
                     },
                 ],
                 system: vec![1, -1],
-                context: BASE64_URL_SAFE_NO_PAD.encode(&given_name_equality.1),
-                proof: BASE64_URL_SAFE_NO_PAD.encode(given_name_equality.0.as_bytes()),
+                context: TEST_BASE64_URL_SAFE_NO_PAD.encode(&given_name_equality.1),
+                proof: TEST_BASE64_URL_SAFE_NO_PAD.encode(given_name_equality.0.as_bytes()),
                 proof_type: crate::sdjwt_util::zkp::ProofType::Equality,
             })
             .unwrap();
@@ -550,8 +550,8 @@ mod tests {
                     },
                 ],
                 system: vec![1, -1],
-                context: BASE64_URL_SAFE_NO_PAD.encode(&family_name_equality.1),
-                proof: BASE64_URL_SAFE_NO_PAD.encode(family_name_equality.0.as_bytes()),
+                context: TEST_BASE64_URL_SAFE_NO_PAD.encode(&family_name_equality.1),
+                proof: TEST_BASE64_URL_SAFE_NO_PAD.encode(family_name_equality.0.as_bytes()),
                 proof_type: crate::sdjwt_util::zkp::ProofType::Equality,
             })
             .unwrap();
@@ -582,7 +582,7 @@ mod tests {
             panic!("");
         };
         let body: kapun_util_rust::value::Value =
-            serde_json::from_slice(&BASE64_URL_SAFE_NO_PAD.decode(body).unwrap()).unwrap();
+            serde_json::from_slice(&TEST_BASE64_URL_SAFE_NO_PAD.decode(body).unwrap()).unwrap();
         let proofs = body
             .get("zk_proofs")
             .unwrap()
@@ -595,7 +595,7 @@ mod tests {
         for p in proofs {
             println!("verifying proof for inputs: {:?}", p.inputs);
             let equality_proof =
-                EqualityProof::from_bytes(&BASE64_URL_SAFE_NO_PAD.decode(&p.proof).unwrap());
+                EqualityProof::from_bytes(&TEST_BASE64_URL_SAFE_NO_PAD.decode(&p.proof).unwrap());
             let input = p.inputs[0].clone();
             let name = match input {
                 Input::Private { path, value } => {
@@ -607,7 +607,7 @@ mod tests {
                 _ => unreachable!(),
             };
             let result = equality_proof.verify(
-                BASE64_URL_SAFE_NO_PAD.decode(&p.context).unwrap(),
+                TEST_BASE64_URL_SAFE_NO_PAD.decode(&p.context).unwrap(),
                 &name,
                 &identity,
                 &diploma,

@@ -1,7 +1,6 @@
-use base64::Engine;
+use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
 use curve25519_dalek::{RistrettoPoint, Scalar, ristretto::CompressedRistretto};
 use kapun_util_rust::log_debug;
-use next_gen_signatures::BASE64_URL_SAFE_NO_PAD;
 use sha2::Sha512;
 
 use crate::{sdjwt::SdJwtRust, sdjwt_util::hash_algs::ec_pedersen::canonicalize::stringify_value};
@@ -16,6 +15,16 @@ pub struct EqualityProof {
 }
 
 impl EqualityProof {
+    /// Returns the challenge contribution from the random commitments
+    /// (stage1 in sigma protocol)
+    pub fn get_challenge_contribution(&self) -> Vec<u8> {
+        let mut challenge_contrib = vec![];
+        challenge_contrib.extend_from_slice(self.com1.compress().as_bytes());
+        challenge_contrib.extend_from_slice(self.com2.compress().as_bytes());
+        challenge_contrib
+    }
+    /// Construct the equality proof over `attr` for two SD-JWTs. Uses `nonce` from a e.g. presentation request
+    /// to bind the proof to the session.
     pub fn from_sdjwts(
         attr: &str,
         sd_jwt1: &SdJwtRust,
@@ -169,6 +178,11 @@ impl EqualityProof {
 
         let rand_y2 = Scalar::random(&mut rng);
         let random_com2 = rand_x1 * g2 + rand_y2 * h2;
+
+        // Add the random commitments to the Fiat-Shamir transformation
+        challenge_bytes.extend_from_slice(random_com1.compress().as_bytes());
+        challenge_bytes.extend_from_slice(random_com2.compress().as_bytes());
+
         let challenge = Scalar::hash_from_bytes::<Sha512>(&challenge_bytes);
 
         let s1 = rand_x1 - challenge * value1;
@@ -192,6 +206,9 @@ impl EqualityProof {
             challenge_bytes,
         ))
     }
+    /// Verifies this equality proof over two SD-JWT's attributes. Uses `context` for the
+    /// challenge contributions. The verifier should construct `context` by herself, using
+    /// all defined public parameters.
     pub fn verify(
         &self,
         context: Vec<u8>,
