@@ -17,13 +17,7 @@ under the License.
 package org.kapunsdk.wallet.credentials.metadata
 
 import org.kapunsdk.credentials.models.credential.CredentialType
-import uniffi.kapun_wallet_rust.CredentialFormat
+import uniffi.kapun_credential_core_rust.CredentialFormat
 
-inline fun CredentialFormat.asMetadataFormat(): CredentialType =
-    when (this) {
-        is CredentialFormat.Mdoc -> CredentialType.Mdoc
-        is CredentialFormat.SdJwt -> CredentialType.SdJwt
-        is CredentialFormat.BbsTermWise -> CredentialType.BbsTermwise
-        is CredentialFormat.W3c -> CredentialType.W3C_VCDM
-        is CredentialFormat.OpenBadge -> CredentialType.OpenBadge303
-    }
+fun CredentialFormat.asMetadataFormat(): CredentialType =
+    CredentialType.values().firstOrNull { it.name == formatId } ?: CredentialType.Unknown

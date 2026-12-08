@@ -19,27 +19,29 @@ package org.kapunsdk.wallet
 import org.kapunsdk.util.log.LogSink
 import org.kapunsdk.util.log.Logger
 import org.kapunsdk.util.network.KapunNetworkConfiguration
-import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
+import org.kapunsdk.wallet.formats.WalletCredentialFormatSet
 
 actual class KapunSdk {
     actual fun initialize(
         logSink: LogSink?,
         databaseName: String,
-        credentialFormats: List<WalletCredentialFormatProvider>,
+        credentialFormatSet: WalletCredentialFormatSet,
     ) {
-        initialize(logSink, databaseName, KapunNetworkConfiguration(), credentialFormats)
+        initialize(logSink, databaseName, KapunNetworkConfiguration(), credentialFormatSet)
     }
 
     actual fun initialize(
         logSink: LogSink?,
         databaseName: String,
         networkConfiguration: KapunNetworkConfiguration,
-        credentialFormats: List<WalletCredentialFormatProvider>,
+        credentialFormatSet: WalletCredentialFormatSet,
     ) {
         Logger.sink = logSink
         bridgeAllRustLogSinks()
-        WalletCredentialFormatRegistry(credentialFormats).register()
+        val credentialFormatRegistry = WalletCredentialFormatRegistry(credentialFormatSet)
+        credentialFormatRegistry.register()
+        registerNativeCredentialFormatResolver(credentialFormatRegistry)
         logKapunSdkInitialized()
     }
 

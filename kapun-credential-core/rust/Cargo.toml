@@ -10,12 +10,10 @@ name = "kapun_credential_core_rust"
 uniffi = { workspace = true, optional = true }
 rand.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 chrono.workspace = true
 kapun-util-rust = { path = "../../kapun-util/rust" }
 workspace-hack = { version = "0.1", path = "../../workspace-hack" }
-
-[dev-dependencies]
-serde_json.workspace = true
 
 [features]
 default = ["uniffi"]

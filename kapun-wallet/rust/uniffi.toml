@@ -8,5 +8,6 @@ import_pointer_from = [
     "uniffi.kapun_dcql_sdjwt_rust",
     "uniffi.kapun_dcql_w3c_rust",
     "uniffi.kapun_dcql_openbadges_rust",
+    "uniffi.kapun_presentation_rust",
     "uniffi.kapun_util_rust",
 ]

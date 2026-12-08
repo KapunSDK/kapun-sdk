@@ -470,51 +470,6 @@ pub struct CredentialResponseEncryptionSpecification {
     pub zip: Option<String>,
 }
 
-pub mod credential_formats {
-    use kapun_util_rust::value::Value;
-
-    pub const JWT_VC_JSON: &str = "jwt_vc_json";
-    pub const VC_IETF_SD_JWT_LEGACY: &str = "vc+sd-jwt";
-    pub const VC_IETF_SD_JWT: &str = "dc+sd-jwt";
-    pub const W3C_SD_JWT: &str = "vc+sd-jwt";
-    pub const MSO_MDOC: &str = "mso_mdoc";
-    pub const ZKP_VC: &str = "zkp_vc";
-    pub const JWT_VC_JSON_LD: &str = "jwt_vc_json-ld";
-    pub const LDP_VC: &str = "ldp_vc";
-    pub const OPEN_BADGES: &str = "openbadges_vc";
-
-    pub enum CredentialFormat {
-        JwtVcJson,
-        VcIetfSdJwt,
-        VcIetfSdJwtLegacy,
-        W3cSdJwt,
-        MsoMdoc,
-        ZkpVc,
-        JwtVcJsonLd,
-        LdpVc,
-        OpenBadges,
-        Unknown,
-    }
-    impl From<&Value> for CredentialFormat {
-        fn from(value: &Value) -> Self {
-            match value.get("format").and_then(|a| a.as_str()) {
-                Some(JWT_VC_JSON) => CredentialFormat::JwtVcJson,
-                Some(VC_IETF_SD_JWT_LEGACY) if value.get("vct").is_some() => {
-                    CredentialFormat::VcIetfSdJwtLegacy
-                }
-                Some(W3C_SD_JWT) => CredentialFormat::W3cSdJwt,
-                Some(VC_IETF_SD_JWT) => CredentialFormat::VcIetfSdJwt,
-                Some(MSO_MDOC) => CredentialFormat::MsoMdoc,
-                Some(ZKP_VC) => CredentialFormat::ZkpVc,
-                Some(JWT_VC_JSON_LD) => CredentialFormat::JwtVcJsonLd,
-                Some(LDP_VC) => CredentialFormat::LdpVc,
-                Some(OPEN_BADGES) => CredentialFormat::OpenBadges,
-                _ => CredentialFormat::Unknown,
-            }
-        }
-    }
-}
-
 #[derive(Default)]
 pub struct ProofBuilder {
     proof_type: Option<ProofType>,

@@ -16,13 +16,41 @@ limitations under the License.
 package org.kapunsdk.wallet.formats.w3c
 
 import org.kapunsdk.W3CParser
+import org.kapunsdk.credentials.sdjwt.SdJwtVcSignatureResolver
+import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
 import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 import org.kapunsdk.wallet.formats.sdjwt.SdJwtWalletFormat
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import uniffi.kapun_dcql_w3c_rust.parseW3cSdJwt
 
 /** Installs W3C SD-JWT's DCQL parser into the shared DCQL runtime. */
 object W3cWalletFormat : WalletCredentialFormatProvider {
     override val formatId: String = "w3c-sd-jwt"
+    override val metadataFormatIds: List<String> = listOf("W3C_VCDM")
+    override val protocolFormatIds: List<String> = listOf("vc+sd-jwt")
+    override val protocolFormatPriority: Int = 1
     override val dependencies: List<WalletCredentialFormatProvider> = listOf(SdJwtWalletFormat)
-
     override fun register() = W3CParser.register()
+
+    override fun inspect(payload: String): WalletCredentialFormatInspection? =
+        runCatching {
+            val credential = parseW3cSdJwt(payload)
+            val claimsJson = Json.encodeToString(credential.json)
+            val claims = Json.parseToJsonElement(claimsJson).jsonObject
+            if (!claims.containsKey("@context")) return null
+            val render = claims["render"] as? JsonObject
+            WalletCredentialFormatInspection(
+                documentType = credential.doctype,
+                claimsJson = claimsJson,
+                issuedAtEpochSeconds = claims["iat"]?.jsonPrimitive?.longOrNull,
+                expiresAtEpochSeconds = claims["exp"]?.jsonPrimitive?.longOrNull,
+                ocaUrl = render?.get("oca")?.jsonPrimitive?.contentOrNull,
+                signatureValid = SdJwtVcSignatureResolver.isSignatureValid(credential.originalJwt),
+            )
+        }.getOrNull()
 }

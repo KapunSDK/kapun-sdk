@@ -28,11 +28,9 @@ use crate::presentation::helper::encrypt_submission;
 use crate::presentation::presentation_exchange::{
     AuthorizationRequest, PresentationDefinition, PresentationSubmission,
 };
-use crate::vc::VerifiableCredential;
-use crate::{
-    ApiError, formats, signing::SecureSubject, util::generate_code_verifier,
-    vc::PresentableCredential,
-};
+use crate::{ApiError, formats, signing::SecureSubject, util::generate_code_verifier};
+use kapun_credential_core_rust::models::VerifiableCredential;
+use kapun_presentation_rust::PresentableCredential;
 use kapun_util_rust::log_warn;
 
 use ciborium::cbor;
@@ -254,7 +252,9 @@ pub fn create_submission(
     // fix_pd_value(&mut val_pd);
     // let presentation_definition : PresentationDefinition = val_pd.transform().unwrap();
 
-    let credential_type = credential.credential.get_type()?;
+    let credential_type = credential.credential.get_type().ok_or_else(|| {
+        ApiError::from(anyhow::anyhow!("Credential metadata has no credentialType"))
+    })?;
 
     // Check if cryptographic holder binding is required
     let requires_cryptographic_binding =

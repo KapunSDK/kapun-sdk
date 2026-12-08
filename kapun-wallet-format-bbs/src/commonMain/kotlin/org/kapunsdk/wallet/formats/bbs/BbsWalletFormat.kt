@@ -16,11 +16,28 @@ limitations under the License.
 package org.kapunsdk.wallet.formats.bbs
 
 import org.kapunsdk.BbsParser
+import org.kapunsdk.credentials.Bbs
+import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
+import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
+import kotlinx.serialization.json.Json
 
 /** Installs BBS's DCQL parser into the shared DCQL runtime. */
 object BbsWalletFormat : WalletCredentialFormatProvider {
     override val formatId: String = "bbs-termwise"
+    override val metadataFormatIds: List<String> = listOf("BbsTermwise")
+    override val protocolFormatIds: List<String> = listOf("zkp_vc")
+    override val maxIssuanceBatchSize: UInt = 1u
 
     override fun register() = BbsParser.register()
+
+    override fun inspect(payload: String): WalletCredentialFormatInspection? =
+        runCatching {
+            val body = Bbs.parse(payload).body()
+            WalletCredentialFormatInspection(
+                documentType = body["@id"].asString(),
+                claimsJson = Json.encodeToString(body),
+                ocaUrl = body["http://schema.org/ocaUrl"].asString(),
+            )
+        }.getOrNull()
 }

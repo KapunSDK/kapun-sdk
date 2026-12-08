@@ -46,8 +46,6 @@ pub mod presentation;
 pub mod signing;
 pub mod testing;
 pub mod util;
-#[cfg(feature = "oid4vp")]
-pub mod vc;
 
 // #[cfg(feature = "oid4vp")]
 #[cfg(feature = "oid4vp")]
@@ -103,9 +101,8 @@ mod claim_registration_tests {
     fn issue_sdjwt_with_disclosed_claim(claim_name: &str) -> Option<String> {
         let salt = "test-salt";
         let value = "test-value";
-        let disclosure = URL_SAFE_NO_PAD.encode(
-            serde_json::to_vec(&serde_json::json!([salt, claim_name, value])).ok()?,
-        );
+        let disclosure = URL_SAFE_NO_PAD
+            .encode(serde_json::to_vec(&serde_json::json!([salt, claim_name, value])).ok()?);
         let digest = SdJwtHasher::from_str("sha-256").hash(
             disclosure.clone(),
             salt.to_string(),
@@ -113,8 +110,7 @@ mod claim_registration_tests {
             Value::String(value.to_string()),
         );
         let header = URL_SAFE_NO_PAD.encode(
-            serde_json::to_vec(&serde_json::json!({"alg": "none", "typ": "dc+sd-jwt"}))
-                .ok()?,
+            serde_json::to_vec(&serde_json::json!({"alg": "none", "typ": "dc+sd-jwt"})).ok()?,
         );
         let payload = URL_SAFE_NO_PAD.encode(
             serde_json::to_vec(&serde_json::json!({

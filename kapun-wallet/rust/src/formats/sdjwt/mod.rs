@@ -27,8 +27,9 @@ use crate::{
     presentation::presentation_exchange::{
         ClaimFormatDesignation, FieldQueryResult, InputDescriptorMappingObject,
     },
-    vc::{PresentableCredential, VerifiableCredential},
 };
+use kapun_credential_core_rust::models::VerifiableCredential;
+use kapun_presentation_rust::PresentableCredential;
 
 #[cfg_attr(feature = "uniffi", derive(uniffi::Object))]
 /// A simple wrapper around a sdjwt in string form.
@@ -255,10 +256,8 @@ pub(crate) fn get_matching_credentials(
 mod sd_jwt_test {
     use kapun_util_rust::value::Value;
 
-    use crate::{
-        crypto::b64url_decode_bytes, presentation::get_matching_credentials_with_dif_pex,
-        vc::VerifiableCredential,
-    };
+    use crate::{crypto::b64url_decode_bytes, presentation::get_matching_credentials_with_dif_pex};
+    use kapun_credential_core_rust::models::VerifiableCredential;
 
     use super::SdJwtProperty;
 
@@ -286,7 +285,13 @@ mod sd_jwt_test {
     #[test]
     fn match_nested_credentials() {
         let credential1: VerifiableCredential = VerifiableCredential { id: 59, identity_id: 13, name: "IKXzNQmofLaT".to_string(), metadata: r#"{"credentialType":"SdJwt"}"#.to_string(), payload: "eyJ4NWMiOlsiTUlJQmFEQ0NBUTZnQXdJQkFnSUlTbTVwN3lhaDdoTXdDZ1lJS29aSXpqMEVBd0l3THpFTE1Ba0dBMVVFQmhNQ1EwZ3hEekFOQmdOVkJBb01CbFZpYVhGMVpURVBNQTBHQTFVRUF3d0dVbTl2ZEVOQk1CNFhEVEkxTURRd01UQTVOVGd3TkZvWERUSTJNRFF3TVRBNU5UZ3dORm93UlRFTU1Bb0dBMVVFQXd3RGVuWjJNUXd3Q2dZRFZRUUtEQU42ZG5ZeEREQUtCZ05WQkFjTUEzcDJkakVNTUFvR0ExVUVDQXdEZW5aMk1Rc3dDUVlEVlFRR0V3SkRTREJaTUJNR0J5cUdTTTQ5QWdFR0NDcUdTTTQ5QXdFSEEwSUFCRzNENjhhNzVPelU4OU1Uc1hlelpkWEZkbTBlY1FUek1pd2gyMFdKR2ZpbGpXMks3Zmt5Rmdzb0E2TTBOMkdscEFCU0d5eVBsOG04bnA0THlNRnpocWd3Q2dZSUtvWkl6ajBFQXdJRFNBQXdSUUlnZkFUdWh3NjlUYW1mWWJoR2hwQ0FSdGV2Z1lrV3hmNTRiSXRQUEVmemdFc0NJUUNjTVhyQm9KYUdwRkdMZFcwRFJmb1NZOUFkbHovNVJCRlBDeUVtOHBsUWx3PT0iXSwia2lkIjoiTUQ4d002UXhNQzh4Q3pBSkJnTlZCQVlUQWtOSU1ROHdEUVlEVlFRS0RBWlZZbWx4ZFdVeER6QU5CZ05WQkFNTUJsSnZiM1JEUVFJSVNtNXA3eWFoN2hNPSIsInR5cCI6ImRjK3NkLWp3dCIsImFsZyI6IkVTMjU2In0.eyJpc3N1YW5jZV9kYXRlIjoiMjAyNS0wNC0yOVQxNDoyNDo0M1oiLCJ2Y3QiOiJodHRwczovL3NjaGVtYS5leGFtcGxlLmludmFsaWQvc2NoZW1hcy9mb3JtYXQtc3BlY2lmaWMtdGVzdC1sOGRiby8yLjAuMCIsImV4cGlyeV9kYXRlIjoiMjAyNS0wNS0xM1QxNDoyNDo0M1oiLCJpc3MiOiJodHRwczovL2lzc3Vlci5leGFtcGxlLmludmFsaWQvY3JlZGVudGlhbHMvdGVzdCIsIl9zZCI6WyJDRGg4eU1jZU9pbWRyOFpMcEJuV3EzVTFWVVp3WGlJNEUwSzFvbnllSHlBIiwieGFJbWFDTHZaMnRUS01UOHZBeEJudEl4blZEczFuQ2ptYXp0ZG0xNkZWUSJdLCJpc3N1aW5nX2NvdW50cnkiOiJDSCIsImlzc3VpbmdfYXV0aG9yaXR5IjoiQ0giLCJfc2RfYWxnIjoic2hhLTI1NiIsImNuZiI6eyJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJkdldSTFlSYXBQX0F4SGNoalRkOXBmVWdIeDBTOHpFdXJ1TzVoUHRoaVdjIiwieSI6IklVT0ZkdkJ5WlF4MFlGZlBVX2ZNdE5HcHVubTd0cXJoLUF4Z1duNFBLbWMifX0sImV4cCI6MTc0NzE0NjI4Mywic2NoZW1hX2lkZW50aWZpZXIiOnsiY3JlZGVudGlhbElkZW50aWZpZXIiOiJmb3JtYXQtc3BlY2lmaWMtdGVzdC1sOGRibyIsInZlcnNpb24iOiIyLjAuMCJ9LCJpYXQiOjE3NDU5MzY2ODMsInJlbmRlciI6eyJ0eXBlIjoiT3ZlcmxheXNDYXB0dXJlQnVuZGxlVjEiLCJvY2EiOiJodHRwczovL2lzc3Vlci5leGFtcGxlLmludmFsaWQvb2NhL3Rlc3QuanNvbiJ9LCJzdGF0dXMiOnsic3RhdHVzX2xpc3QiOnsidXJpIjoiaHR0cHM6Ly9pc3N1ZXIuZXhhbXBsZS5pbnZhbGlkL3N0YXR1cy1saXN0L3Rva2VuIiwiaWR4Ijo0NjU4Njk1fX19.NpNg1dkrKslQ6DyFUNFtgLvTZogTnQ75xehIHZqFtMTZ_iW7Obdvn6FSZfFV-WWPRQo5WnTBqNZj8yN3aFhagQ~WyJjZk5JdElPMHNDcFptVWZ6cENEZXR3Iiwic29tZV9hdHRyaWJ1dGUiLCJiYiJd~WyJfLXFoRzVOc28weGQ1YmI0YWtZM2NRIiwic3RyZWV0IiwiYWEiXQ~WyI1Y013VF82dVp5a2dmYmt0M0dqbkRnIiwiYWRkcmVzcyIseyJfc2QiOlsiTF9EUmhqSHRraTR5S0Q2UTVRQTEtd3VsR2hqNTlCbnI3VWh3UEVHNjRIQSJdfV0~".to_string() };
-        let credential2: VerifiableCredential = VerifiableCredential { id: 40, identity_id: 8, name: "LjVuDyODZsVh".to_string(), metadata: r#"{"credentialType":"Mdoc"}"#.to_string(), payload: "synthetic-test-mdoc".to_string() };
+        let credential2: VerifiableCredential = VerifiableCredential {
+            id: 40,
+            identity_id: 8,
+            name: "LjVuDyODZsVh".to_string(),
+            metadata: r#"{"credentialType":"Mdoc"}"#.to_string(),
+            payload: "synthetic-test-mdoc".to_string(),
+        };
         let credentials: Vec<VerifiableCredential> = vec![credential1, credential2];
 
         let client_metadata = r#"{

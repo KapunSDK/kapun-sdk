@@ -19,7 +19,7 @@ package org.kapunsdk.wallet.credentials.format.mdoc
 import com.android.identity.cbor.*
 import org.kapunsdk.visualization.oca.processing.AttributeValue
 import org.kapunsdk.wallet.extensions.toAttributeValue
-import uniffi.kapun_wallet_rust.VerifiableCredential
+import uniffi.kapun_credential_core_rust.VerifiableCredential
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 

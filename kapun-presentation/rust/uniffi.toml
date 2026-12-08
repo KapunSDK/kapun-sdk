@@ -1,1 +1,2 @@
 package_name = "uniffi.kapun_presentation_rust"
+import_pointer_from = ["uniffi.kapun_credential_core_rust"]

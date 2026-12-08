@@ -16,110 +16,14 @@ under the License.
 
 //! Format agnostic structs for credential handling
 use crate::ApiError;
-use crate::error::{GenericError, InnerError};
 use crate::formats::mdoc::{device_signature, helper};
 use crate::signing::NativeSigner;
-use crate::vc::VerifiableCredential;
-use base64::Engine;
-use kapun_util_rust::log::{LogPriority, log};
 use mdoc::helper as mdoc_helper;
 use mdoc::helper::CBorHelper;
-use serde::{Deserialize, Serialize};
-use std::{sync::Arc, time::UNIX_EPOCH};
+use std::sync::Arc;
 
-pub mod bbs;
 pub mod mdoc;
 pub mod sdjwt;
-
-#[derive(Serialize, Deserialize, Clone)]
-#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
-pub struct Credential {
-    pub credential: CredentialFormat,
-}
-#[derive(Serialize, Deserialize, Clone)]
-#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
-pub struct Deferred {
-    pub transaction_code: String,
-    pub credential_configuration_id: String,
-}
-
-#[derive(Serialize, Deserialize, Clone)]
-#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
-pub enum CredentialResult {
-    CredentialType(Credential),
-    DeferredType(Deferred),
-}
-
-#[cfg_attr(feature = "uniffi", uniffi::export)]
-/// Try getting the mdoc/cbor content as a JSON, to share SD-JWT parsing and deserializing functions
-pub fn mdoc_as_json_representation(m: String) -> Option<String> {
-    let decoder = if m.contains("=") {
-        base64::prelude::BASE64_URL_SAFE
-    } else {
-        base64::prelude::BASE64_URL_SAFE_NO_PAD
-    };
-    let Ok(decoded) = decoder.decode(&m) else {
-        log(LogPriority::ERROR, "MDOC", "invalid encoding");
-        return None;
-    };
-    let Ok(deserialized) = mdoc_helper::deserialize(&decoded) else {
-        log(LogPriority::ERROR, "MDOC", "no cbor?");
-        return None;
-    };
-    let Ok(namespaces) = deserialized.get("nameSpaces") else {
-        return None;
-    };
-    let Ok(mut json_map) = mdoc::namespaces_to_json_map(&namespaces, false) else {
-        log(LogPriority::ERROR, "MDOC", "could not map namespaces");
-        return None;
-    };
-    let Ok(valid_until) = mdoc::get_valid_until(&deserialized) else {
-        log(LogPriority::ERROR, "MDOC", "could not get valid until");
-        return None;
-    };
-    json_map["exp"] = serde_json::Value::Number(
-        valid_until
-            .duration_since(UNIX_EPOCH)
-            .expect("Tachyonic behaviour")
-            .as_secs()
-            .into(),
-    );
-    return serde_json::to_string(&json_map).ok();
-}
-
-#[cfg_attr(feature = "uniffi", uniffi::export)]
-/// Get the issuerAuth value of a mdoc credential
-pub fn get_mdoc_issuer_auth(credential: VerifiableCredential) -> Result<Vec<u8>, ApiError> {
-    let payload = credential.payload;
-    let decoder = if payload.contains("=") {
-        base64::prelude::BASE64_URL_SAFE
-    } else {
-        base64::prelude::BASE64_URL_SAFE_NO_PAD
-    };
-    let decoded = match decoder.decode(&payload) {
-        Ok(decoded) => decoded,
-        Err(e) => {
-            log(LogPriority::ERROR, "MDOC", "invalid encoding");
-            return Err(ApiError::Generic(GenericError::Parse {
-                reason: "Failed to decode credential payload".to_string(),
-                error: InnerError::Anyhow(anyhow::anyhow!(e)),
-            }));
-        }
-    };
-    let deserialized = match mdoc_helper::deserialize(&decoded) {
-        Ok(deserialized) => deserialized,
-        Err(e) => {
-            log(LogPriority::ERROR, "MDOC", "no cbor?");
-            return Err(ApiError::Generic(GenericError::Parse {
-                reason: "Failed to deserialize decoded credential".to_string(),
-                error: InnerError::Anyhow(anyhow::anyhow!(e)),
-            }));
-        }
-    };
-
-    let issuer_auth_bytes = mdoc_helper::serialize(deserialized.clone().get("issuerAuth")?)?;
-    Ok(issuer_auth_bytes)
-}
 
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 /// Get the device signature
@@ -160,63 +64,4 @@ mod test_mdoc_namespace {
         };
         mdoc::namespaces_to_json_map(&deserialized.get("nameSpaces").unwrap(), true).unwrap();
     }
-}
-
-// #[uniffi::export]
-// impl Credential {
-//     pub fn serialize(&self) -> String {
-//         serde_json::to_string(self).unwrap_or_default()
-//     }
-//     pub fn tokens(&self) -> DeviceBoundTokens {
-//         self.metadata.clone()
-//     }
-//     pub fn credential(&self) -> CredentialFormat {
-//         self.credential.clone()
-//     }
-//     pub fn as_sd_jwt(&self) -> Result<Arc<SdJwt>, CredentialError> {
-//         let CredentialFormat::SdJwt(ref jwt) = self.credential else {
-//             return Err(CredentialError::FormatError);
-//         };
-//         Ok(Arc::new(SdJwt { jwt: jwt.clone() }))
-//     }
-//     pub fn json_representation(&self) -> String {
-//         match self.credential() {
-//             CredentialFormat::SdJwt(s) => s.to_string(),
-//             CredentialFormat::Mdoc(m) => {
-//                 let Ok(decoded) = base64_decode_bytes(&m) else {
-//                     return "{}".to_string();
-//                 };
-//                 let Ok(deserialized) = mdoc::helper::deserialize(&decoded) else {
-//                     return "{}".to_string();
-//                 };
-//                 let Ok(json_map) = mdoc::namespaces_to_json_map(&deserialized, false) else {
-//                     return "{}".to_string();
-//                 };
-//                 return serde_json::to_string(&json_map).unwrap();
-//             }
-//         }
-//     }
-// }
-
-#[derive(Serialize, Deserialize, Clone)]
-#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
-/// Device bound tokens represent the OID part of the issuance.
-/// They hold information needed to use the refresh token/access token
-/// using the respective dpop key.
-pub struct DeviceBoundTokens {
-    pub access_token: Option<String>,
-    pub refresh_token: Option<String>,
-    pub c_nonce: Option<String>,
-    pub dpop_key_reference: Vec<u8>,
-}
-
-#[derive(Serialize, Deserialize, Clone)]
-#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
-/// A wrapper over the credential format
-pub enum CredentialFormat {
-    SdJwt(String),
-    Mdoc(String),
-    BbsTermWise(String),
-    W3C(String),
-    OpenBadge(String),
 }

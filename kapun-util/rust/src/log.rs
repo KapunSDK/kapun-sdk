@@ -61,13 +61,19 @@ macro_rules! export_log_sink_bridge {
     () => {
         #[cfg_attr(feature = "uniffi", uniffi::export(with_foreign))]
         pub trait LogSink: Send + Sync {
-            fn log(&self, priority: $crate::log::LogPriority, tag: String, message: String) -> bool;
+            fn log(&self, priority: $crate::log::LogPriority, tag: String, message: String)
+                -> bool;
         }
 
         struct LocalLogSink(std::sync::Arc<dyn LogSink>);
 
         impl $crate::log::LogSink for LocalLogSink {
-            fn log(&self, priority: $crate::log::LogPriority, tag: String, message: String) -> bool {
+            fn log(
+                &self,
+                priority: $crate::log::LogPriority,
+                tag: String,
+                message: String,
+            ) -> bool {
                 self.0.log(priority, tag, message)
             }
         }

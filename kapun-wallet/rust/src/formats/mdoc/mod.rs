@@ -34,8 +34,9 @@ use crate::{
         Oid4vpParams, PresentationSubmission,
     },
     signing::NativeSigner,
-    vc::{PresentableCredential, VerifiableCredential},
 };
+use kapun_credential_core_rust::models::VerifiableCredential;
+use kapun_presentation_rust::PresentableCredential;
 
 #[cfg(feature = "uniffi")]
 use kapun_crypto_rust::jwx::EncryptionParameters;
@@ -212,7 +213,7 @@ pub(crate) fn get_matching_credentials(
     let credentials = credentials
         .iter()
         .filter_map(|cred| {
-            let r#type = cred.get_type().ok()?;
+            let r#type = cred.get_type()?;
 
             (&r#type == "Mdoc").then_some({
                 let bytes = b64url_decode_bytes(&cred.payload).ok()?;

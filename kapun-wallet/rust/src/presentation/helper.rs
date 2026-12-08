@@ -33,8 +33,8 @@ use crate::get_reqwest_client;
 use crate::presentation::presentation_exchange::{
     AuthorizationRequest, ClientIdScheme, ClientMetadataResource, PresentationDefinition,
 };
-use crate::vc::PresentableCredential;
 use kapun_crypto_rust::jwx::EncryptionParameters;
+use kapun_presentation_rust::PresentableCredential;
 use kapun_util_rust::{log_debug, log_warn};
 
 /// Wrap AuthorizationRequest and AgentInfo into one struct

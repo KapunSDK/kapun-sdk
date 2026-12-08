@@ -70,7 +70,6 @@ kapun-issuance-rust = { path = "../../kapun-issuance/rust", default-features = f
 kapun-presentation-rust = { path = "../../kapun-presentation/rust", default-features = false }
 kapun-trust-rust = { path = "../../kapun-trust/rust", default-features = false }
 crunchy = "=0.2.2"
-rdf-util = { workspace = true, optional = true }
 josekit.workspace = true
 heidi-jwt.workspace = true
 kapun-x509.workspace = true
@@ -106,7 +105,6 @@ default = [
     "oid4vp",
     "reqwest",
     "reqwest_cookies",
-    "rdf-util",
 
 ]
 uniffi = [

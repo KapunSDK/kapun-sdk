@@ -23,6 +23,7 @@ import org.kapunsdk.credentials.sdjwt.SdJwtVcMetadata
 /**
  * An extension to the IETF standard SD-JWT VC Metadata (see [SdJwtVcMetadata]) with the OCA reference from the Swiss OCA spec (see https://datatracker.ietf.org/doc/draft-ietf-oauth-sd-jwt-vc/)
  */
+@Serializable
 data class SdJwtVcRenderMetadata(
     @SerialName("render") val render: SdJwtVcRender? = null,
 )
