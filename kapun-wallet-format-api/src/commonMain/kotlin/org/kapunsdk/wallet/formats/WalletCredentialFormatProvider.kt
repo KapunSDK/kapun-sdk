@@ -118,8 +118,7 @@ class WalletCredentialFormatRegistry(
                 require(entries.map { it.first }.distinct().size == entries.size) {
                     "Credential metadata format IDs must map to exactly one provider"
                 }
-            }
-            .toMap()
+            }.toMap()
 
     init {
         require(formatIds.all { it.isNotBlank() }) { "Credential format IDs must not be blank" }
@@ -160,8 +159,7 @@ class WalletCredentialFormatRegistry(
     fun inspect(
         metadataFormatId: String,
         payload: String,
-    ): WalletCredentialFormatInspection? =
-        providersByMetadataFormatId[metadataFormatId]?.inspect(payload)
+    ): WalletCredentialFormatInspection? = providersByMetadataFormatId[metadataFormatId]?.inspect(payload)
 
     /** Ask the selected providers to recognize a payload without a format hint. */
     fun inspectAny(payload: String): WalletCredentialFormatInspection? =
@@ -206,14 +204,14 @@ class WalletCredentialFormatRegistry(
         fun inspect(
             metadataFormatId: String,
             payload: String,
-        ): WalletCredentialFormatInspection? =
-            activeRegistry?.inspect(metadataFormatId, payload)
+        ): WalletCredentialFormatInspection? = activeRegistry?.inspect(metadataFormatId, payload)
 
         /** Ask the process-selected providers to recognize a payload without a format hint. */
-        fun inspectAny(payload: String): WalletCredentialFormatInspection? =
-            activeRegistry?.inspectAny(payload)
+        fun inspectAny(payload: String): WalletCredentialFormatInspection? = activeRegistry?.inspectAny(payload)
 
-        private fun resolveProviders(roots: List<WalletCredentialFormatProvider>): List<WalletCredentialFormatProvider> {
+        private fun resolveProviders(
+            roots: List<WalletCredentialFormatProvider>,
+        ): List<WalletCredentialFormatProvider> {
             val resolved = mutableListOf<WalletCredentialFormatProvider>()
             val providersById = mutableMapOf<String, WalletCredentialFormatProvider>()
             val visiting = mutableSetOf<String>()
@@ -243,6 +241,5 @@ class WalletCredentialFormatRegistry(
             roots.forEach(::visit)
             return resolved
         }
-
     }
 }

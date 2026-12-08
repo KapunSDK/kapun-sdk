@@ -62,6 +62,7 @@ import org.kapunsdk.wallet.extensions.decodeMetadata
 import org.kapunsdk.wallet.process.legacy.presentation.PresentationWorkflow
 import org.kapunsdk.wallet.process.presentation.models.TransactionDataWrapper
 import uniffi.kapun_credential_core_rust.SignatureCreator
+import uniffi.kapun_credential_core_rust.VerifiableCredential
 import uniffi.kapun_credential_core_rust.generateNonce
 import uniffi.kapun_crypto_rust.sha256Rs
 import uniffi.kapun_dcql_bbs_rust.DeviceBindingType
@@ -72,7 +73,6 @@ import uniffi.kapun_dcql_rust.DcqlQuery
 import uniffi.kapun_dcql_rust.parseCredential
 import uniffi.kapun_dcql_rust.registerMatcher
 import uniffi.kapun_dcql_rust.selectParsedCredentialsWithInfo
-import uniffi.kapun_credential_core_rust.VerifiableCredential
 import uniffi.kapun_presentation_rust.PresentableCredential
 import uniffi.kapun_util_rust.Value
 import uniffi.kapun_util_rust.encodeCbor

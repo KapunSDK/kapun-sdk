@@ -15,12 +15,12 @@ limitations under the License.
 
 package org.kapunsdk.wallet.formats.bbs
 
+import kotlinx.serialization.json.Json
 import org.kapunsdk.BbsParser
 import org.kapunsdk.credentials.Bbs
 import org.kapunsdk.util.extensions.asString
-import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
-import kotlinx.serialization.json.Json
+import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 
 /** Installs BBS's DCQL parser into the shared DCQL runtime. */
 object BbsWalletFormat : WalletCredentialFormatProvider {

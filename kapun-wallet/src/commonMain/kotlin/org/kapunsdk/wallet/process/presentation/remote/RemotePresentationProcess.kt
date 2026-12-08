@@ -60,10 +60,10 @@ import org.kapunsdk.wallet.process.refresh.eaa.EaaRefreshProcess
 import org.kapunsdk.wallet.process.refresh.eaa.EaaRefreshProcessStep
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import uniffi.kapun_credential_core_rust.VerifiableCredential
 import uniffi.kapun_dcql_bbs_rust.DeviceBindingType
 import uniffi.kapun_wallet_rust.ApiException
 import uniffi.kapun_wallet_rust.GenericException
-import uniffi.kapun_credential_core_rust.VerifiableCredential
 import uniffi.kapun_wallet_rust.WalletBackend
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime

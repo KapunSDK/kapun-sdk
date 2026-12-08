@@ -54,9 +54,9 @@ import org.kapunsdk.wallet.process.presentation.CredentialSelection
 import org.kapunsdk.wallet.process.presentation.CredentialSelection.PexCredentialSelection
 import org.kapunsdk.wallet.process.presentation.PresentationProcess
 import org.kapunsdk.wallet.process.presentation.PresentationProcessKt
+import uniffi.kapun_credential_core_rust.VerifiableCredential
 import uniffi.kapun_util_rust.Value
 import uniffi.kapun_wallet_rust.ApiException
-import uniffi.kapun_credential_core_rust.VerifiableCredential
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
