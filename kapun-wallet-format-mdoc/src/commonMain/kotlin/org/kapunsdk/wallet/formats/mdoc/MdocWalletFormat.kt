@@ -16,11 +16,32 @@ limitations under the License.
 package org.kapunsdk.wallet.formats.mdoc
 
 import org.kapunsdk.MdocParser
+import org.kapunsdk.credentials.Mdoc
 import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
+import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import uniffi.kapun_dcql_mdoc_rust.mdocAsJsonRepresentation
 
 /** Installs mdoc's DCQL parser into the shared DCQL runtime. */
 object MdocWalletFormat : WalletCredentialFormatProvider {
     override val formatId: String = "mso_mdoc"
+    override val metadataFormatIds: List<String> = listOf("Mdoc")
+    override val protocolFormatIds: List<String> = listOf("mso_mdoc")
 
     override fun register() = MdocParser.register()
+
+    override fun inspect(payload: String): WalletCredentialFormatInspection? =
+        runCatching {
+            val claimsJson = mdocAsJsonRepresentation(payload)
+            val claims = claimsJson?.let { Json.parseToJsonElement(it).jsonObject }
+            WalletCredentialFormatInspection(
+                documentType = Mdoc.parse(payload).doctype(),
+                claimsJson = claimsJson,
+                issuedAtEpochSeconds = claims?.get("iat")?.jsonPrimitive?.longOrNull,
+                expiresAtEpochSeconds = claims?.get("exp")?.jsonPrimitive?.longOrNull,
+            )
+        }.getOrNull()
 }

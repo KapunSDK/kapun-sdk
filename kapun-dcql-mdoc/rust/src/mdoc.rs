@@ -187,6 +187,20 @@ impl MdocRust {
     }
 }
 
+/// Encode the issuerAuth value of an mdoc payload for forwarding to a verifier.
+#[cfg_attr(feature = "uniffi", uniffi::export)]
+pub fn mdoc_issuer_auth(payload: String) -> Option<Vec<u8>> {
+    let decoder = if payload.contains('=') {
+        base64::prelude::BASE64_URL_SAFE
+    } else {
+        base64::prelude::BASE64_URL_SAFE_NO_PAD
+    };
+    let decoded = decoder.decode(payload).ok()?;
+    let mdoc = ciborium::from_reader::<ciborium::Value, _>(decoded.as_slice()).ok()?;
+    let issuer_auth = mdoc.get("issuerAuth")?.clone().into();
+    kapun_util_rust::encode_cbor(issuer_auth).ok()
+}
+
 #[uniffi::export]
 pub fn random_32_bytes() -> Value {
     let randomness: [u8; 32] = rand::random();

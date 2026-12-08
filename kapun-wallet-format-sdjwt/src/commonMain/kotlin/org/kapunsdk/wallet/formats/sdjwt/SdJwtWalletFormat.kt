@@ -16,11 +16,45 @@ limitations under the License.
 package org.kapunsdk.wallet.formats.sdjwt
 
 import org.kapunsdk.SdJwtParser
+import org.kapunsdk.credentials.SdJwt
+import org.kapunsdk.credentials.toJson
+import org.kapunsdk.wallet.credentials.format.sdjwt.getRenderMetadata
 import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
+import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 /** Installs SD-JWT's DCQL parser into the shared DCQL runtime. */
 object SdJwtWalletFormat : WalletCredentialFormatProvider {
     override val formatId: String = "sd-jwt"
+    override val metadataFormatIds: List<String> = listOf("SdJwt")
+    override val protocolFormatIds: List<String> = listOf("dc+sd-jwt", "vc+sd-jwt")
 
     override fun register() = SdJwtParser.register()
+
+    override fun inspect(payload: String): WalletCredentialFormatInspection? =
+        runCatching {
+            val credential = SdJwt.parse(payload)
+            val metadata = credential.getMetadata()
+            WalletCredentialFormatInspection(
+                documentType = metadata.vct,
+                claimsJson = credential.toJson(),
+                issuedAtEpochSeconds = metadata.issuedAt,
+                expiresAtEpochSeconds = metadata.expiresAt,
+                ocaUrl = credential.getRenderMetadata()?.render?.oca,
+                signatureValid = credential.isSignatureValid(),
+            )
+        }.getOrNull()
+
+    override fun resolveMetadataFormatId(
+        protocolFormatId: String?,
+        payload: String,
+    ): String? {
+        val inspection = inspect(payload) ?: return null
+        val hasW3cContext =
+            inspection.claimsJson
+                ?.let { runCatching { Json.parseToJsonElement(it).jsonObject.containsKey("@context") }.getOrNull() }
+                ?: false
+        return if (hasW3cContext) null else metadataFormatIds.firstOrNull()
+    }
 }

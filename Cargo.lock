@@ -5144,11 +5144,13 @@ name = "kapun-dcql-mdoc-rust"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "chrono",
  "ciborium",
  "kapun-credential-core-rust",
  "kapun-util-rust",
  "rand 0.8.8",
  "serde",
+ "serde_json",
  "uniffi",
  "workspace-hack",
 ]
@@ -5276,7 +5278,10 @@ dependencies = [
 name = "kapun-presentation-rust"
 version = "0.1.0"
 dependencies = [
+ "kapun-credential-core-rust",
  "kapun-util-rust",
+ "serde",
+ "serde_json",
  "uniffi",
  "workspace-hack",
 ]
@@ -5368,7 +5373,6 @@ dependencies = [
  "rand 0.8.8",
  "rand_core 0.6.4",
  "rand_distr",
- "rdf-util",
  "regex",
  "reqwest 0.11.27",
  "reqwest-middleware 0.2.5",

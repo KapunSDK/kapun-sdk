@@ -28,7 +28,7 @@ import org.kapunsdk.wallet.CredentialEntity
 import org.kapunsdk.wallet.DeferredCredentialEntity
 import org.kapunsdk.wallet.IssuerEntity
 import org.kapunsdk.wallet.OcaBundleEntity
-import uniffi.kapun_wallet_rust.VerifiableCredential
+import uniffi.kapun_credential_core_rust.VerifiableCredential
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 

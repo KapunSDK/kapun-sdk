@@ -1,5 +1,13 @@
 pub mod bbs;
 
+#[cfg_attr(feature = "uniffi", uniffi::export)]
+pub fn bbs_json(payload: &str) -> Option<String> {
+    let Ok(result) = rdf_util::from_str(payload) else {
+        return None;
+    };
+    serde_json::to_string_pretty(&result.to_json()).ok()
+}
+
 #[derive(Debug, uniffi::Error)]
 pub enum SigningError {
     FailedToSign,

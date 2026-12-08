@@ -21,6 +21,8 @@ kotlin {
         commonMain.dependencies {
             api(project(":kapun-wallet-format-api"))
             implementation(project(":kapun-dcql-mdoc"))
+            implementation(libs.owf.identity)
+            implementation(libs.kotlin.serialization)
         }
     }
 }

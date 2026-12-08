@@ -20,8 +20,6 @@ import io.ktor.client.plugins.ResponseException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.kapunsdk.credentials.SdJwt
-import org.kapunsdk.credentials.W3C
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
 import org.kapunsdk.credentials.models.credential.CredentialModel
 import org.kapunsdk.credentials.models.credential.CredentialType
@@ -36,8 +34,6 @@ import org.kapunsdk.util.random.RandomGenerator
 import org.kapunsdk.wallet.CredentialEntity
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
 import org.kapunsdk.wallet.credentials.credential.CredentialsRepository
-import org.kapunsdk.wallet.credentials.format.mdoc.MdocUtils
-import org.kapunsdk.wallet.credentials.format.sdjwt.getRenderMetadata
 import org.kapunsdk.wallet.credentials.identity.IdentityRepository
 import org.kapunsdk.wallet.credentials.identity.IdentityUiModel
 import org.kapunsdk.wallet.credentials.metadata.asMetadataFormat
@@ -45,11 +41,12 @@ import org.kapunsdk.wallet.credentials.metadata.fromNative
 import org.kapunsdk.wallet.credentials.metadata.toNative
 import org.kapunsdk.wallet.credentials.oca.OcaRepository
 import org.kapunsdk.wallet.credentials.oca.networking.OcaServiceController
+import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
 import org.kapunsdk.wallet.crypto.SecureHardwareAccess
 import org.kapunsdk.wallet.crypto.SigningProvider
 import org.kapunsdk.wallet.extensions.asErrorState
 import org.kapunsdk.wallet.keyvalue.KeyValueRepository
-import uniffi.kapun_crypto_rust.base64UrlDecode
+import uniffi.kapun_credential_core_rust.Credential
 import uniffi.kapun_wallet_rust.*
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -234,25 +231,23 @@ class EaaRefreshProcess(
     }
 
     private suspend fun loadOcaBundleForCredential(credential: Credential): String? {
-        val credentialFormat = credential.credential
-        if (credentialFormat.asMetadataFormat() == CredentialType.SdJwt) {
-            val sdJwt = SdJwt.parse(credential.credential.getPayload())
-            val renderMetadata = sdJwt.getRenderMetadata()
-            val ocaUrl = renderMetadata?.render?.oca
-            if (ocaUrl != null) {
-                val existing = ocaRepository.getForUrl(ocaUrl)
+        val ocaUrl =
+            WalletCredentialFormatRegistry
+                .inspect(credential.credential.formatId, credential.credential.payload)
+                ?.ocaUrl
+        if (ocaUrl != null) {
+            val existing = ocaRepository.getForUrl(ocaUrl)
 
-                val now = Clock.System.now().toEpochMilliseconds()
-                if (existing == null || now - existing.updatedAt >= 5.minutes.inWholeMilliseconds) {
-                    try {
-                        val ocaBundle = ocaServiceController.getOcaBundleForUrl(ocaUrl)
-                        ocaRepository.insertOrUpdateOca(ocaUrl, ocaBundle)
-                    } catch (e: ResponseException) {
-                        return null
-                    }
+            val now = Clock.System.now().toEpochMilliseconds()
+            if (existing == null || now - existing.updatedAt >= 5.minutes.inWholeMilliseconds) {
+                try {
+                    val ocaBundle = ocaServiceController.getOcaBundleForUrl(ocaUrl)
+                    ocaRepository.insertOrUpdateOca(ocaUrl, ocaBundle)
+                } catch (e: ResponseException) {
+                    return null
                 }
-                return ocaUrl
             }
+            return ocaUrl
         }
         return null
     }
@@ -265,46 +260,12 @@ class EaaRefreshProcess(
         val ocaBundleUrl = loadOcaBundleForCredential(credential)
 
         val credentialType = credential.credential.asMetadataFormat()
-        val credentialPayload = credential.credential.getPayload()
+        val credentialPayload = credential.credential.payload
 
         val docType =
-            when (credentialType) {
-                CredentialType.SdJwt -> {
-                    SdJwt.parse(credential.credential.getPayload()).getMetadata().vct
-                }
-
-                CredentialType.Mdoc -> {
-                    MdocUtils.getDocType(credentialPayload)
-                }
-
-                CredentialType.BbsTermwise -> {
-                    kotlin
-                        .runCatching {
-                            val cred = Json.parseToJsonElement(base64UrlDecode(credentialPayload).decodeToString())
-                            val document = cred.jsonObject["document"]!!
-                            val bbs =
-                                Json.parseToJsonElement(
-                                    bbsJson(base64UrlDecode(document.jsonPrimitive.content).decodeToString()) ?: "{}",
-                                )
-                            bbs.jsonObject["https://www.w3.org/2018/credentials#credentialSubject"]!!
-                                .jsonObject["@id"]!!
-                                .jsonPrimitive.content
-                        }.getOrNull() ?: return null
-                }
-
-                CredentialType.W3C_VCDM -> {
-                    W3C.parse(credentialPayload).docType
-                }
-
-                CredentialType.OpenBadge303 -> {
-                    W3C.OpenBadge303.parseSerialized(credentialPayload).docType
-                }
-
-                CredentialType.Unknown -> {
-                    // Don't insert this credential if it's an unknown type
-                    return null
-                }
-            }
+            WalletCredentialFormatRegistry
+                .inspect(credential.credential.formatId, credentialPayload)
+                ?.documentType ?: return null
 
         val credentialName = RandomGenerator().generateAlphanumericString(12)
         return credentialsRepository.insertCredential(
@@ -318,13 +279,4 @@ class EaaRefreshProcess(
             identityName = identityName,
         )
     }
-
-    private fun CredentialFormat.getPayload(): String =
-        when (this) {
-            is CredentialFormat.Mdoc -> this.v1
-            is CredentialFormat.SdJwt -> this.v1
-            is CredentialFormat.BbsTermWise -> this.v1
-            is CredentialFormat.W3c -> this.v1
-            is CredentialFormat.OpenBadge -> this.v1
-        }
 }

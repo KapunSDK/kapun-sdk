@@ -60,7 +60,7 @@ import org.kapunsdk.wallet.process.presentation.PresentationProcessKt
 import org.koin.dsl.module
 import uniffi.kapun_wallet_rust.AgentInfo
 import uniffi.kapun_wallet_rust.ApiException
-import uniffi.kapun_wallet_rust.VerifiableCredential
+import uniffi.kapun_credential_core_rust.VerifiableCredential
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant

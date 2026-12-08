@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.vanniktech.publish)
 }
 
@@ -22,6 +23,8 @@ kotlin {
             api(project(":kapun-wallet-format-api"))
             implementation(project(":kapun-wallet-format-w3c"))
             implementation(project(":kapun-dcql-openbadges"))
+            implementation(project(":kapun-credentials"))
+            implementation(libs.kotlin.serialization)
         }
     }
 }

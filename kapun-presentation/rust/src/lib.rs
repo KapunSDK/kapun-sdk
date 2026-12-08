@@ -14,6 +14,20 @@ specific language governing permissions and limitations
 under the License.
  */
 
+use std::collections::HashMap;
+
+use kapun_credential_core_rust::models::VerifiableCredential;
+use serde::{Deserialize, Serialize};
+
+/// Presentation candidate with descriptor matches and values selected by the request.
+#[derive(Debug, Clone, Serialize, Deserialize, uniffi::Record)]
+pub struct PresentableCredential {
+    pub credential: VerifiableCredential,
+    pub descriptor_map: String,
+    pub values: HashMap<String, String>,
+    pub response_id: String,
+}
+
 #[uniffi::export]
 pub fn hello_from_kapun_presentation_rust() {
     println!("Hello, world from Kapun Presentation Rust!");

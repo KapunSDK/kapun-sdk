@@ -15,6 +15,23 @@ distributed under the License is distributed on an "AS IS" BASIS,
 
 package org.kapunsdk.wallet.formats
 
+/** Format-neutral fields the wallet may use for display and storage decisions. */
+data class WalletCredentialFormatInspection(
+    val documentType: String? = null,
+    val claimsJson: String? = null,
+    val issuedAtEpochSeconds: Long? = null,
+    val expiresAtEpochSeconds: Long? = null,
+    val ocaUrl: String? = null,
+    val signatureValid: Boolean? = null,
+    val previewImage: WalletCredentialFormatImage? = null,
+)
+
+/** Optional credential artwork returned as format-neutral image bytes. */
+data class WalletCredentialFormatImage(
+    val bytes: ByteArray,
+    val mediaType: String,
+)
+
 /**
  * A wallet format module installs the format-specific adapters it owns.
  *
@@ -26,28 +43,83 @@ interface WalletCredentialFormatProvider {
     /** Stable identifier for this format implementation. */
     val formatId: String
 
-    /** Other wallet format providers required by this implementation. */
+    /** Legacy storage type names accepted by this provider. */
+    val metadataFormatIds: List<String>
+        get() = listOf(formatId)
+
+    /** OID4VCI protocol format identifiers this provider can handle. */
+    val protocolFormatIds: List<String>
+        get() = emptyList()
+
+    /** Tie-breaker for providers that support the same protocol format identifier. */
+    val protocolFormatPriority: Int
+        get() = 0
+
+    /** Maximum number of credentials the issuer may return in a single batch. */
+    val maxIssuanceBatchSize: UInt?
+        get() = null
+
+    /** Other modules required by this implementation; those modules must be build dependencies. */
     val dependencies: List<WalletCredentialFormatProvider>
         get() = emptyList()
 
-    /** Install this module's parser and other runtime extensions. */
+    /** Initialize this module's native parser adapter for the fixed build. */
     fun register()
+
+    /** Inspect a stored or newly issued payload using this format's parser. */
+    fun inspect(payload: String): WalletCredentialFormatInspection? = null
+
+    /** Resolve an issuer response to this provider's metadata format ID. */
+    fun resolveMetadataFormatId(
+        protocolFormatId: String?,
+        payload: String,
+    ): String? =
+        if (protocolFormatId == null || protocolFormatId in protocolFormatIds) {
+            metadataFormatIds.firstOrNull().takeIf { inspect(payload) != null }
+        } else {
+            null
+        }
 }
 
 /**
- * Validates and retains the format providers selected for this process.
+ * Fixed format composition supplied by the build that assembles a wallet.
  *
- * Dependencies register before the selected provider that requires them; otherwise the selected
- * provider order is preserved. This matters for parser implementations that can recognize
- * overlapping serialized inputs. Like the current DCQL registry, format registration is
- * process-scoped and cannot be unloaded or replaced after initialization.
+ * Implementations should be source-level constants in a wallet distribution or application
+ * module. This is deliberately a single composition object rather than a runtime plugin list;
+ * the selected modules and their native libraries are determined by build dependencies.
+ */
+interface WalletCredentialFormatSet {
+    val providers: List<WalletCredentialFormatProvider>
+}
+
+/** Wallet build with no credential format modules linked. */
+object NoWalletCredentialFormats : WalletCredentialFormatSet {
+    override val providers: List<WalletCredentialFormatProvider> = emptyList()
+}
+
+/**
+ * Validates the fixed provider set selected by build dependencies.
+ *
+ * The set is authored in a build composition object. Its order is retained and matters when
+ * parsers can recognize overlapping serialized inputs. Provider dependencies are expanded from
+ * the fixed set and must also be present in the Gradle dependency graph.
  */
 class WalletCredentialFormatRegistry(
-    providers: List<WalletCredentialFormatProvider>,
+    formatSet: WalletCredentialFormatSet,
 ) {
-    /** Selected providers and their transitive dependencies, in registration order. */
-    val providers: List<WalletCredentialFormatProvider> = resolveProviders(providers)
+    /** Providers selected by the build, with dependencies, in initialization order. */
+    val providers: List<WalletCredentialFormatProvider> = resolveProviders(formatSet.providers)
     val formatIds: List<String> = this.providers.map { it.formatId }
+    private val providersByMetadataFormatId: Map<String, WalletCredentialFormatProvider> =
+        this.providers
+            .flatMap { provider -> provider.metadataFormatIds.map { it to provider } }
+            .also { entries ->
+                require(entries.all { it.first.isNotBlank() }) { "Credential metadata format IDs must not be blank" }
+                require(entries.map { it.first }.distinct().size == entries.size) {
+                    "Credential metadata format IDs must map to exactly one provider"
+                }
+            }
+            .toMap()
 
     init {
         require(formatIds.all { it.isNotBlank() }) { "Credential format IDs must not be blank" }
@@ -68,6 +140,7 @@ class WalletCredentialFormatRegistry(
                     "A different provider is already registered for ${provider.formatId}"
                 }
             }
+            activeRegistry = this
             return
         }
 
@@ -80,13 +153,67 @@ class WalletCredentialFormatRegistry(
             registeredProviders[provider.formatId] = provider
         }
         registeredFormatIds = formatIds
+        activeRegistry = this
     }
 
-    private companion object {
-        val registeredProviders = mutableMapOf<String, WalletCredentialFormatProvider>()
-        var registeredFormatIds: List<String>? = null
+    /** Ask the selected provider to inspect a payload stored under the given format ID. */
+    fun inspect(
+        metadataFormatId: String,
+        payload: String,
+    ): WalletCredentialFormatInspection? =
+        providersByMetadataFormatId[metadataFormatId]?.inspect(payload)
 
-        fun resolveProviders(roots: List<WalletCredentialFormatProvider>): List<WalletCredentialFormatProvider> {
+    /** Ask the selected providers to recognize a payload without a format hint. */
+    fun inspectAny(payload: String): WalletCredentialFormatInspection? =
+        providers
+            .asSequence()
+            .sortedByDescending { it.protocolFormatPriority }
+            .mapNotNull { it.inspect(payload) }
+            .firstOrNull()
+
+    fun supportsProtocolFormat(protocolFormatId: String): Boolean =
+        providers.any { protocolFormatId in it.protocolFormatIds }
+
+    fun resolveMetadataFormatId(
+        protocolFormatId: String?,
+        payload: String,
+    ): String? =
+        providers
+            .asSequence()
+            .filter { protocolFormatId == null || protocolFormatId in it.protocolFormatIds }
+            .sortedByDescending { it.protocolFormatPriority }
+            .mapNotNull { it.resolveMetadataFormatId(protocolFormatId, payload) }
+            .firstOrNull()
+
+    fun maxIssuanceBatchSize(
+        protocolFormatId: String,
+        requestedBatchSize: UInt,
+    ): UInt =
+        providers
+            .asSequence()
+            .filter { protocolFormatId in it.protocolFormatIds }
+            .mapNotNull { it.maxIssuanceBatchSize }
+            .minOrNull()
+            ?.coerceAtMost(requestedBatchSize)
+            ?: requestedBatchSize
+
+    companion object {
+        private val registeredProviders = mutableMapOf<String, WalletCredentialFormatProvider>()
+        private var registeredFormatIds: List<String>? = null
+        private var activeRegistry: WalletCredentialFormatRegistry? = null
+
+        /** The process-selected registry, set by [register]. */
+        fun inspect(
+            metadataFormatId: String,
+            payload: String,
+        ): WalletCredentialFormatInspection? =
+            activeRegistry?.inspect(metadataFormatId, payload)
+
+        /** Ask the process-selected providers to recognize a payload without a format hint. */
+        fun inspectAny(payload: String): WalletCredentialFormatInspection? =
+            activeRegistry?.inspectAny(payload)
+
+        private fun resolveProviders(roots: List<WalletCredentialFormatProvider>): List<WalletCredentialFormatProvider> {
             val resolved = mutableListOf<WalletCredentialFormatProvider>()
             val providersById = mutableMapOf<String, WalletCredentialFormatProvider>()
             val visiting = mutableSetOf<String>()
@@ -116,5 +243,6 @@ class WalletCredentialFormatRegistry(
             roots.forEach(::visit)
             return resolved
         }
+
     }
 }

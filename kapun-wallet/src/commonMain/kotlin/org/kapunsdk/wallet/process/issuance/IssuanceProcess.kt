@@ -20,9 +20,6 @@ import io.ktor.client.plugins.ResponseException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.kapunsdk.credentials.Bbs
-import org.kapunsdk.credentials.SdJwt
-import org.kapunsdk.credentials.W3C
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
 import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.models.identity.DeferredIdentity
@@ -41,16 +38,11 @@ import org.kapunsdk.util.random.RandomGenerator
 import org.kapunsdk.wallet.CredentialEntity
 import org.kapunsdk.wallet.credentials.credential.CredentialsRepository
 import org.kapunsdk.wallet.credentials.credential.DeferredCredentialsRepository
-import org.kapunsdk.wallet.credentials.format.mdoc.MdocUtils
-import org.kapunsdk.wallet.credentials.format.sdjwt.getRenderMetadata
 import org.kapunsdk.wallet.credentials.metadata.asMetadataFormat
 import org.kapunsdk.wallet.credentials.oca.OcaRepository
 import org.kapunsdk.wallet.credentials.oca.networking.OcaServiceController
-import uniffi.kapun_crypto_rust.base64UrlDecode
-import uniffi.kapun_wallet_rust.Credential
-import uniffi.kapun_wallet_rust.CredentialFormat
-import uniffi.kapun_wallet_rust.bbsJson
-import kotlin.io.encoding.Base64
+import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
+import uniffi.kapun_credential_core_rust.Credential
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
@@ -146,48 +138,12 @@ abstract class IssuanceProcess(
                 ?: loadOcaFromMetadata(credentialIssuerMetadata.claims, credential, metadata)
 
         val credentialType = credential.credential.asMetadataFormat()
-        val credentialPayload = credential.credential.getPayload()
+        val credentialPayload = credential.credential.payload
 
         val docType =
-            when (credentialType) {
-                CredentialType.SdJwt -> {
-                    SdJwt.parse(credential.credential.getPayload()).getMetadata().vct
-                }
-
-                CredentialType.Mdoc -> {
-                    MdocUtils.getDocType(credentialPayload)
-                }
-
-                CredentialType.BbsTermwise -> {
-                    runCatching {
-                        // TODO: Get Issuer Id / Public Key / ... Metadata
-                        val cred = Json.parseToJsonElement(base64UrlDecode(credentialPayload).decodeToString())
-                        val document = cred.jsonObject["document"]!!
-                        val bbs =
-                            Json.parseToJsonElement(
-                                bbsJson(base64UrlDecode(document.jsonPrimitive.content).decodeToString()) ?: "{}",
-                            )
-                        bbs.jsonObject["https://www.w3.org/2018/credentials#credentialSubject"]!!
-                            .jsonObject["@id"]!!
-                            .jsonPrimitive.content
-                    }.getOrNull() ?: return null
-                }
-
-                CredentialType.W3C_VCDM -> {
-                    W3C.parse(credential.credential.getPayload()).docType
-                }
-
-                CredentialType.OpenBadge303 -> {
-                    W3C.OpenBadge303
-                        .parseSerialized(credential.credential.getPayload())
-                        .docType
-                }
-
-                CredentialType.Unknown -> {
-                    // Don't insert this credential if it's an unknown type
-                    return null
-                }
-            }
+            WalletCredentialFormatRegistry
+                .inspect(credential.credential.formatId, credentialPayload)
+                ?.documentType ?: return null
 
         return CredentialInsertion(
             identityName = identityName,
@@ -227,44 +183,11 @@ abstract class IssuanceProcess(
         credential: Credential,
         metadata: CredentialMetadata,
     ): String? {
-        val credentialType = credential.credential.asMetadataFormat()
-        val credentialPayload =
-            when (credential.credential) {
-                is CredentialFormat.Mdoc -> credential.credential.v1
-                is CredentialFormat.SdJwt -> credential.credential.v1
-                is CredentialFormat.BbsTermWise -> credential.credential.v1
-                is CredentialFormat.W3c -> credential.credential.v1
-                is CredentialFormat.OpenBadge -> credential.credential.v1
-            }
+        val credentialPayload = credential.credential.payload
         val docType =
-            when (credentialType) {
-                CredentialType.SdJwt -> {
-                    SdJwt.parse(credentialPayload).getMetadata().vct
-                }
-
-                CredentialType.Mdoc -> {
-                    MdocUtils.getDocType(credentialPayload)
-                }
-
-                CredentialType.BbsTermwise -> {
-                    Bbs.parse(credentialPayload).body()["@id"].asString() ?: return null
-                }
-
-                CredentialType.W3C_VCDM -> {
-                    W3C.parse(credentialPayload).docType
-                }
-
-                CredentialType.OpenBadge303 -> {
-                    W3C.OpenBadge303
-                        .parse(Base64.UrlSafe.decode(credentialPayload))
-                        .docType
-                }
-
-                CredentialType.Unknown -> {
-                    // Don't insert this credential if it's an unknown type
-                    return null
-                }
-            }
+            WalletCredentialFormatRegistry
+                .inspect(credential.credential.formatId, credentialPayload)
+                ?.documentType ?: return null
         val ocaBundle =
             ocaServiceController.getOcaFromMetadata(
                 // Same language the OcaProcessor uses to pick the localized overlays when rendering
@@ -279,33 +202,10 @@ abstract class IssuanceProcess(
     }
 
     private suspend fun loadOcaBundleForCredential(credential: Credential): String? {
-        val credentialFormat = credential.credential
         val ocaUrl =
-            when (credentialFormat) {
-                is CredentialFormat.SdJwt -> {
-                    val sdJwt = SdJwt.parse(credential.credential.getPayload())
-                    val renderMetadata = sdJwt.getRenderMetadata()
-                    renderMetadata?.render?.oca
-                }
-
-                is CredentialFormat.Mdoc -> {
-                    return null
-                }
-
-                is CredentialFormat.BbsTermWise -> {
-                    val bbs = Bbs.parse(credential.credential.getPayload()).body()
-                    bbs["http://schema.org/ocaUrl"].asString()
-                }
-
-                is CredentialFormat.W3c -> {
-                    val cred = W3C.parse(credential.credential.getPayload())
-                    cred.asJson()["render"]["oca"].asString()
-                }
-
-                is CredentialFormat.OpenBadge -> {
-                    return null
-                }
-            }
+            WalletCredentialFormatRegistry
+                .inspect(credential.credential.formatId, credential.credential.payload)
+                ?.ocaUrl
 
         if (ocaUrl != null) {
             val existing = ocaRepository.getForUrl(ocaUrl)
@@ -324,13 +224,4 @@ abstract class IssuanceProcess(
 
         return null
     }
-
-    private fun CredentialFormat.getPayload(): String =
-        when (this) {
-            is CredentialFormat.Mdoc -> this.v1
-            is CredentialFormat.SdJwt -> this.v1
-            is CredentialFormat.BbsTermWise -> this.v1
-            is CredentialFormat.W3c -> this.v1
-            is CredentialFormat.OpenBadge -> this.v1
-        }
 }

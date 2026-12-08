@@ -150,7 +150,10 @@ mod tests {
     }"#;
 
     fn json(source: &str) -> String {
-        PossumExpression::parse(source).unwrap().evaluate_json(DATA).unwrap()
+        PossumExpression::parse(source)
+            .unwrap()
+            .evaluate_json(DATA)
+            .unwrap()
     }
 
     fn bool(source: &str) -> Result<bool, PossumError> {
@@ -159,13 +162,19 @@ mod tests {
 
     #[test]
     fn invalid_source_is_a_parse_error() {
-        assert!(matches!(PossumExpression::parse("claims.x is after"), Err(PossumError::Parse { .. })));
+        assert!(matches!(
+            PossumExpression::parse("claims.x is after"),
+            Err(PossumError::Parse { .. })
+        ));
     }
 
     #[test]
     fn invalid_data_is_reported() {
         let expression = PossumExpression::parse("true").unwrap();
-        assert!(matches!(expression.evaluate_json("{"), Err(PossumError::InvalidData { .. })));
+        assert!(matches!(
+            expression.evaluate_json("{"),
+            Err(PossumError::InvalidData { .. })
+        ));
     }
 
     #[test]
@@ -177,7 +186,12 @@ mod tests {
 
     #[test]
     fn missing_and_empty_values_are_falsy() {
-        let unlimited = |field: &str| bool(&format!("(!item.{field}) or ((item.{field} as DateTime) is after now())")).unwrap();
+        let unlimited = |field: &str| {
+            bool(&format!(
+                "(!item.{field}) or ((item.{field} as DateTime) is after now())"
+            ))
+            .unwrap()
+        };
         assert!(unlimited("missing"));
         assert!(unlimited("empty"));
         assert!(unlimited("future"));
@@ -197,11 +211,20 @@ mod tests {
     #[test]
     fn non_boolean_results_are_returned_as_json() {
         assert_eq!(json("rules.category_valid.failed"), "1");
-        assert_eq!(json("rules.category_valid.firstFailed.categoryCode"), "\"C\"");
-        assert_eq!(json("rules.category_valid.firstFailed"), r#"{"categoryCode":"C"}"#);
+        assert_eq!(
+            json("rules.category_valid.firstFailed.categoryCode"),
+            "\"C\""
+        );
+        assert_eq!(
+            json("rules.category_valid.firstFailed"),
+            r#"{"categoryCode":"C"}"#
+        );
         assert_eq!(json("claims.licenceCategories.1.categoryCode"), "\"C\"");
         assert_eq!(json("claims.missing"), "null");
-        assert!(matches!(bool("claims.dateOfExpiration"), Err(PossumError::Evaluation { .. })));
+        assert!(matches!(
+            bool("claims.dateOfExpiration"),
+            Err(PossumError::Evaluation { .. })
+        ));
     }
 
     #[test]
@@ -243,7 +266,10 @@ mod tests {
             Err(PossumError::Evaluation { .. })
         ));
         let reason = expression.evaluate_bool(NO_CLOCK).unwrap_err().to_string();
-        assert!(reason.contains("validationClock"), "unhelpful reason: {reason}");
+        assert!(
+            reason.contains("validationClock"),
+            "unhelpful reason: {reason}"
+        );
     }
 
     #[test]
@@ -251,9 +277,8 @@ mod tests {
         // Recorded, not endorsed: `evaluate` has no error channel, so callers
         // on the old API still see a 2031 credential as not valid. They have to
         // move to evaluate_bool to find out why.
-        let expression = PossumExpression::from_str(
-            "(claims.dateOfExpiration as DateTime) is after now()",
-        );
+        let expression =
+            PossumExpression::from_str("(claims.dateOfExpiration as DateTime) is after now()");
         assert!(!expression.evaluate(NO_CLOCK).is_truthy());
     }
 }

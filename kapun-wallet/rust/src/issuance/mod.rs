@@ -31,7 +31,6 @@ pub use issuance::*;
 mod issuance {
     use anyhow::{Context, anyhow};
     use http::header::CONTENT_LENGTH;
-    use kapun_dcql_w3c_rust::w3c::parse_w3c_sd_jwt;
     use kapun_util_rust::value::Value;
 
     use super::auth::{ClientAttestation, build_refresh_request};
@@ -51,8 +50,6 @@ mod issuance {
 
     use crate::crypto::encryption::{CloneableDecryptor, CloneableEncryptor};
     use crate::error::{BackendError, NetworkError};
-    use crate::formats::{CredentialResult, Deferred};
-
     use crate::issuance::helper::base64_encode_bytes;
     use crate::issuance::models::{
         self, AuthorizationRequestReference, CredentialConfigurationsSupportedObject,
@@ -60,7 +57,7 @@ mod issuance {
         CredentialOfferParameters, CredentialProofs, CredentialRequestEncryption,
         CredentialResponseEncryption, CredentialResponseType, ErrorDetails, InputMode,
         KeyAttestationMetadata, KeyProofsType, NonceResponse, PreAuthorizedCode, ProofType,
-        PushedAuthorizationRequest, StringOrInt, TokenRequest, TokenResponse, credential_formats,
+        PushedAuthorizationRequest, StringOrInt, TokenRequest, TokenResponse,
     };
     use crate::issuance::requests::{
         get_access_token, get_credential, get_credential_with_proofs, get_proof_body,
@@ -77,17 +74,46 @@ mod issuance {
         backend::WalletBackend,
         dpop::{DpopAuth, DpopWrapper},
         error::GenericError,
-        formats::{Credential, CredentialFormat, DeviceBoundTokens},
         frost::FrostHsm,
         get_reqwest_client,
         hsm::Hsm,
         signing::{BatchSigner, KeyType, NativeSigner, SignerFactory},
         uniffi_reqwest::HsmSupportObject,
     };
+    use kapun_credential_core_rust::models::{Credential, CredentialFormat};
     use kapun_crypto_rust::jwx::EncryptionParameters;
     use kapun_util_rust::{log_debug, log_warn};
 
     const RESPONSE_TYPE_CODE: &str = "code";
+
+    /// Kotlin-side adapter for credential format modules selected by the host application.
+    #[uniffi::export(with_foreign)]
+    pub trait CredentialFormatResolver: Send + Sync {
+        fn supports_protocol_format(&self, protocol_format_id: String) -> bool;
+        fn resolve_metadata_format_id(
+            &self,
+            protocol_format_id: Option<String>,
+            payload: String,
+        ) -> Option<String>;
+        fn max_issuance_batch_size(&self, protocol_format_id: String, requested: u32) -> u32;
+    }
+
+    static CREDENTIAL_FORMAT_RESOLVER: Mutex<Option<Arc<dyn CredentialFormatResolver>>> =
+        Mutex::new(None);
+
+    #[uniffi::export]
+    pub fn register_credential_format_resolver(resolver: Arc<dyn CredentialFormatResolver>) {
+        *CREDENTIAL_FORMAT_RESOLVER
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(resolver);
+    }
+
+    fn credential_format_resolver() -> Option<Arc<dyn CredentialFormatResolver>> {
+        CREDENTIAL_FORMAT_RESOLVER
+            .lock()
+            .ok()
+            .and_then(|resolver| resolver.clone())
+    }
 
     fn should_retry_credential_request(error: &CredentialErrorResponse) -> bool {
         if error.c_nonce.is_some() {
@@ -143,9 +169,7 @@ mod issuance {
         profile_version: Option<&str>,
         zip_values_supported: Option<&Vec<String>>,
     ) -> Option<String> {
-        if profile_version
-            .is_some_and(|version| version.starts_with("swiss-profile-issuance:"))
-        {
+        if profile_version.is_some_and(|version| version.starts_with("swiss-profile-issuance:")) {
             zip_values_supported
                 .and_then(|values| values.iter().find(|value| value.as_str() == "DEF"))
                 .cloned()
@@ -202,14 +226,41 @@ mod issuance {
         code_verifier: String,
     }
 
-    #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+    fn credential_format(format_id: String, payload: &str) -> CredentialFormat {
+        CredentialFormat {
+            format_id,
+            payload: payload.to_string(),
+        }
+    }
+
+    fn issued_credential(format_id: String, payload: &str) -> CredentialResult {
+        CredentialResult::CredentialType(Credential {
+            credential: credential_format(format_id, payload),
+        })
+    }
+
+    #[derive(Serialize, Deserialize, Clone)]
+    #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+    pub struct Deferred {
+        pub transaction_code: String,
+        pub credential_configuration_id: String,
+    }
+
+    #[derive(Serialize, Deserialize, Clone)]
     #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
-    pub enum CredentialType {
-        SdJwt,
-        Mdoc,
-        BbsTermWise,
-        W3C,
-        OpenBadge,
+    pub enum CredentialResult {
+        CredentialType(Credential),
+        DeferredType(Deferred),
+    }
+
+    #[derive(Serialize, Deserialize, Clone)]
+    #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+    /// Device bound tokens returned by OpenID4VCI issuance.
+    pub struct DeviceBoundTokens {
+        pub access_token: Option<String>,
+        pub refresh_token: Option<String>,
+        pub c_nonce: Option<String>,
+        pub dpop_key_reference: Vec<u8>,
     }
 
     #[derive(uniffi::Enum, Clone, Copy)]
@@ -649,7 +700,7 @@ mod issuance {
         pub async fn get_batch_credentials_with_dpop(
             self: &Arc<Self>,
             device_bound_tokens: DeviceBoundTokens,
-            credential_type: CredentialType,
+            credential_configuration_id: String,
             subjects: Vec<Arc<SecureSubject>>,
             batch_subject: Arc<dyn BatchSigner>,
             is_for_pre_authorized_code: bool,
@@ -665,34 +716,18 @@ mod issuance {
                 };
                 meta_data.clone()
             };
-            let Some((credential_configuration_id, _credential_configuration)) = cred_issuer_meta
+            if !cred_issuer_meta
                 .credential_configurations_supported
-                .iter()
-                .find(|(_, value)| {
-                    matches!(
-                        (
-                            &credential_type,
-                            credential_formats::CredentialFormat::from(&value.credential_format)
-                        ),
-                        (
-                            CredentialType::SdJwt,
-                            credential_formats::CredentialFormat::VcIetfSdJwt
-                                | credential_formats::CredentialFormat::VcIetfSdJwtLegacy
-                        ) | (
-                            CredentialType::Mdoc,
-                            credential_formats::CredentialFormat::MsoMdoc
-                        ) | (
-                            CredentialType::BbsTermWise,
-                            credential_formats::CredentialFormat::ZkpVc
-                        ) | (
-                            CredentialType::W3C,
-                            credential_formats::CredentialFormat::W3cSdJwt
-                        )
-                    )
-                })
-            else {
-                return Err(anyhow!("Selected format not supported").into());
-            };
+                .contains_key(&credential_configuration_id)
+            {
+                return Err(anyhow!("Selected credential configuration not supported").into());
+            }
+            let issuer_credential_format = cred_issuer_meta
+                .credential_configurations_supported
+                .get(&credential_configuration_id)
+                .ok_or(anyhow!("Selected credential configuration not found"))?
+                .credential_format
+                .clone();
 
             // STEP 5: Exchange access token for credentials
             // let content_decryptor: Option<Box<dyn ContentDecryptor>> = None;
@@ -777,7 +812,7 @@ mod issuance {
                 dpop_key_reference: self.auth_key.key_reference(),
             };
             if let CredentialResponseType::Immediate { credential, .. } = &credential.credential {
-                let credential = if let Value::Array(credentials) = credential {
+                let payloads = if let Value::Array(credentials) = credential {
                     credentials
                         .iter()
                         .filter_map(|a| {
@@ -791,49 +826,24 @@ mod issuance {
                                 a.as_str()
                             }
                         })
-                        .map(|payload| {
-                            CredentialResult::CredentialType(Credential {
-                                credential: match credential_type {
-                                    CredentialType::SdJwt => {
-                                        CredentialFormat::SdJwt(payload.to_string())
-                                    }
-                                    CredentialType::Mdoc => {
-                                        CredentialFormat::Mdoc(payload.to_string())
-                                    }
-                                    CredentialType::BbsTermWise => {
-                                        CredentialFormat::BbsTermWise(payload.to_string())
-                                    }
-                                    CredentialType::W3C => {
-                                        CredentialFormat::W3C(payload.to_string())
-                                    }
-                                    CredentialType::OpenBadge => {
-                                        CredentialFormat::OpenBadge(payload.to_string())
-                                    }
-                                },
-                            })
-                        })
                         .collect()
                 } else if let Value::String(payload) = credential {
-                    vec![CredentialResult::CredentialType(Credential {
-                        credential: match credential_type {
-                            CredentialType::SdJwt => CredentialFormat::SdJwt(payload.to_string()),
-                            CredentialType::Mdoc => CredentialFormat::Mdoc(payload.to_string()),
-                            CredentialType::BbsTermWise => {
-                                CredentialFormat::BbsTermWise(payload.to_string())
-                            }
-                            CredentialType::W3C => CredentialFormat::W3C(payload.to_string()),
-                            CredentialType::OpenBadge => {
-                                CredentialFormat::OpenBadge(payload.to_string())
-                            }
-                        },
-                    })]
+                    vec![payload.as_str()]
                 } else {
                     vec![]
                 };
+                let format_id =
+                    resolve_credential_format(&payloads, Some(&issuer_credential_format)).ok_or(
+                        anyhow!("No registered provider accepts the issued credential"),
+                    )?;
+                let credentials = payloads
+                    .into_iter()
+                    .map(|payload| issued_credential(format_id.clone(), payload))
+                    .collect();
 
                 Ok(IssuedCredentials {
                     tokens,
-                    credentials: credential,
+                    credentials,
                     subjects: subjects.into_iter().map(|a| a.signer.clone()).collect(),
                 })
             } else if let CredentialResponseType::Deferred { transaction_id } =
@@ -901,79 +911,37 @@ mod issuance {
             };
 
             if let CredentialResponseType::Immediate { credential, .. } = &credential.credential {
-                let credential = if let Value::Array(credentials) = credential {
+                let payloads = if let Value::Array(credentials) = credential {
                     credentials
                         .iter()
-                        .filter_map(|a| {
+                        .filter_map(|value| {
                             // https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#name-credential-response
                             // This specification defines the following parameters to be used inside this object:
                             // credential: REQUIRED. Contains one issued Credential. The encoding of the Credential depends on the Credential Format and MAY be a string or an object. Credential Formats expressed as binary data MUST be base64url-encoded and returned as a string. More details are defined in the Credential Format Profiles in Appendix A.
                             //
-                            if let Some(cred) = a.get("credential") {
+                            let payload = if let Some(cred) = value.get("credential") {
                                 cred.as_str()
                             } else {
-                                a.as_str()
-                            }
-                        })
-                        .filter_map(|payload| {
-                            let Some(credential_type) =
-                                resolve_credential_format_single(payload, None)
-                            else {
-                                return None;
-                            };
-
-                            Some(CredentialResult::CredentialType(Credential {
-                                credential: match credential_type {
-                                    CredentialType::SdJwt => {
-                                        CredentialFormat::SdJwt(payload.to_string())
-                                    }
-                                    CredentialType::Mdoc => {
-                                        CredentialFormat::Mdoc(payload.to_string())
-                                    }
-                                    CredentialType::BbsTermWise => {
-                                        CredentialFormat::BbsTermWise(payload.to_string())
-                                    }
-                                    CredentialType::W3C => {
-                                        CredentialFormat::W3C(payload.to_string())
-                                    }
-                                    CredentialType::OpenBadge => {
-                                        CredentialFormat::OpenBadge(payload.to_string())
-                                    }
-                                },
-                            }))
+                                value.as_str()
+                            }?;
+                            resolve_credential_format_single(payload, None)
+                                .map(|format_id| issued_credential(format_id, payload))
                         })
                         .collect()
                 } else if let Value::String(payload) = credential {
-                    let credential_type =
-                        if kapun_dcql_sdjwt_rust::sdjwt::decode_sdjwt(&payload).is_ok() {
-                            CredentialType::SdJwt
-                        } else if kapun_dcql_mdoc_rust::mdoc::decode_mdoc(&payload).is_ok() {
-                            CredentialType::Mdoc
-                        } else if kapun_dcql_bbs_rust::bbs::decode_bbs(&payload).is_ok() {
-                            CredentialType::BbsTermWise
-                        } else {
-                            return Err(anyhow!("no credential type specified").into());
-                        };
-                    vec![CredentialResult::CredentialType(Credential {
-                        credential: match credential_type {
-                            CredentialType::SdJwt => CredentialFormat::SdJwt(payload.to_string()),
-                            CredentialType::Mdoc => CredentialFormat::Mdoc(payload.to_string()),
-                            CredentialType::BbsTermWise => {
-                                CredentialFormat::BbsTermWise(payload.to_string())
-                            }
-                            CredentialType::W3C => CredentialFormat::W3C(payload.to_string()),
-                            CredentialType::OpenBadge => {
-                                CredentialFormat::OpenBadge(payload.to_string())
-                            }
-                        },
-                    })]
+                    let Some(format_id) = resolve_credential_format_single(&payload, None) else {
+                        return Err(
+                            anyhow!("no registered credential format accepts the payload").into(),
+                        );
+                    };
+                    vec![issued_credential(format_id, &payload)]
                 } else {
                     vec![]
                 };
 
                 Ok(IssuedCredentials {
                     tokens,
-                    credentials: credential,
+                    credentials: payloads,
                     subjects: vec![],
                 })
             } else if let CredentialResponseType::Deferred {
@@ -994,7 +962,7 @@ mod issuance {
         pub async fn get_credential_with_dpop(
             self: &Arc<Self>,
             device_bound_tokens: DeviceBoundTokens,
-            credential_type: CredentialType,
+            credential_configuration_id: String,
             subjects: Vec<Arc<SecureSubject>>,
             is_for_pre_authorized_code: bool,
         ) -> Result<IssuedCredentials, ApiError> {
@@ -1009,28 +977,18 @@ mod issuance {
                 };
                 meta_data.clone()
             };
-            let Some((credential_configuration_id, _credential_configuration)) = cred_issuer_meta
+            if !cred_issuer_meta
                 .credential_configurations_supported
-                .iter()
-                .find(|(_, value)| {
-                    matches!(
-                        (
-                            &credential_type,
-                            credential_formats::CredentialFormat::from(&value.credential_format)
-                        ),
-                        (
-                            CredentialType::SdJwt,
-                            credential_formats::CredentialFormat::VcIetfSdJwt
-                                | credential_formats::CredentialFormat::VcIetfSdJwtLegacy
-                        ) | (
-                            CredentialType::Mdoc,
-                            credential_formats::CredentialFormat::MsoMdoc
-                        )
-                    )
-                })
-            else {
-                return Err(anyhow!("Selected format not supported").into());
-            };
+                .contains_key(&credential_configuration_id)
+            {
+                return Err(anyhow!("Selected credential configuration not supported").into());
+            }
+            let issuer_credential_format = cred_issuer_meta
+                .credential_configurations_supported
+                .get(&credential_configuration_id)
+                .ok_or(anyhow!("Selected credential configuration not found"))?
+                .credential_format
+                .clone();
 
             // STEP 5: Exchange access token for credentials
             // let content_decryptor: Option<Box<dyn ContentDecryptor>> = None;
@@ -1100,7 +1058,7 @@ mod issuance {
                 dpop_key_reference: self.auth_key.key_reference(),
             };
             if let CredentialResponseType::Immediate { credential, .. } = &credential.credential {
-                let credential = if let Value::Array(credentials) = credential {
+                let payloads = if let Value::Array(credentials) = credential {
                     credentials
                         .iter()
                         .filter_map(|a| {
@@ -1114,45 +1072,20 @@ mod issuance {
                                 a.as_str()
                             }
                         })
-                        .map(|payload| {
-                            CredentialResult::CredentialType(Credential {
-                                credential: match credential_type {
-                                    CredentialType::SdJwt => {
-                                        CredentialFormat::SdJwt(payload.to_string())
-                                    }
-                                    CredentialType::Mdoc => {
-                                        CredentialFormat::Mdoc(payload.to_string())
-                                    }
-                                    CredentialType::BbsTermWise => {
-                                        CredentialFormat::BbsTermWise(payload.to_string())
-                                    }
-                                    CredentialType::W3C => {
-                                        CredentialFormat::W3C(payload.to_string())
-                                    }
-                                    CredentialType::OpenBadge => {
-                                        CredentialFormat::OpenBadge(payload.to_string())
-                                    }
-                                },
-                            })
-                        })
                         .collect()
                 } else if let Value::String(payload) = credential {
-                    vec![CredentialResult::CredentialType(Credential {
-                        credential: match credential_type {
-                            CredentialType::SdJwt => CredentialFormat::SdJwt(payload.to_string()),
-                            CredentialType::Mdoc => CredentialFormat::Mdoc(payload.to_string()),
-                            CredentialType::BbsTermWise => {
-                                CredentialFormat::BbsTermWise(payload.to_string())
-                            }
-                            CredentialType::W3C => CredentialFormat::W3C(payload.to_string()),
-                            CredentialType::OpenBadge => {
-                                CredentialFormat::OpenBadge(payload.to_string())
-                            }
-                        },
-                    })]
+                    vec![payload.as_str()]
                 } else {
                     vec![]
                 };
+                let format_id =
+                    resolve_credential_format(&payloads, Some(&issuer_credential_format)).ok_or(
+                        anyhow!("No registered provider accepts the issued credential"),
+                    )?;
+                let credential = payloads
+                    .into_iter()
+                    .map(|payload| issued_credential(format_id.clone(), payload))
+                    .collect();
 
                 Ok(IssuedCredentials {
                     tokens,
@@ -2074,15 +2007,18 @@ mod issuance {
                     .credential_configurations_supported
                     .get(cred_config_id)
                     .ok_or(anyhow!("No configuration found"))?;
-                // if we have a bbs force issuance of just one credential
-                let batch_size = if matches!(
-                    credential_formats::CredentialFormat::from(&cred_config.credential_format),
-                    credential_formats::CredentialFormat::ZkpVc
-                ) {
-                    1
-                } else {
-                    batch_size
-                };
+                let protocol_format_id = cred_config
+                    .credential_format
+                    .get("format")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string();
+                let batch_size = credential_format_resolver()
+                    .map(|resolver| {
+                        resolver.max_issuance_batch_size(protocol_format_id, batch_size as u32)
+                            as usize
+                    })
+                    .unwrap_or(batch_size);
                 let key_attestations_required = get_key_attestations_required(cred_config);
                 dbg!(key_attestations_required);
                 log_warn!("ISSUANCE", &format!("{key_attestations_required:?}"));
@@ -2429,7 +2365,8 @@ mod issuance {
                     );
                 }
 
-                let Some(format) = resolve_credential_format(&payloads, Some(&credential_format))
+                let Some(format_id) =
+                    resolve_credential_format(&payloads, Some(&credential_format))
                 else {
                     return Err(anyhow!("Invalid credential format {credential_format:?}").into());
                 };
@@ -2438,19 +2375,7 @@ mod issuance {
                     CredentialResponse {
                         credentials: payloads
                             .into_iter()
-                            .map(|payload| match format {
-                                CredentialType::SdJwt => {
-                                    CredentialFormat::SdJwt(payload.to_string())
-                                }
-                                CredentialType::Mdoc => CredentialFormat::Mdoc(payload.to_string()),
-                                CredentialType::BbsTermWise => {
-                                    CredentialFormat::BbsTermWise(payload.to_string())
-                                }
-                                CredentialType::W3C => CredentialFormat::W3C(payload.to_string()),
-                                CredentialType::OpenBadge => {
-                                    CredentialFormat::OpenBadge(payload.to_string())
-                                }
-                            })
+                            .map(|payload| credential_format(format_id.clone(), payload))
                             .collect(),
                         c_nonce: credential_response.c_nonce,
                         c_nonce_expires_in: credential_response.c_nonce_expires_in.map(
@@ -2515,95 +2440,31 @@ mod issuance {
         }
     }
 
-    fn resolve_credential_format(
-        payloads: &Vec<&str>,
-        format: Option<&Value>,
-    ) -> Option<CredentialType> {
-        let mut formats = payloads
+    fn resolve_credential_format(payloads: &[&str], format: Option<&Value>) -> Option<String> {
+        let formats = payloads
             .iter()
             .map(|payload| resolve_credential_format_single(payload, format))
-            .collect::<Vec<_>>();
+            .collect::<Option<Vec<_>>>()?;
         log_debug!(
             "ISSUANCE",
             &format!("formats[{}/{}] {:?}", formats.len(), payloads.len(), format)
         );
-        formats.dedup();
-
-        log_warn!(
-            "ISSUANCE",
-            &format!("Resolved credential formats: {:?}", formats)
-        );
-
-        if formats.len() == 1 {
-            return formats[0];
-        }
-        log_debug!(
-            "ISSUANCE",
-            &format!("formats[{}] {:?}", formats.len(), format)
-        );
-
-        return None;
+        let Some(first_format) = formats.first() else {
+            return None;
+        };
+        formats
+            .iter()
+            .all(|format| format == first_format)
+            .then(|| first_format.clone())
     }
 
-    fn resolve_credential_format_single(
-        payload: &str,
-        format: Option<&Value>,
-    ) -> Option<CredentialType> {
-        if let Some(format) = format {
-            match credential_formats::CredentialFormat::from(format) {
-                credential_formats::CredentialFormat::W3cSdJwt => {
-                    // NOTE: This is a workaround, as W3C SD-JWTs have the same
-                    // format as non-W3C SD-JWTs.
-                    // We can distinguish them by checking if the @context is present.
-                    log_debug!("ISSUANCE", &format!("we have sdjwt: {:?}", format));
-                    if parse_w3c_sd_jwt(payload)
-                        .map(|c| c.json.get("@context").is_some())
-                        .unwrap_or(false)
-                    {
-                        Some(CredentialType::W3C)
-                    } else {
-                        Some(CredentialType::SdJwt)
-                    }
-                }
-                credential_formats::CredentialFormat::VcIetfSdJwt
-                | credential_formats::CredentialFormat::VcIetfSdJwtLegacy => {
-                    Some(CredentialType::SdJwt)
-                }
-                credential_formats::CredentialFormat::MsoMdoc => Some(CredentialType::Mdoc),
-                credential_formats::CredentialFormat::ZkpVc => Some(CredentialType::BbsTermWise),
-                _ => {
-                    log_debug!("ISSUANCE", &format!("invalid format: {:?}", format));
-                    None
-                }
-            }
-        } else {
-            let sdjwt = kapun_dcql_sdjwt_rust::sdjwt::decode_sdjwt(payload);
-            let w3c = parse_w3c_sd_jwt(payload);
-
-            match (sdjwt, w3c) {
-                (Ok(_), Ok(w3c)) => {
-                    if w3c.json.get("@context").is_some() {
-                        return Some(CredentialType::W3C);
-                    }
-                    return Some(CredentialType::SdJwt);
-                }
-                (Ok(_), Err(_)) => return Some(CredentialType::SdJwt),
-                (Err(_), Ok(_)) => return Some(CredentialType::W3C),
-                (Err(e), Err(e2)) => {
-                    log_debug!("ISSUANCE", &format!("invalid format: {e}/{e2}"));
-                    ()
-                }
-            };
-
-            return if kapun_dcql_mdoc_rust::mdoc::decode_mdoc(&payload).is_ok() {
-                Some(CredentialType::Mdoc)
-            } else if kapun_dcql_bbs_rust::bbs::decode_bbs(&payload).is_ok() {
-                Some(CredentialType::BbsTermWise)
-            } else {
-                log_debug!("ISSUANCE", &format!("invalid format: {:?}", format));
-                None
-            };
-        }
+    fn resolve_credential_format_single(payload: &str, format: Option<&Value>) -> Option<String> {
+        let protocol_format_id = format
+            .and_then(|format| format.get("format"))
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        credential_format_resolver()?
+            .resolve_metadata_format_id(protocol_format_id, payload.to_owned())
     }
 
     // Simplified openid4vci::credential_response::CredentialResponse for only Immediate credentials
@@ -2728,14 +2589,16 @@ mod issuance {
     fn is_supported_credential_configuration(
         cred_config: &CredentialConfigurationsSupportedObject,
     ) -> bool {
-        if !matches!(
-            credential_formats::CredentialFormat::from(&cred_config.credential_format),
-            credential_formats::CredentialFormat::VcIetfSdJwt
-                | credential_formats::CredentialFormat::VcIetfSdJwtLegacy
-                | credential_formats::CredentialFormat::MsoMdoc
-                | credential_formats::CredentialFormat::ZkpVc
-                | credential_formats::CredentialFormat::W3cSdJwt
-        ) {
+        let Some(protocol_format_id) = cred_config
+            .credential_format
+            .get("format")
+            .and_then(Value::as_str)
+        else {
+            return false;
+        };
+        if !credential_format_resolver().is_some_and(|resolver| {
+            resolver.supports_protocol_format(protocol_format_id.to_string())
+        }) {
             return false;
         }
         if let Some(key_proof_metadata) = cred_config.proof_types_supported.get(&ProofType::Jwt) {
@@ -2937,17 +2800,11 @@ mod issuance {
             let other = vec!["GZIP".to_string()];
 
             assert_eq!(
-                swiss_profile_compression(
-                    Some("swiss-profile-issuance:1.0.0"),
-                    Some(&deflate)
-                ),
+                swiss_profile_compression(Some("swiss-profile-issuance:1.0.0"), Some(&deflate)),
                 Some("DEF".to_string())
             );
             assert_eq!(
-                swiss_profile_compression(
-                    Some("swiss-profile-issuance:1.0.0"),
-                    Some(&other)
-                ),
+                swiss_profile_compression(Some("swiss-profile-issuance:1.0.0"), Some(&other)),
                 None
             );
             assert_eq!(swiss_profile_compression(None, Some(&deflate)), None);

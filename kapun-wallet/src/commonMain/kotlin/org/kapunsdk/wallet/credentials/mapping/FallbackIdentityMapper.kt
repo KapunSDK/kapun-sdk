@@ -18,7 +18,6 @@ package org.kapunsdk.wallet.credentials.mapping
 
 import kotlinx.serialization.json.*
 import org.kapunsdk.credentials.models.credential.CredentialModel
-import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.models.identity.IdentityModel
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
 import org.kapunsdk.credentials.models.metadata.KeyMaterialType
@@ -59,7 +58,6 @@ class FallbackIdentityMapper(
     private val json = Json { ignoreUnknownKeys = true }
 
     fun mapIdentity(
-        credentialType: CredentialType,
         identity: IdentityModel,
         payload: String,
         activities: List<ActivityUiModel>,
@@ -74,38 +72,15 @@ class FallbackIdentityMapper(
 
         val root = json.parseToJsonElement(payload).jsonObjectOrNull() ?: return null
         val credentialJson =
-            when (credentialType) {
-                CredentialType.SdJwt -> {
-                    root["verified_claims"]
-                        ?.jsonObjectOrNull()
-                        ?.get("claims")
-                        ?.jsonObjectOrNull()
-                        ?.let { it.values.singleOrNull()?.jsonObjectOrNull() ?: it }
-                        ?: root
-                }
-
-                CredentialType.Mdoc -> {
-                    root.entries
-                        .firstOrNull { it.key.contains(".") }
-                        ?.let { root[it.key] as? JsonObject } ?: root
-                }
-
-                CredentialType.BbsTermwise -> {
-                    root
-                }
-
-                CredentialType.W3C_VCDM -> {
-                    root
-                }
-
-                CredentialType.OpenBadge303 -> {
-                    root
-                }
-
-                CredentialType.Unknown -> {
-                    root
-                }
-            }
+            root["verified_claims"]
+                ?.jsonObjectOrNull()
+                ?.get("claims")
+                ?.jsonObjectOrNull()
+                ?.let { it.values.singleOrNull()?.jsonObjectOrNull() ?: it }
+                ?: root.entries
+                    .firstOrNull { it.key.contains(".") }
+                    ?.let { root[it.key] as? JsonObject }
+                ?: root
 
         val firstName = credentialJson["given_name"]?.jsonPrimitive?.content
         val lastName = credentialJson["last_name"]?.jsonPrimitive?.content

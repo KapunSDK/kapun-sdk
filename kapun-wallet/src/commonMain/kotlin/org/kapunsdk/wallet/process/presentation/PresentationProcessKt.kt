@@ -72,6 +72,8 @@ import uniffi.kapun_dcql_rust.DcqlQuery
 import uniffi.kapun_dcql_rust.parseCredential
 import uniffi.kapun_dcql_rust.registerMatcher
 import uniffi.kapun_dcql_rust.selectParsedCredentialsWithInfo
+import uniffi.kapun_credential_core_rust.VerifiableCredential
+import uniffi.kapun_presentation_rust.PresentableCredential
 import uniffi.kapun_util_rust.Value
 import uniffi.kapun_util_rust.encodeCbor
 import uniffi.kapun_wallet_rust.*
