@@ -17,9 +17,9 @@ under the License.
 package org.kapunsdk
 
 import kotlinx.serialization.json.Json
+import org.kapunsdk.credentials.CredentialFormatError
 import org.kapunsdk.credentials.Mdoc
 import org.kapunsdk.credentials.Mdoc.Companion.MDOC_FORMATS
-import org.kapunsdk.credentials.CredentialFormatError
 import org.kapunsdk.credentials.get
 import org.kapunsdk.credentials.toClaimsPointer
 import org.kapunsdk.util.extensions.asArray

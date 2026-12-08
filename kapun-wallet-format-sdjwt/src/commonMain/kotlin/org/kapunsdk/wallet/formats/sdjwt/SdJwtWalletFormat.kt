@@ -15,14 +15,14 @@ limitations under the License.
 
 package org.kapunsdk.wallet.formats.sdjwt
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.kapunsdk.SdJwtParser
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.toJson
 import org.kapunsdk.wallet.credentials.format.sdjwt.getRenderMetadata
-import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
+import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 
 /** Installs SD-JWT's DCQL parser into the shared DCQL runtime. */
 object SdJwtWalletFormat : WalletCredentialFormatProvider {

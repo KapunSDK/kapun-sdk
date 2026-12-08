@@ -41,10 +41,10 @@ import org.kapunsdk.wallet.credentials.metadata.fromNative
 import org.kapunsdk.wallet.credentials.metadata.toNative
 import org.kapunsdk.wallet.credentials.oca.OcaRepository
 import org.kapunsdk.wallet.credentials.oca.networking.OcaServiceController
-import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
 import org.kapunsdk.wallet.crypto.SecureHardwareAccess
 import org.kapunsdk.wallet.crypto.SigningProvider
 import org.kapunsdk.wallet.extensions.asErrorState
+import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
 import org.kapunsdk.wallet.keyvalue.KeyValueRepository
 import uniffi.kapun_credential_core_rust.Credential
 import uniffi.kapun_wallet_rust.*

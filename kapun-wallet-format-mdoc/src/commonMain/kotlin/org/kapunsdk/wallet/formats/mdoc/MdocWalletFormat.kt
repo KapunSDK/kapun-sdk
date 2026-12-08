@@ -15,14 +15,14 @@ limitations under the License.
 
 package org.kapunsdk.wallet.formats.mdoc
 
-import org.kapunsdk.MdocParser
-import org.kapunsdk.credentials.Mdoc
-import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
-import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import org.kapunsdk.MdocParser
+import org.kapunsdk.credentials.Mdoc
+import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
+import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 import uniffi.kapun_dcql_mdoc_rust.mdocAsJsonRepresentation
 
 /** Installs mdoc's DCQL parser into the shared DCQL runtime. */

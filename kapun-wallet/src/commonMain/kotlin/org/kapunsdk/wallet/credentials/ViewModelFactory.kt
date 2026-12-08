@@ -58,10 +58,10 @@ import org.kapunsdk.wallet.resources.StringResourceProvider
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
 import uniffi.kapun_credential_core_rust.VerifiableCredential
-import uniffi.kapun_presentation_rust.PresentableCredential
 import uniffi.kapun_dcql_rust.Credential
 import uniffi.kapun_dcql_rust.CredentialQuery
 import uniffi.kapun_dcql_rust.getRequestedAttributes
+import uniffi.kapun_presentation_rust.PresentableCredential
 import uniffi.kapun_wallet_rust.*
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -227,15 +227,16 @@ class ViewModelFactory private constructor(
                             ?: OcaType.BuiltIn.FromMetadata("metadata://$documentType")
                     }
             val imageOverrides =
-                inspection.previewImage?.let { image ->
-                    mapOf(
-                        "~credentialImage" to
-                            AttributeValue.Image(
-                                value = image.bytes,
-                                format = image.mediaType,
-                            ),
-                    )
-                }.orEmpty()
+                inspection.previewImage
+                    ?.let { image ->
+                        mapOf(
+                            "~credentialImage" to
+                                AttributeValue.Image(
+                                    value = image.bytes,
+                                    format = image.mediaType,
+                                ),
+                        )
+                    }.orEmpty()
             val uiModel =
                 ocaType?.let {
                     ocaIdentityMapper.mapIdentity(

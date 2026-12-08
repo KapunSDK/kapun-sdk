@@ -64,7 +64,8 @@ class OcaServiceController(
         credentialMetadata: CredentialMetadata,
     ): String? {
         val inspection =
-            WalletCredentialFormatRegistry.inspect(credential.credential.formatId, credential.credential.payload) ?: return null
+            WalletCredentialFormatRegistry.inspect(credential.credential.formatId, credential.credential.payload)
+                ?: return null
         val jsonContent = inspection.claimsJson ?: return null
         val docType = inspection.documentType ?: return null
 
