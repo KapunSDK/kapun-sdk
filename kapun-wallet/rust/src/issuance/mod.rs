@@ -2111,7 +2111,7 @@ mod issuance {
             key_attestations_required: Option<&KeyAttestationMetadata>,
             credential_issuer_metadata: CredentialIssuerMetadata,
             credential_configuration_id: String,
-            credential_format: Value,
+            credential_format_value: Value,
             token_response: &TokenResponse,
             key_type: KeyType,
             is_for_pre_authorized_code: bool,
@@ -2366,9 +2366,11 @@ mod issuance {
                 }
 
                 let Some(format_id) =
-                    resolve_credential_format(&payloads, Some(&credential_format))
+                    resolve_credential_format(&payloads, Some(&credential_format_value))
                 else {
-                    return Err(anyhow!("Invalid credential format {credential_format:?}").into());
+                    return Err(
+                        anyhow!("Invalid credential format {credential_format_value:?}").into(),
+                    );
                 };
 
                 Ok(CredentialResponseTypeInternal::Immediate(

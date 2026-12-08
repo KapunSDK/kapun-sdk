@@ -19,7 +19,6 @@ use crate::ApiError;
 use crate::formats::mdoc::{device_signature, helper};
 use crate::signing::NativeSigner;
 use mdoc::helper as mdoc_helper;
-use mdoc::helper::CBorHelper;
 use std::sync::Arc;
 
 pub mod mdoc;
