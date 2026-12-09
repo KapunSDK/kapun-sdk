@@ -69,6 +69,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":kapun-credentials"))
     implementation(project(":kapun-wallet"))
     implementation(project(":kapun-proximity"))
 

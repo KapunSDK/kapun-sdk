@@ -43,6 +43,7 @@ class ProximityFragment :
     }
 
     private val viewModel by viewModel<ProximityViewModel>()
+    private val formatDemoViewModel by viewModel<FormatPresentationDemoViewModel>()
     private val qrScannerViewModel by viewModel<QrScannerViewModel>()
 
     private var _binding: FragmentComposeBinding? = null
@@ -90,6 +91,7 @@ class ProximityFragment :
             KapunTheme {
                 ProximityScreen(
                     proximityState = viewModel.proximityState.collectAsState(),
+                    formatDemoStatus = formatDemoViewModel.status.collectAsState(),
                     qrScannerViewModel = qrScannerViewModel,
                     scannerCallbacks =
                         object : QrScannerScreenCallbacks {
@@ -105,6 +107,15 @@ class ProximityFragment :
                                 viewModel.startEngagement(data)
                             }
                         },
+                    onRunFormatDemoClicked = { format, payload, issuerPk, issuerId, issuerKeyId ->
+                        formatDemoViewModel.run(
+                            format,
+                            payload,
+                            issuerPk.orEmpty(),
+                            issuerId.orEmpty(),
+                            issuerKeyId.orEmpty(),
+                        )
+                    },
                     onSubmitDocumentClicked = viewModel::submitDocument,
                     onStartEngagementClicked = viewModel::startEngagementMdl,
                     onResetState = viewModel::reset,

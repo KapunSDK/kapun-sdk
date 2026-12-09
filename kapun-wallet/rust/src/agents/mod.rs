@@ -447,8 +447,7 @@ impl AgentInfo {
     }
 }
 
-/// Parses a AuthroizationRequest from json. Internally it uses an underlaying builder. We need this workaround
-/// to resolve all the *_uri variants of the AuthroizationRequest.
+/// Resolve metadata references needed by an OpenID4VP authorization request.
 #[cfg(feature = "reqwest")]
 pub(crate) async fn auth_request_from_json(
     value: serde_json::Value,
@@ -457,22 +456,6 @@ pub(crate) async fn auth_request_from_json(
     let mut auth_request: kapun_util_rust::value::Value = value.clone().into();
 
     let client = get_default_client();
-    let pd = if let Some(pdu) = value
-        .get("presentation_definition_uri")
-        .and_then(|a| a.as_str())
-    {
-        Some(
-            client
-                .get(pdu)
-                .send()
-                .await?
-                .error_for_status()?
-                .json::<kapun_util_rust::value::Value>()
-                .await?,
-        )
-    } else {
-        value.get("presentation_defintion").map(|pd| pd.into())
-    };
 
     let mut metadata = if let Some(client_metadata_uri) =
         value.get("client_metadata_uri").and_then(|a| a.as_str())
@@ -517,14 +500,7 @@ pub(crate) async fn auth_request_from_json(
             )
         });
     }
-    if let Some(pd) = pd {
-        auth_request.as_object_mut().and_then(|a| {
-            a.insert(
-                "presentation_definition".to_string(),
-                kapun_util_rust::value::Value::from_serialize(&pd)?,
-            )
-        });
-    }
+
 
     Ok(auth_request)
 }

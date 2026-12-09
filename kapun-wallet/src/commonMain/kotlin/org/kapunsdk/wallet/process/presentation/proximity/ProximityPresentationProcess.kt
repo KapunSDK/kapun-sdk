@@ -51,7 +51,6 @@ import org.kapunsdk.wallet.keyvalue.KeyValueRepository
 import org.kapunsdk.wallet.process.ProcessStep
 import org.kapunsdk.wallet.process.legacy.presentation.PresentationWorkflow
 import org.kapunsdk.wallet.process.presentation.CredentialSelection
-import org.kapunsdk.wallet.process.presentation.CredentialSelection.PexCredentialSelection
 import org.kapunsdk.wallet.process.presentation.PresentationProcess
 import org.kapunsdk.wallet.process.presentation.PresentationProcessKt
 import uniffi.kapun_credential_core_rust.VerifiableCredential
@@ -243,110 +242,6 @@ class ProximityPresentationProcess(
                                 )
                             }
 
-                            is CredentialSelection.PexCredentialSelection -> {
-                                // TODO: handle multiple sets
-                                CredentialUseCaseUiModel(
-                                    null,
-                                    cs.presentableCredentials.associate {
-                                        val key =
-                                            it.map { it.responseId }.firstOrNull() ?: "<NO_CREDENTIAL>"
-                                        key to
-                                            it.map { matchingCredential ->
-                                                allIdentities
-                                                    .first { identity ->
-                                                        if (identity !is IdentityUiModel.IdentityUiCredentialModel) {
-                                                            TODO("Handle deferred")
-                                                        }
-                                                        identity.credentials
-                                                            .map { it.id }
-                                                            .contains(matchingCredential.credential.id)
-                                                    }.let { identity ->
-                                                        val credential =
-                                                            credentialsRepository.getById(
-                                                                matchingCredential.credential.id,
-                                                            )
-
-                                                        var presentableCredential: CredentialSelectionUiModel =
-                                                            viewModelFactory.getPresentableCredentialUiModel(
-                                                                matchingCredential,
-                                                                identity,
-                                                                credential?.fk_oca_bundle_url,
-                                                            )
-
-                                                        // If we have an Mdoc credential, prefer an SD-JWT credential for the values
-                                                        if (credential?.credential_type == CredentialType.Mdoc) {
-                                                            if (
-                                                                identity !is IdentityUiModel.IdentityUiCredentialModel
-                                                            ) {
-                                                                TODO("Handle deferred")
-                                                            }
-                                                            identity
-                                                                .getCredentialUiModel(viewModelFactory)
-                                                                .firstOrNull {
-                                                                    it.type ==
-                                                                        CredentialType.SdJwt
-                                                                }?.let { credentialsRepository.getById(it.id) }
-                                                                ?.let { sdjwt ->
-                                                                    val selection =
-                                                                        presentationProcess
-                                                                            .getMatchingCredentials(
-                                                                                listOf(
-                                                                                    VerifiableCredential(
-                                                                                        id = sdjwt.id,
-                                                                                        identityId = identity.id,
-                                                                                        name = sdjwt.name,
-                                                                                        metadata = sdjwt.metadata,
-                                                                                        payload = sdjwt.payload,
-                                                                                    ),
-                                                                                ),
-                                                                                null,
-                                                                            ).firstOrNull() as? PexCredentialSelection
-                                                                    selection
-                                                                        ?.presentableCredentials
-                                                                        ?.firstOrNull()
-                                                                        ?.firstOrNull()
-                                                                        ?.let {
-                                                                            val sdjwtPresentableCredential =
-                                                                                viewModelFactory
-                                                                                    .getPresentableCredentialUiModel(
-                                                                                        it,
-                                                                                        identity,
-                                                                                        sdjwt.fk_oca_bundle_url,
-                                                                                    )
-                                                                            val source = presentableCredential
-                                                                            val sdjwtValues =
-                                                                                sdjwtPresentableCredential.values
-                                                                            presentableCredential =
-                                                                                CredentialSelectionUiModel(
-                                                                                    credentialId = source.credentialId,
-                                                                                    identityUiModel =
-                                                                                        source.identityUiModel,
-                                                                                    // Filter vct from these values because they are SD-JWT only.
-                                                                                    // TODO: define credential-specific attributes to filter out.
-                                                                                    values =
-                                                                                        sdjwtValues.filter {
-                                                                                            it.attributeName !=
-                                                                                                "vct"
-                                                                                        },
-                                                                                    format = source.format,
-                                                                                    keyAssurance = source.keyAssurance,
-                                                                                    credential = source.credential,
-                                                                                    presentableCredential =
-                                                                                        source.presentableCredential,
-                                                                                    responseId = source.responseId,
-                                                                                    requiresCryptographicHolderBinding =
-                                                                                    true,
-                                                                                )
-                                                                        }
-                                                                }
-                                                        }
-                                                        presentableCredential
-                                                    }
-                                            }
-                                    },
-                                    cs,
-                                )
-                            }
                         }
                     }
 

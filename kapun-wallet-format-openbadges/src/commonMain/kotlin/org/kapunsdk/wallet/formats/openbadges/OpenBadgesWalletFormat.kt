@@ -24,8 +24,12 @@ import org.kapunsdk.OpenBadgeParser
 import org.kapunsdk.credentials.W3C
 import org.kapunsdk.wallet.formats.WalletCredentialFormatImage
 import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationOutput
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
 import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 import org.kapunsdk.wallet.formats.w3c.W3cWalletFormat
+import uniffi.kapun_dcql_openbadges_rust.deserializeOpenBadges303FromStr
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Instant
@@ -39,33 +43,33 @@ object OpenBadgesWalletFormat : WalletCredentialFormatProvider {
 
     override fun register() = OpenBadgeParser.register()
 
+    override fun normalizePayload(payload: String): String =
+        runCatching {
+            val decoded = decodePayload(payload)
+            runCatching { W3C.OpenBadge303.parseSerialized(decoded).originalString }
+                .getOrElse { deserializeOpenBadges303FromStr(decoded).original }
+        }.getOrDefault(payload)
+
+    override fun createPresentations(
+        credentials: List<WalletCredentialPresentationInput>,
+        context: WalletCredentialPresentationContext,
+    ): List<WalletCredentialPresentationOutput> =
+        credentials.map { input ->
+            val badge = W3C.OpenBadge303.parseSerialized(decodePayload(input.payload))
+            WalletCredentialPresentationOutput(input.query.id, badge.asVerifiablePresentation().getOrThrow())
+        }
+
     @OptIn(ExperimentalEncodingApi::class)
     override fun inspect(payload: String): WalletCredentialFormatInspection? =
         runCatching {
-            val credential = runCatching { W3C.OpenBadge303.parseSerialized(payload) }.getOrNull()
-            val claimsJson =
-                credential?.let { Json.encodeToString(it.asJson()) }
-                    ?: run {
-                        val json =
-                            if (payload.trimStart().startsWith(
-                                    "{",
-                                )
-                            ) {
-                                payload
-                            } else {
-                                Base64.UrlSafe.decode(payload).decodeToString()
-                            }
-                        Json.encodeToString(Json.parseToJsonElement(json))
-                    }
+            val decoded = decodePayload(payload)
+            val credential =
+                runCatching { W3C.OpenBadge303.parseSerialized(decoded) }
+                    .getOrElse { deserializeOpenBadges303FromStr(decoded).let { W3C.OpenBadge303.parseSerialized(it.original) } }
+            val claimsJson = Json.encodeToString(credential.asJson())
             val claims = Json.parseToJsonElement(claimsJson).jsonObject
             WalletCredentialFormatInspection(
-                documentType =
-                    credential?.docType
-                        ?: claims["type"]
-                            ?.jsonArray
-                            ?.mapNotNull { it.jsonPrimitive.contentOrNull }
-                            ?.firstOrNull { it != "VerifiableCredential" }
-                        ?: "VerifiableCredential",
+                documentType = credential.docType,
                 claimsJson = claimsJson,
                 issuedAtEpochSeconds =
                     claims["validFrom"]?.jsonPrimitive?.contentOrNull?.let {
@@ -81,8 +85,12 @@ object OpenBadgesWalletFormat : WalletCredentialFormatProvider {
                                 it,
                             ).epochSeconds
                     },
-                signatureValid = credential?.isSignatureValid(),
-                previewImage = credential?.pngBytes?.let { WalletCredentialFormatImage(it, "image/png") },
+                signatureValid = credential.isSignatureValid(),
+                previewImage = credential.pngBytes.let { WalletCredentialFormatImage(it, "image/png") },
             )
         }.getOrNull()
+
+    @OptIn(ExperimentalEncodingApi::class)
+    private fun decodePayload(payload: String): String =
+        if (payload.trimStart().startsWith("{")) payload else Base64.UrlSafe.decode(payload).decodeToString()
 }

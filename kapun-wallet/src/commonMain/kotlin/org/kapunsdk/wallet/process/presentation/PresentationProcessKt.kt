@@ -23,25 +23,16 @@ import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.parameters
-import io.ktor.util.toLowerCasePreservingASCIIRules
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNames
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.kapunsdk.bbsCombinedClaimBasedProof
-import org.kapunsdk.credentials.Bbs
 import org.kapunsdk.credentials.JwkThumbprint
-import org.kapunsdk.credentials.Mdoc
-import org.kapunsdk.credentials.SdJwt
-import org.kapunsdk.credentials.W3C
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
 import org.kapunsdk.credentials.models.credential.CredentialModel
 import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.models.metadata.KeyAssurance
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
-import org.kapunsdk.getVpToken
 import org.kapunsdk.presentation.request.PresentationRequest
 import org.kapunsdk.presentation.request.VersionedPresentationRequest
 import org.kapunsdk.presentation.request.model.DocumentDigest
@@ -49,8 +40,6 @@ import org.kapunsdk.presentation.request.model.OID4VPVersion
 import org.kapunsdk.presentation.request.model.TransactionData
 import org.kapunsdk.presentation.request.model.TransactionType
 import org.kapunsdk.proximity.documents.DocumentRequest
-import org.kapunsdk.trustedAuthority.AkiAuthorityMatcher
-import org.kapunsdk.trustedAuthority.DidAuthorityMatcher
 import org.kapunsdk.util.extensions.*
 import org.kapunsdk.util.log.Logger
 import org.kapunsdk.wallet.credentials.metadata.toKeyAssurance
@@ -59,75 +48,30 @@ import org.kapunsdk.wallet.credentials.presentation.DcqlMismatchInfo
 import org.kapunsdk.wallet.credentials.presentation.LoA
 import org.kapunsdk.wallet.crypto.SigningProvider
 import org.kapunsdk.wallet.extensions.decodeMetadata
+import org.kapunsdk.serializeCredential
+import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
+import org.kapunsdk.wallet.formats.WalletProximityMatchRequest
+import org.kapunsdk.wallet.formats.WalletProximityPresentationInput
+import org.kapunsdk.wallet.formats.WalletProximityRequestedItem
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
 import org.kapunsdk.wallet.process.legacy.presentation.PresentationWorkflow
 import org.kapunsdk.wallet.process.presentation.models.TransactionDataWrapper
 import uniffi.kapun_credential_core_rust.SignatureCreator
 import uniffi.kapun_credential_core_rust.VerifiableCredential
 import uniffi.kapun_credential_core_rust.generateNonce
 import uniffi.kapun_crypto_rust.sha256Rs
-import uniffi.kapun_dcql_bbs_rust.DeviceBindingType
 import uniffi.kapun_dcql_rust.ClaimsQuery
-import uniffi.kapun_dcql_rust.Credential
-import uniffi.kapun_dcql_rust.CredentialSetOption
 import uniffi.kapun_dcql_rust.DcqlQuery
 import uniffi.kapun_dcql_rust.parseCredential
-import uniffi.kapun_dcql_rust.registerMatcher
 import uniffi.kapun_dcql_rust.selectParsedCredentialsWithInfo
 import uniffi.kapun_presentation_rust.PresentableCredential
 import uniffi.kapun_util_rust.Value
 import uniffi.kapun_util_rust.encodeCbor
 import uniffi.kapun_wallet_rust.*
 import kotlin.collections.set
-import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
-
-@Serializable
-data class AuthorizationRequest(
-    @JsonNames("client_id")
-    val clientId: String,
-    @JsonNames("presentation_definition")
-    val presentationDefinition: Value? = null,
-    @JsonNames("presentation_definition_uri")
-    val presentationDefinitionUri: Value? = null,
-    @JsonNames("dcql_query")
-    val dcqlQuery: DcqlQuery? = null,
-    @JsonNames("transaction_data")
-    val transactionData: TransactionDataWrapper? = null,
-) {
-    companion object {
-        @OptIn(ExperimentalEncodingApi::class)
-        fun fromValue(value: Value): AuthorizationRequest? {
-            val clientId = value["client_id"].asString() ?: ""
-            val presentationDefinition = value["presentation_definition"]
-            var dcqlQuery: DcqlQuery? =
-                value["dcql_query"]
-                    .takeIf { it != Value.Null }
-                    ?.let {
-                        it.asString()?.let {
-                            try {
-                                json.decodeFromString(it)
-                            } catch (ex: Exception) {
-                                null
-                            }
-                        } ?: it.transform<DcqlQuery>()
-                    }
-            val transactionDataWrapper = TransactionDataWrapper.fromValue(value)
-
-            return AuthorizationRequest(
-                clientId,
-                presentationDefinition =
-                    if (presentationDefinition is Value.Null) {
-                        null
-                    } else {
-                        presentationDefinition
-                    },
-                dcqlQuery = dcqlQuery,
-                transactionData = transactionDataWrapper,
-            )
-        }
-    }
-}
 
 // / TODO: make typealiases for the different usecases/usecaseoption
 
@@ -157,9 +101,8 @@ class PresentationProcessKt private constructor(
     private var documentRequest: DocumentRequest? = null,
     private var sessionTranscript: Value? = null,
     private var dcqlMismatchInfo: DcqlMismatchInfo? = null,
-    private var bbsPresentTwo: Boolean = false,
     private var useLegacyVpToken: Boolean = false,
-    private var zkpDeviceBindingType: DeviceBindingType = DeviceBindingType.SIGMA,
+    private var zkpDeviceBindingType: String = "SIGMA",
 ) {
     companion object {
         suspend fun initialize(
@@ -168,7 +111,7 @@ class PresentationProcessKt private constructor(
             signingProvider: SigningProvider,
             origin: String? = null,
             useLegacyVpToken: Boolean = false,
-            zkpDeviceBindingType: DeviceBindingType = DeviceBindingType.SIGMA,
+            zkpDeviceBindingType: String = "SIGMA",
         ): PresentationProcessKt {
             val result = parsePresentationOffer(blob)
             return PresentationProcessKt(
@@ -224,355 +167,138 @@ class PresentationProcessKt private constructor(
         credentials: List<CredentialModel>,
         validAt: Instant?,
     ): List<CredentialSelection> {
-        if (documentRequest is DocumentRequest.Mdl) {
-            val documentCandidates = mutableListOf<PresentableDocumentCandidates>()
-            for (docType in documentRequest.documents) {
-                var filteredForDoctype =
-                    credentials
-                        .filter { it.credentialType == CredentialType.Mdoc }
-                        .filter { it.docType == docType.documentType }
-                filteredForDoctype =
-                    filteredForDoctype.filter {
-                        val mdoc = Mdoc.parse(it.payload)
-                        docType.requestedDocumentItems.all { dataElement ->
-                            mdoc.mdoc.namespaceMap[dataElement.namespace][dataElement.elementIdentifier] != Value.Null
-                        }
-                    }
-
-                documentCandidates.add(
-                    filteredForDoctype.map {
-                        val mdoc = Mdoc.parse(it.payload)
-                        val values =
-                            docType.requestedDocumentItems.associate {
-                                val element = mdoc.mdoc.namespaceMap[it.namespace][it.elementIdentifier]
-                                Pair(
-                                    "/${it.namespace}/${it.elementIdentifier}",
-                                    element.asString() ?: element.printableString(),
-                                )
-                            }
-                        PresentableCredential(
-                            VerifiableCredential(
-                                it.id,
-                                it.identityId,
-                                it.name,
-                                json.encodeToString(it.metadata),
-                                it.payload,
-                            ),
-                            "",
-                            values,
-                            "",
-                        )
-                    },
-                )
+        val mdlRequest = documentRequest as? DocumentRequest.Mdl ?: return emptyList()
+        val registry = WalletCredentialFormatRegistry.active()
+        val documentCandidates =
+            mdlRequest.documents.map { requestedDocument ->
+                val request =
+                    WalletProximityMatchRequest(
+                        documentType = requestedDocument.documentType,
+                        requestedItems = requestedDocument.requestedDocumentItems.map {
+                            WalletProximityRequestedItem(it.namespace, it.elementIdentifier)
+                        },
+                    )
+                credentials.mapNotNull { credential ->
+                    val metadataFormatId = credential.credentialType.name
+                    val match = registry.matchProximity(metadataFormatId, credential.payload, request) ?: return@mapNotNull null
+                    PresentableCredential(
+                        VerifiableCredential(
+                            credential.id,
+                            credential.identityId,
+                            credential.name,
+                            json.encodeToString(credential.metadata),
+                            credential.payload,
+                        ),
+                        "",
+                        match.values,
+                        "",
+                    )
+                }
             }
-            return listOf(CredentialSelection.ProximityCredentialSelection(documentCandidates))
-        } else {
-            return emptyList()
-        }
+        return listOf(CredentialSelection.ProximityCredentialSelection(documentCandidates))
     }
 
     fun getMatchingCredentials(
         credentials: DocumentCandidates,
         validAt: Instant?,
     ): List<CredentialSelection> {
-        val presentationDefinition = authRequest!!.presentationDefinition
-        val dcqlQuery = authRequest.dcqlQuery
-
-        return if (presentationDefinition != null) {
-            // first result... hack
-            val results =
-                getMatchingCredentialsWithDifPex(
-                    presentationDefinition,
-                    credentials,
-                    validAt,
-                ).flatten()
-            val groups = mutableMapOf<String, MutableList<PresentableCredential>>()
-            val inputDescriptors =
-                presentationDefinition["input_descriptors"].asArray() ?: return emptyList()
-            for (inputDescriptor in inputDescriptors) {
-                val id = inputDescriptor["id"].asString() ?: continue
-                val group = inputDescriptor["group"].asArray()
-                if (group == null) {
-                    val noneGroups = groups.getOrPut("<<NONE>>") { mutableListOf() }
-                    noneGroups.addAll(results.filter { it.responseId == id })
-                } else {
-                    for (innerG in group) {
-                        val g = groups.getOrPut(innerG.asString()!!) { mutableListOf() }
-                        g.addAll(results.filter { it.responseId == id })
-                    }
-                }
+        val dcqlQuery = authRequest?.dcqlQuery ?: return emptyList()
+        val identityMap =
+            credentials.associate {
+                val metadata = CredentialMetadata.fromString(it.metadata)
+                it.payload to Pair(it.identityId, metadata?.credentialType ?: CredentialType.Unknown)
             }
-            val submissionRequirements = presentationDefinition["submission_requirements"].asArray()
-            val resultsByResponseId = results.groupBy { it.responseId }
-            val purpose = presentationDefinition["purpose"].asString()
-            if (submissionRequirements == null) {
-                val result =
-                    presentationDefinition["input_descriptors"].asArray()?.map {
-                        it["id"].asString() ?: "NO-KEY"
-                    } ?: emptyList()
-                return result.map {
-                    val elements = resultsByResponseId[it] ?: emptyList()
-                    CredentialSelection.PexCredentialSelection(purpose, listOf(elements))
-                }
+        // Keep one candidate per credential type in an issuance batch. Different formats can
+        // coexist on an identity and each selected provider gets a chance to normalize its data.
+        val batchCandidates =
+            credentials.distinctBy {
+                val credentialType =
+                    CredentialMetadata.fromString(it.metadata)?.credentialType ?: CredentialType.Unknown
+                it.identityId to credentialType
             }
-            val sets = mutableMapOf<String, MutableList<List<PresentableCredential>>>()
-            var counter = 0
-            for (requirement in submissionRequirements) {
-                val name = requirement["name"].asString() ?: "requirement$counter"
-                val rule = requirement["rule"].asString() ?: continue
-                val count = requirement["count"].asLong() ?: continue
-                val from = requirement["from"].asString() ?: continue
-                if (rule.toLowerCasePreservingASCIIRules() != "pick") {
-                    continue
-                }
-                val set = mutableListOf<List<PresentableCredential>>()
-                val credentialsInGroup = groups[from] ?: mutableListOf()
-                val groupedByResponseId =
-                    credentialsInGroup.groupBy { it.responseId }.map { it.value }
-                // we use the "first option" which is the simplest one
-                // pick 1: take first group
-                // pick 2: take the first two groups
-                // ...
-                for (i in 0..<count.toInt()) {
-                    set.add(groupedByResponseId.getOrNull(i) ?: listOf())
-                }
-                sets[name] = set
-                counter += 1
+        val registry = WalletCredentialFormatRegistry.active()
+        val serializedCandidates =
+            batchCandidates.map { credential ->
+                val metadataFormatId = identityMap[credential.payload]?.second?.name ?: CredentialType.Unknown.name
+                registry.normalizePayload(metadataFormatId, credential.payload)
             }
-            sets.map {
-                CredentialSelection.PexCredentialSelection(purpose, it.value)
-            }
-        } else if (dcqlQuery != null) {
-            val identityMap =
-                credentials.associate {
-                    val meta = CredentialMetadata.fromString(it.metadata)
-                    it.payload to Pair(it.identityId, meta?.credentialType ?: CredentialType.Unknown)
-                }
 
-            // Credentials belonging to the same identity were issued as one batch. DCQL only
-            // needs one candidate from that batch, but each available format must be represented.
-            val batchCandidates =
-                credentials.distinctBy {
-                    val credentialType =
-                        CredentialMetadata.fromString(it.metadata)?.credentialType
-                            ?: CredentialType.Unknown
-                    it.identityId to credentialType
-                }
-            val serializedCandidates =
-                batchCandidates.map {
-                    when (identityMap[it.payload]?.second) {
-                        CredentialType.OpenBadge303 -> W3C.OpenBadge303.parseSerialized(it.payload).originalString
-                        else -> it.payload
-                    }
-                }
+        val parsedCredentials = serializedCandidates.mapNotNull(::parseCredential)
+        val result = selectParsedCredentialsWithInfo(dcqlQuery, parsedCredentials)
 
-            registerMatcher(AkiAuthorityMatcher)
-            registerMatcher(DidAuthorityMatcher)
+        val selectionAdjustment = registry.prioritizeCredentialSets(dcqlQuery, result.setOptions)
+        val setOptions = selectionAdjustment?.setOptions ?: result.setOptions
+        val zkpOptions = selectionAdjustment?.equalityProofClaims?.let(::ZkpOptions)
 
-            val parsedCredentials = serializedCandidates.mapNotNull(::parseCredential)
-            val result = selectParsedCredentialsWithInfo(dcqlQuery, parsedCredentials)
+        this.dcqlMismatchInfo =
+            DcqlMismatchInfo(
+                query = dcqlQuery,
+                mismatches = result.mismatches,
+                identityMap = identityMap,
+            )
 
-            // Prioritize ZKP proofs for claim-based credentials
-            val (setOptions, zkpOptions) = prioritizeBbsClaimBasedProofs(dcqlQuery, result.setOptions)
-
-            this.dcqlMismatchInfo =
-                DcqlMismatchInfo(
-                    query = dcqlQuery,
-                    mismatches = result.mismatches,
-                    identityMap = identityMap,
-                )
-
-            var resultOptions =
-                setOptions.map { option ->
-                    CredentialSelection.DcqlCredentialSelection(
-                        dcqlQuery,
-                        option.purpose,
-                        CredentialSetOptionsKt(
-                            setOptions =
-                                option.setOptions.map { setOptions ->
-                                    // We need to sort the result, as we report empty results
-                                    val orderedOptions =
-                                        setOptions
-                                            .sortedBy {
-                                                it.options.size
-                                            }.reversed()
-                                    orderedOptions.map { setOption ->
+        var resultOptions =
+            setOptions.map { option ->
+                CredentialSelection.DcqlCredentialSelection(
+                    dcqlQuery,
+                    option.purpose,
+                    CredentialSetOptionsKt(
+                        setOptions =
+                            option.setOptions.map { queryOptions ->
+                                // Prefer the option that includes the most available credentials.
+                                queryOptions
+                                    .sortedBy { it.options.size }
+                                    .reversed()
+                                    .map { setOption ->
                                         CredentialSetOptionsKt.SetOptionKt(
                                             queryId = setOption.id,
                                             credentialOptions =
-                                                setOption.options.map {
-                                                    val c =
-                                                        credentials.firstOrNull { c ->
-                                                            when (it.credential) {
-                                                                is Credential.MdocCredential -> {
-                                                                    (it.credential as Credential.MdocCredential)
-                                                                        .v1
-                                                                        .serialize() == c.payload
-                                                                }
-
-                                                                is Credential.SdJwtCredential -> {
-                                                                    (it.credential as Credential.SdJwtCredential)
-                                                                        .v1
-                                                                        .serialize() == c.payload
-                                                                }
-
-                                                                is Credential.BbsCredential -> {
-                                                                    (it.credential as Credential.BbsCredential)
-                                                                        .v1
-                                                                        .serialize() == c.payload
-                                                                }
-
-                                                                is Credential.W3cCredential -> {
-                                                                    (it.credential as Credential.W3cCredential)
-                                                                        .v1
-                                                                        .serialize() == c.payload
-                                                                }
-
-                                                                is Credential.OpenBadge303Credential -> {
-                                                                    val vc =
-                                                                        runCatching {
-                                                                            W3C.OpenBadge303.parseSerialized(
-                                                                                c.payload,
-                                                                            )
-                                                                        }.getOrNull() ?: return@firstOrNull false
-                                                                    (it.credential as Credential.OpenBadge303Credential)
-                                                                        .v1
-                                                                        .serialize() == vc.originalString
-                                                                }
-
-                                                                is Credential.Other -> {
-                                                                    (it.credential as Credential.Other)
-                                                                        .v1
-                                                                        .serialize() == c.payload
-                                                                }
-                                                            }
-                                                        }
-                                                    if (c == null) {
-                                                        return emptyList()
-                                                    }
+                                                setOption.options.map { selected ->
+                                                    val selectedPayload = selected.credential.serializeCredential()
+                                                    val credential =
+                                                        credentials.firstOrNull { candidate ->
+                                                            val formatId =
+                                                                candidate.decodeMetadata()?.credentialType?.name
+                                                                    ?: CredentialType.Unknown.name
+                                                            registry.normalizePayload(formatId, candidate.payload) == selectedPayload
+                                                        } ?: return emptyList()
                                                     val relevantQuery =
-                                                        dcqlQuery.credentials?.firstOrNull {
-                                                            it.id ==
-                                                                setOption.id
-                                                        }
-                                                    // This should never happen
-                                                    if (relevantQuery == null) {
-                                                        return emptyList()
-                                                    }
-                                                    // filter credentials that don't have a keybinding
+                                                        dcqlQuery.credentials?.firstOrNull { it.id == setOption.id }
+                                                            ?: return emptyList()
                                                     if (
-                                                        c.decodeMetadata()?.keyMaterial ==
-                                                        KeyMaterial.Local.ClaimBased &&
+                                                        credential.decodeMetadata()?.keyMaterial == KeyMaterial.Local.ClaimBased &&
                                                         relevantQuery.requireCryptographicHolderBinding == true
                                                     ) {
                                                         return emptyList()
                                                     }
                                                     CredentialSetOptionsKt.SetOptionKt.DisclosureKt(
-                                                        selectedCredential = it.credential,
-                                                        selectedVerifiableCredential = c,
+                                                        selectedCredential = selected.credential,
+                                                        selectedVerifiableCredential = credential,
                                                     )
                                                 },
                                         )
                                     }
-                                },
-                            zkpOptions = zkpOptions,
+                            },
+                        zkpOptions = zkpOptions,
+                    ),
+                )
+            }
+        if (dcqlQuery.credentialSets?.isNotEmpty() == true) {
+            val missingSets = dcqlQuery.credentialSets!!.size - resultOptions.size
+            if (missingSets > 0) {
+                resultOptions = resultOptions.toMutableList()
+                repeat(missingSets) {
+                    resultOptions.add(
+                        CredentialSelection.DcqlCredentialSelection(
+                            dcqlQuery,
+                            null,
+                            CredentialSetOptionsKt(setOptions = emptyList(), zkpOptions = null),
                         ),
                     )
                 }
-            if (dcqlQuery.credentialSets?.isNotEmpty() == true) {
-                val difference = dcqlQuery.credentialSets!!.size - resultOptions.size
-                if (difference > 0) {
-                    resultOptions = resultOptions.toMutableList()
-                    for (i in 0..<difference) {
-                        resultOptions.add(
-                            CredentialSelection.DcqlCredentialSelection(
-                                dcqlQuery,
-                                null,
-                                CredentialSetOptionsKt(setOptions = emptyList(), zkpOptions = null),
-                            ),
-                        )
-                    }
-                }
             }
-            return resultOptions
-        } else {
-            emptyList()
         }
-    }
-
-    fun prioritizeBbsClaimBasedProofs(
-        dcqlQuery: DcqlQuery,
-        setOptions: List<CredentialSetOption>,
-    ): Pair<List<CredentialSetOption>, ZkpOptions?> {
-        // We need to present exactly two credentials
-        if (setOptions.size != 2) {
-            return Pair(setOptions, null)
-        }
-
-        val (first, second) = Pair(setOptions[0], setOptions[1])
-        val (q1, q2) =
-            Pair(
-                dcqlQuery.credentials?.find { q ->
-                    first.setOptions.flatMap { ops -> ops.map { o -> o.id } }.contains(q.id) &&
-                        q.format == "bbs-termwise"
-                },
-                dcqlQuery.credentials?.find { q ->
-                    second.setOptions.flatMap { ops -> ops.map { o -> o.id } }.contains(q.id) &&
-                        q.format == "bbs-termwise"
-                },
-            )
-
-        val overlappingClaims =
-            q1?.claims?.filter { c1 ->
-                q2?.claims?.find { c2 -> c1.path == c2.path } != null
-            } ?: listOf()
-        // They must have at least some overlapping claims
-        if (overlappingClaims.isEmpty()) {
-            return Pair(setOptions, null)
-        }
-
-        val req = Pair(q1?.requireCryptographicHolderBinding, q2?.requireCryptographicHolderBinding)
-        // Exactly one of the credentials must prove device binding
-        if (req != Pair(true, false) &&
-            req != Pair(false, true)
-        ) {
-            return Pair(setOptions, null)
-        }
-        if (q1 == null || q2 == null) {
-            return Pair(setOptions, null)
-        }
-
-        val zkBridgeQuery =
-            if (q1.requireCryptographicHolderBinding == true) {
-                q1
-            } else {
-                q2
-            }
-
-        val firstBbs =
-            first.setOptions.firstNotNullOf {
-                it.find { o -> (o.options.any { opt -> opt.credential is Credential.BbsCredential }) }
-            }
-        val firstOptions = firstBbs.options.filter { it.credential is Credential.BbsCredential }
-        val secondBbs =
-            second.setOptions.firstNotNullOf {
-                it.find { o -> (o.options.any { opt -> opt.credential is Credential.BbsCredential }) }
-            }
-        val secondOptions = secondBbs.options.filter { it.credential is Credential.BbsCredential }
-
-        bbsPresentTwo = true
-        val zkpOptions =
-            ZkpOptions(
-                equalityProofClaims = overlappingClaims,
-            )
-
-        return Pair(
-            listOf(
-                CredentialSetOption(first.purpose, listOf(listOf(firstBbs.copy(options = firstOptions)))),
-                CredentialSetOption(second.purpose, listOf(listOf(secondBbs.copy(options = secondOptions)))),
-            ),
-            zkpOptions,
-        )
+        return resultOptions
     }
 
     fun putPin(
@@ -692,510 +418,192 @@ class PresentationProcessKt private constructor(
         return creds
     }
 
-    // TODO: change return type
     suspend fun presentCredentials(
         email: String?,
         forProximity: Boolean,
     ): PresentationWorkflow {
-        Logger("Presentation").warn("----> start presentation")
-        // TODO: Add proximity flow here
-        var combinedVpToken =
-            if (isDcql()) {
-                Value.Object(mapOf())
-            } else {
-                Value.Array(mutableListOf())
-            }
-        val numberOfTokens = this.stateData.size
-        val descriptorMap = mutableListOf<Value>()
-        var counter = 0
-        var mdocGeneratedNonce = generateNonce(32UL)
-        if (this.data == null) {
-            if (!forProximity) {
-                return PresentationWorkflow.Error("need data for non proximity")
-            }
-            val mdocs = mutableListOf<Mdoc>()
-            val signers = mutableListOf<SignatureCreator>()
-            for (rep in this.stateData) {
-                val passphrase = rep.value["passphrase"].asString()
-                val pin = rep.value["pin"].asString()
-                val frostBlob = rep.value["frostBlob"].asString()
-                val c: VerifiableCredential =
+        if (data == null) {
+            if (!forProximity) return PresentationWorkflow.Error("need data for non proximity")
+            val mdlRequest = documentRequest as? DocumentRequest.Mdl
+                ?: return PresentationWorkflow.Error("Need an mdoc proximity request")
+            val proximityCredentials = mutableListOf<WalletProximityPresentationInput>()
+            for (rep in stateData) {
+                val credential: VerifiableCredential =
                     rep.value["credential"].transform()
                         ?: return PresentationWorkflow.Error(code = "Invalid verifiable credential")
-                val credentialMetadata =
-                    c.decodeMetadata()
+                val metadata =
+                    credential.decodeMetadata()
                         ?: return PresentationWorkflow.Error("Failed to decode credential metadata")
                 val nativeSigner =
                     signingProvider.getNativeSigner(
-                        keyMaterial = credentialMetadata.keyMaterial,
-                        pin = pin,
-                        frostBlob = frostBlob,
-                        passphrase = passphrase,
+                        keyMaterial = metadata.keyMaterial,
+                        pin = rep.value["pin"].asString(),
+                        frostBlob = rep.value["frostBlob"].asString(),
+                        passphrase = rep.value["passphrase"].asString(),
                         email = email,
                     ) ?: return PresentationWorkflow.Error("No access to secure hardware")
-
-                class SignerB(
-                    val s: NativeSigner,
-                ) : SignatureCreator {
-                    override fun alg(): String = s.alg()
-
-                    override fun sign(bytes: ByteArray): ByteArray = s.signBytes(bytes)
-                }
-                if (credentialMetadata.credentialType != CredentialType.Mdoc) {
-                    return PresentationWorkflow.Error("Need mdoc for proximity")
-                }
-                signers.add(SignerB(nativeSigner))
-                mdocs.add(Mdoc.parse(c.payload))
+                proximityCredentials +=
+                    WalletProximityPresentationInput(
+                        payload = credential.payload,
+                        signer = nativeSigner.asCredentialSignatureCreator(),
+                    )
             }
+            return runCatching {
+                PresentationWorkflow.ProximitySuccess(
+                    WalletCredentialFormatRegistry.active().createProximityPresentation(
+                        mdlRequest,
+                        sessionTranscript ?: error("Missing session transcript"),
+                        proximityCredentials,
+                    ),
+                )
+            }.getOrElse { PresentationWorkflow.Error(it.message ?: "Could not create proximity presentation") }
+        }
 
-            val token = Mdoc.mdlPresentation(documentRequest!!, sessionTranscript!!, signers, mdocs)
-            return PresentationWorkflow.ProximitySuccess(token!!)
-        } else {
-            val state = this.data.authorizationRequest["state"].asString()
-            val nonce =
-                this.data.authorizationRequest["nonce"].asString()
-                    ?: return PresentationWorkflow.Error(code = "No nonce")
-            val audience =
-                this.data.authorizationRequest["client_id"].asString()
-                    ?: this.origin
-                    ?: return PresentationWorkflow.Error(code = "No client id")
-            val redirectUri = this.data.authorizationRequest["response_uri"].asString()
-            val responseUri = this.data.authorizationRequest["response_uri"].asString()
-            val clientMetadata = this.data.authorizationRequest["client_metadata"]
-            val responseMode = this.data.authorizationRequest["response_mode"].asString()
-
-            class Signer(
-                val s: NativeSigner,
-            ) : SignatureCreator {
-                override fun alg(): String = s.alg()
-
-                override fun sign(bytes: ByteArray): ByteArray = s.signBytes(bytes)
-            }
-
-            if (bbsPresentTwo && this.authRequest?.dcqlQuery != null) {
-                val zkpInfo =
-                    authRequest.zkp
-                        ?: return PresentationWorkflow.Error(
-                            "Missing or incomplete ZKP metadata in authorization request",
-                        )
-                val (rep1, rep2) = Pair(this.stateData.entries.elementAt(0), this.stateData.entries.elementAt(1))
-                val (c1, c2) =
-                    Pair<VerifiableCredential, VerifiableCredential>(
-                        rep1.value["credential"].transform()
-                            ?: return PresentationWorkflow.Error(code = "Invalid verifiable credential"),
-                        rep2.value["credential"].transform()
-                            ?: return PresentationWorkflow.Error(code = "Invalid verifiable credential"),
-                    )
-                val query = authRequest.dcqlQuery
-                val (cQuery1, cQuery2) =
-                    Pair(
-                        query?.credentials?.first { it.id == rep1.key }
-                            ?: return PresentationWorkflow.Error(code = "CredentialQuery not found"),
-                        query.credentials?.first { it.id == rep2.key }
-                            ?: return PresentationWorkflow.Error(code = "CredentialQuery not found"),
-                    )
-
-                // The "ID" credential is the one that required device binding
-                val (id, other) =
-                    if (cQuery1.requireCryptographicHolderBinding == true) {
-                        Pair(Triple(c1, cQuery1, rep1), Triple(c2, cQuery2, rep2))
-                    } else {
-                        if (cQuery2.requireCryptographicHolderBinding != true) {
-                            return PresentationWorkflow.Error(
-                                code = "One credential query must require cryptographic holder binding",
-                            )
-                        }
-                        Pair(Triple(c2, cQuery2, rep2), Triple(c1, cQuery1, rep1))
-                    }
-
-                val cIdMeta =
-                    id.first.decodeMetadata()
-                        ?: return PresentationWorkflow.Error("Failed to decode credential metadata")
-                val pin = id.third.value["pin"].asString()
-                val frostBlob = id.third.value["frostBlob"].asString()
-                val passphrase = id.third.value["passphrase"].asString()
-
-                val nativeSigner =
-                    signingProvider.getNativeSigner(
-                        keyMaterial = cIdMeta.keyMaterial,
-                        pin = pin,
-                        frostBlob = frostBlob,
-                        passphrase = passphrase,
-                        email = email,
-                    ) ?: return PresentationWorkflow.Error(code = "Couldn't retrieve native signer")
-
-                val signer = Signer(nativeSigner)
-
-                val publicKey = nativeSigner.publicKey()
-                val message = nonce.encodeToByteArray()
-                val signature = signer.sign(message)
-
-                val vpToken =
-                    bbsCombinedClaimBasedProof(
-                        vc1 = Bbs.parse(id.first.payload),
-                        q1 = id.second,
-                        deviceBindingPk = publicKey,
-                        message = sha256Rs(message),
-                        messageSignature = signature,
-                        clientId = audience,
-                        nonce = nonce,
-                        deviceBindingType = zkpDeviceBindingType,
-                        vc2 = Bbs.parse(other.first.payload),
-                        q2 = other.second,
-                        issuerPk = zkpInfo.issuerPk,
-                        issuerId = zkpInfo.issuerId,
-                        issuerKeyId = zkpInfo.issuerKeyId,
-                    )
-
-                val theToken =
-                    vpToken.getOrElse {
-                        return PresentationWorkflow.Error("Proof failed: ${it.message}")
-                    }
-                val innerObject =
-                    combinedVpToken.asObject()?.toMutableMap()
-                        ?: return PresentationWorkflow.Error("VP Token has wrong format")
-                innerObject.put(rep1.key, Value.String(theToken))
-                innerObject.put(rep2.key, Value.String(theToken))
-                combinedVpToken = Value.Object(innerObject)
+        val query = authRequest?.dcqlQuery
+            ?: return PresentationWorkflow.Error("No supported DCQL credential query found")
+        val nonce =
+            data.authorizationRequest["nonce"].asString()
+                ?: return PresentationWorkflow.Error(code = "No nonce")
+        val audience =
+            data.authorizationRequest["client_id"].asString()
+                ?: origin
+                ?: return PresentationWorkflow.Error(code = "No client id")
+        val responseUri = data.authorizationRequest["response_uri"].asString()
+        val responseMode = data.authorizationRequest["response_mode"].asString()
+        val clientMetadata = data.authorizationRequest["client_metadata"]
+        val mdocGeneratedNonce = generateNonce(32UL)
+        val jwkThumbprint =
+            if (responseMode == "direct_post.jwt" || responseMode == "dc_api.jwt") {
+                val jwks = clientMetadata["jwks"]["keys"]
+                val key =
+                    JwkThumbprint.getEncryptionKey(jwks)
+                        ?: return PresentationWorkflow.Error("Encryption key not found")
+                runCatching { JwkThumbprint.thumbprint(key) }
+                    .onFailure { e -> Logger("MDOC").error("Failed to create jwk thumbprint: $e") }
+                    .getOrNull()
+                    ?: return PresentationWorkflow.Error("Failed to create jwk thumbprint")
             } else {
-                for (rep in this.stateData) {
-                    val passphrase = rep.value["passphrase"].asString()
-                    val pin = rep.value["pin"].asString()
-                    val frostBlob = rep.value["frostBlob"].asString()
-                    val c: VerifiableCredential =
-                        rep.value["credential"].transform()
-                            ?: return PresentationWorkflow.Error(code = "Invalid verifiable credential")
-                    if (this.authRequest?.dcqlQuery != null) {
-                        val query = authRequest.dcqlQuery
-                        val credentialQuery = query?.credentials?.first { it.id == rep.key } ?: continue
-                        val credentialMetadata =
-                            c.decodeMetadata()
-                                ?: return PresentationWorkflow.Error("Failed to decode credential metadata")
-
-                        val transactionData =
-                            authRequest.transactionData
-                                ?.getForCredential(credentialQuery.id)
-                                ?.map { it.first }
-
-                        val nativeSigner =
-                            signingProvider.getNativeSigner(
-                                keyMaterial = credentialMetadata.keyMaterial,
-                                pin = pin,
-                                frostBlob = frostBlob,
-                                passphrase = passphrase,
-                                email = email,
-                            )
-
-                        val vpToken: Result<String?> =
-                            when (credentialMetadata.credentialType) {
-                                CredentialType.SdJwt -> {
-                                    SdJwt.parse(c.payload).getVpToken(
-                                        credentialQuery,
-                                        audience,
-                                        transactionData,
-                                        authRequest.transactionData?.specVersion(),
-                                        nonce,
-                                        nativeSigner?.let { Signer(nativeSigner) },
-                                    )
-                                }
-
-                                CredentialType.Mdoc -> {
-                                    // Non standard workaround for Warsaw event
-                                    if (responseMode == "direct_post") {
-                                        mdocGeneratedNonce = ""
-                                    }
-                                    val nativeSigner =
-                                        nativeSigner ?: return PresentationWorkflow.Error("mDoc cannot be claim bound")
-                                    val responseUri =
-                                        responseUri ?: redirectUri
-                                            ?: return PresentationWorkflow.Error("No response uri")
-
-                                    val jwkThumbprint =
-                                        if (responseMode == "direct_post.jwt" ||
-                                            responseMode == "dc_api.jwt"
-                                        ) {
-                                            val jwks = clientMetadata["jwks"]["keys"]
-                                            val key =
-                                                JwkThumbprint.getEncryptionKey(jwks)
-                                                    ?: return PresentationWorkflow.Error("Encryption key not found")
-                                            runCatching { JwkThumbprint.thumbprint(key) }
-                                                .onFailure { e ->
-                                                    Logger("MDOC").error("Failed to create jwk thumbprint: $e")
-                                                }.getOrNull()
-                                                ?: return PresentationWorkflow.Error("Failed to create jwk thumbprint")
-                                        } else {
-                                            null
-                                        }
-
-                                    Mdoc.parse(c.payload).getVpToken(
-                                        credentialQuery,
-                                        clientId = audience,
-                                        responseUri = responseUri,
-                                        nonce = nonce,
-                                        jwkThumbprint = jwkThumbprint,
-                                        Signer(nativeSigner),
-                                    )
-                                }
-
-                                CredentialType.BbsTermwise -> {
-                                    val zkpInfo =
-                                        authRequest.zkp
-                                            ?: return PresentationWorkflow.Error(
-                                                "Missing or incomplete ZKP metadata in authorization request",
-                                            )
-                                    val signer = nativeSigner?.let { Signer(nativeSigner) }
-
-                                    val publicKey = nativeSigner?.publicKey()
-                                    val message = nonce.encodeToByteArray()
-                                    val signature = signer?.sign(message)
-
-                                    Logger("ZKP").warn("----> before proof")
-                                    Bbs.parse(c.payload).getVpToken(
-                                        credentialQuery,
-                                        issuerPk = zkpInfo.issuerPk,
-                                        issuerId = zkpInfo.issuerId,
-                                        issuerKeyId = zkpInfo.issuerKeyId,
-                                        deviceBindingPk = publicKey,
-                                        message = sha256Rs(message),
-                                        messageSignature = signature,
-                                        clientId = audience,
-                                        nonce = nonce,
-                                        deviceBindingType = zkpDeviceBindingType,
-                                    )
-                                }
-
-                                CredentialType.W3C_VCDM -> {
-                                    W3C.parse(c.payload).getVpToken(
-                                        credentialQuery,
-                                        audience,
-                                        transactionData,
-                                        authRequest.transactionData?.specVersion(),
-                                        nonce,
-                                        nativeSigner?.let { Signer(nativeSigner) },
-                                    )
-                                }
-
-                                CredentialType.OpenBadge303 -> {
-                                    W3C.OpenBadge303
-                                        .parseSerialized(c.payload)
-                                        .asVerifiablePresentation()
-                                }
-
-                                CredentialType.Unknown -> {
-                                    Result.success(null)
-                                }
-                            }
-                        Logger("ZKP").warn("----> after proof")
-                        if (vpToken.isFailure) {
-                            return PresentationWorkflow.Error("Invalid Credential Type")
-                        }
-                        val theToken =
-                            vpToken.getOrNull()
-                                ?: return PresentationWorkflow.Error("Invalid Credential Type")
-                        val innerObject =
-                            combinedVpToken.asObject()?.toMutableMap()
-                                ?: return PresentationWorkflow.Error("VP Token has wrong format")
-
-                        val tokenValue =
-                            if (useLegacyVpToken) {
-                                // OpenID4VP Draft 24
-                                Value.String(theToken)
-                            } else {
-                                // OpenID4VP 1.0
-                                Value.Array(listOf(Value.String(theToken)))
-                            }
-
-                        innerObject.put(rep.key, tokenValue)
-                        combinedVpToken = Value.Object(innerObject)
-                    } else {
-                        val presentableCredential: PresentableCredential =
-                            rep.value["presentableCredential"].transform()
-                                ?: return PresentationWorkflow.Error(
-                                    "Not a presentable credential",
-                                )
-                        val credentialMetadata =
-                            c.decodeMetadata()
-                                ?: return PresentationWorkflow.Error("Failed to decode credential metadata")
-                        val secureSubject =
-                            signingProvider.getSecureSubject(
-                                keyMaterial = credentialMetadata.keyMaterial,
-                                frostBlob = frostBlob,
-                                pin = pin,
-                                passphrase = passphrase,
-                                email = email,
-                            ) ?: return PresentationWorkflow.Error("No access to secure hardware")
-
-                        val authRequestObject = this.data.authorizationRequest
-                        // Non standard workaround for Warsaw event
-                        if (responseMode == "direct_post") {
-                            mdocGeneratedNonce = ""
-                        }
-
-                        val nativeSigner =
-                            signingProvider.getNativeSigner(
-                                keyMaterial = credentialMetadata.keyMaterial,
-                                pin = pin,
-                                frostBlob = frostBlob,
-                                passphrase = passphrase,
-                                email = email,
-                            ) ?: return PresentationWorkflow.Error("No access to secure hardware")
-
-                        val vp =
-                            if (credentialMetadata.credentialType == CredentialType.Mdoc) {
-                                val responseUriHash =
-                                    sha256Rs(encodeCbor(listOf(responseUri, mdocGeneratedNonce).toCbor()))
-                                val clientIdHash =
-                                    sha256Rs(encodeCbor(listOf(audience, mdocGeneratedNonce).toCbor()))
-                                val vp2 =
-                                    Mdoc.parse(c.payload).getVpToken(
-                                        presentableCredential.values,
-                                        clientIdHash,
-                                        responseUriHash,
-                                        nonce,
-                                        Signer(nativeSigner),
-                                    )
-                                // Cast is needed as Kotlin compiler can't figure out the type
-                                (
-                                    vp2.getOrNull()
-                                        ?: PresentationWorkflow.Error("Could not generate token")
-                                ) as String
-                            } else {
-                                val sdjwt = SdJwt.parse(presentableCredential.credential.payload)
-                                val transactionData =
-                                    authRequest!!
-                                        .transactionData
-                                        ?.getForCredential(presentableCredential.responseId)
-                                        ?.map { it.first }
-                                sdjwt
-                                    .getVpToken(
-                                        authRequestObject,
-                                        presentableCredential.responseId,
-                                        audience,
-                                        transactionData,
-                                        authRequest.transactionData?.specVersion(),
-                                        nonce,
-                                        Signer(nativeSigner),
-                                    ).getOrThrow()
-                            }
-
-                        val format: Value = Json.decodeFromString(presentableCredential.descriptorMap)
-                        if (numberOfTokens == 1) {
-                            descriptorMap.add(
-                                Value.Object(
-                                    mapOf(
-                                        "id" to Value.String(rep.key),
-                                        "path" to Value.String("$"),
-                                        "format" to format[0]["format"],
-                                    ),
-                                ),
-                            )
-                            combinedVpToken = Value.String(vp)
-                        } else {
-                            val entries = combinedVpToken.asArray()!!.toMutableList()
-                            entries.add(Value.String(vp))
-                            combinedVpToken = Value.Array(entries)
-                            descriptorMap.add(
-                                Value.Object(
-                                    mapOf(
-                                        "id" to Value.String(rep.key),
-                                        "path" to Value.String("$[$counter]"),
-                                        "format" to format[0]["format"],
-                                    ),
-                                ),
-                            )
-                        }
-                        counter += 1
-                    }
-                }
+                null
             }
 
-            val submission =
-                if (isDcql()) {
-                    Value.Null
-                } else {
-                    Value.Object(
-                        mapOf(
-                            "definition_id" to this.authRequest!!.presentationDefinition!!["id"],
-                            "id" to this.authRequest.presentationDefinition!!["id"],
-                            "descriptor_map" to Value.Array(descriptorMap),
-                        ),
-                    )
-                }
-            val response =
-                if (responseMode == "direct_post.jwt" || responseMode == "dc_api.jwt") {
-//            val tokenValues = if(combinedVpToken is Value.String) { combinedVpToken.v1 } else { Json.encodeToString(combinedVpToken ) }
-                    Logger("Presentation").warn("----> start encryption")
-                    val encryptedToken =
-                        encryptSubmission(
+        val inputs = mutableListOf<WalletCredentialPresentationInput>()
+        for ((queryId, selected) in stateData) {
+            val credential: VerifiableCredential =
+                selected["credential"].transform()
+                    ?: return PresentationWorkflow.Error(code = "Invalid verifiable credential")
+            val metadata =
+                credential.decodeMetadata()
+                    ?: return PresentationWorkflow.Error("Failed to decode credential metadata")
+            val credentialQuery = query.credentials?.firstOrNull { it.id == queryId }
+                ?: return PresentationWorkflow.Error(code = "CredentialQuery not found")
+            val nativeSigner =
+                signingProvider.getNativeSigner(
+                    keyMaterial = metadata.keyMaterial,
+                    pin = selected["pin"].asString(),
+                    frostBlob = selected["frostBlob"].asString(),
+                    passphrase = selected["passphrase"].asString(),
+                    email = email,
+                )
+            if (nativeSigner == null && metadata.keyMaterial !is KeyMaterial.Local.ClaimBased) {
+                return PresentationWorkflow.Error("No access to secure hardware")
+            }
+            inputs +=
+                WalletCredentialPresentationInput(
+                    queryId = queryId,
+                    metadataFormatId = metadata.credentialType.name,
+                    payload = credential.payload,
+                    query = credentialQuery,
+                    transactionData = authRequest.transactionData?.getForCredential(queryId)?.map { it.first },
+                    signer = nativeSigner?.asCredentialSignatureCreator(),
+                    signerPublicKey = nativeSigner?.publicKey(),
+                )
+        }
+
+        val presentationContext =
+            WalletCredentialPresentationContext(
+                audience = audience,
+                nonce = nonce,
+                responseUri = responseUri,
+                responseMode = responseMode,
+                transactionDataSpecVersion = authRequest.transactionData?.specVersion(),
+                jwkThumbprint = jwkThumbprint,
+                zkpIssuerPublicKey = authRequest.zkp?.issuerPk,
+                zkpIssuerId = authRequest.zkp?.issuerId,
+                zkpIssuerKeyId = authRequest.zkp?.issuerKeyId,
+                deviceBindingType = zkpDeviceBindingType,
+            )
+        val credentialPresentations =
+            try {
+                WalletCredentialFormatRegistry.active().createPresentations(inputs, presentationContext)
+            } catch (e: Exception) {
+                return PresentationWorkflow.Error(e.message ?: "Could not create credential presentation")
+            }
+        val presentationsByQuery = credentialPresentations.associateBy { it.queryId }
+        val combinedVpToken =
+            Value.Object(
+                inputs.associate { input ->
+                    val token = presentationsByQuery[input.queryId]?.token
+                        ?: return PresentationWorkflow.Error("Format provider returned no token for ${input.queryId}")
+                    input.queryId to
+                        if (useLegacyVpToken) Value.String(token) else Value.Array(listOf(Value.String(token)))
+                },
+            )
+        val state = data.authorizationRequest["state"].asString()
+        val response =
+            if (responseMode == "direct_post.jwt" || responseMode == "dc_api.jwt") {
+                val encryptedToken =
+                    try {
+                        encryptVpTokenResponse(
                             combinedVpToken,
-                            submission,
                             mdocGeneratedNonce,
                             nonce.encodeToByteArray(),
                             state,
                             clientMetadata,
                         )
-                    Logger("Presentation").warn("----> end encryption")
-                    state?.let {
-                        Value.Object(
-                            mapOf(
-                                "response" to Value.String(encryptedToken),
-//                            "state" to Value.String(it)
-                            ),
-                        )
-                    } ?: Value.Object(
-                        mapOf(
-                            "response" to Value.String(encryptedToken),
-                        ),
-                    )
-                } else {
-                    Value.Object(
-                        listOfNotNull(
-                            "vp_token" to combinedVpToken,
-                            if (isDcql()) null else "presentation_submission" to submission,
-                            if (state != null) "state" to Value.String(state) else null,
-                        ).toMap(),
-                    ) as Value
-                }
-            if (responseMode == "dc_api" || responseMode == "dc_api.jwt") {
-                return PresentationWorkflow.DcApiSuccess(response)
-            }
-            if (responseUri == null) {
-                return PresentationWorkflow.Error("no response uri")
-            }
-            try {
-                Logger("Presentation").warn("----> start request")
-                val result =
-                    client!!.submitForm(
-                        url = responseUri,
-                        formParameters =
-                            parameters {
-                                for (entry in response.asObject() ?: emptyMap()) {
-                                    val innerValue = entry.value
-                                    when (innerValue) {
-                                        is Value.String -> append(entry.key, innerValue.v1)
-                                        else -> append(entry.key, Json.encodeToString(entry.value))
-                                    }
-                                }
-                            },
-                    )
-                try {
-                    Logger("Presentation").warn("----> end request")
-                    val bodyText = result.bodyAsText()
-                    val body = json.parseToJsonElement(bodyText)
-                    val obj = body.jsonObject["redirect_uri"]?.jsonPrimitive?.contentOrNull
-                    val presentationDuringIssuance =
-                        body.jsonObject["presentation_during_issuance_session"]?.jsonPrimitive?.contentOrNull
-                    Logger("Presentation").warn("----> finish presentation")
-                    return PresentationWorkflow.Success("Success", obj, presentationDuringIssuance)
-                } catch (ex: Exception) {
-                    println("$ex")
-                    return PresentationWorkflow.Success("Success")
-                }
-            } catch (response: ResponseException) {
-                return PresentationWorkflow.Error(
-                    response.response.status.toString() + " " + response.response.bodyAsText(),
+                    } catch (e: Exception) {
+                        return PresentationWorkflow.Error(e.message ?: "Could not encrypt presentation")
+                    }
+                Value.Object(mapOf("response" to Value.String(encryptedToken)))
+            } else {
+                Value.Object(
+                    listOfNotNull(
+                        "vp_token" to combinedVpToken,
+                        if (state != null) "state" to Value.String(state) else null,
+                    ).toMap(),
                 )
             }
+
+        if (responseMode == "dc_api" || responseMode == "dc_api.jwt") {
+            return PresentationWorkflow.DcApiSuccess(response)
+        }
+        if (responseUri == null) return PresentationWorkflow.Error("no response uri")
+        return try {
+            val result =
+                client!!.submitForm(
+                    url = responseUri,
+                    formParameters =
+                        parameters {
+                            for (entry in response.asObject() ?: emptyMap()) {
+                                when (val value = entry.value) {
+                                    is Value.String -> append(entry.key, value.v1)
+                                    else -> append(entry.key, Json.encodeToString(value))
+                                }
+                            }
+                        },
+                )
+            try {
+                val body = json.parseToJsonElement(result.bodyAsText())
+                val redirectUri = body.jsonObject["redirect_uri"]?.jsonPrimitive?.contentOrNull
+                val presentationDuringIssuance =
+                    body.jsonObject["presentation_during_issuance_session"]?.jsonPrimitive?.contentOrNull
+                PresentationWorkflow.Success("Success", redirectUri, presentationDuringIssuance)
+            } catch (_: Exception) {
+                PresentationWorkflow.Success("Success")
+            }
+        } catch (e: ResponseException) {
+            PresentationWorkflow.Error(e.response.status.toString() + " " + e.response.bodyAsText())
+        } catch (e: Exception) {
+            PresentationWorkflow.Error(e.message ?: "Could not submit presentation")
         }
     }
 
@@ -1220,6 +628,13 @@ class PresentationProcessKt private constructor(
         this.stateData.put(credRepresentative, Value.Object(obj))
     }
 }
+
+private fun NativeSigner.asCredentialSignatureCreator(): SignatureCreator =
+    object : SignatureCreator {
+        override fun alg(): String = this@asCredentialSignatureCreator.alg()
+
+        override fun sign(bytes: ByteArray): ByteArray = this@asCredentialSignatureCreator.signBytes(bytes)
+    }
 
 sealed interface CredentialSelection {
     fun flattenCredentials(): List<VerifiableCredential>
@@ -1272,25 +687,6 @@ sealed interface CredentialSelection {
         override fun filterForRequestedLoa(requestedLoA: LoA): CredentialSelection = this
     }
 
-    data class PexCredentialSelection(
-        val purpose: String?,
-        val presentableCredentials: List<PresentableDocumentCandidates>,
-    ) : CredentialSelection {
-        override fun filterForRequestedLoa(requestedLoA: LoA): CredentialSelection {
-            val filteredValues =
-                this.presentableCredentials.map {
-                    it.filter {
-                        doesVerifiableCredentialMatchLoa(it.credential, requestedLoA)
-                    }
-                }
-            return PexCredentialSelection(purpose, filteredValues)
-        }
-
-        override fun flattenCredentials(): List<VerifiableCredential> =
-            this.presentableCredentials.flatten().map {
-                it.credential
-            }
-    }
 
     data class DcqlCredentialSelection(
         val dcqlQuery: DcqlQuery,

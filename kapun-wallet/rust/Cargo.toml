@@ -17,8 +17,6 @@ rand_core.workspace = true
 reqwest = { features = ["cookies"], default-features = false,  optional = true, workspace = true }
 reqwest-middleware = { version = "0.2", optional = true }
 reqwest-retry = { version = "0.3", optional = true }
-sdjwt = { version = "0.7.3", git = "https://github.com/heidiverse/sd-jwt.git", branch = "feature/qes" }
-#sdjwt = {  path = "../../../sd-jwt" }
 serde_json.workspace = true
 sha2.workspace = true
 uniffi = { features = ["tokio"], optional = true, workspace = true }
@@ -61,11 +59,6 @@ kapun-util-rust = { path = "../../kapun-util/rust", default-features = false }
 kapun-crypto-rust = { path = "../../kapun-crypto/rust", default-features = false }
 kapun-credential-core-rust = { path = "../../kapun-credential-core/rust", default-features = false }
 kapun-dcql-rust = { path = "../../kapun-dcql/rust", default-features = false }
-kapun-dcql-bbs-rust = { path = "../../kapun-dcql-bbs/rust", default-features = false }
-kapun-dcql-mdoc-rust = { path = "../../kapun-dcql-mdoc/rust", default-features = false }
-kapun-dcql-sdjwt-rust = { path = "../../kapun-dcql-sdjwt/rust", default-features = false }
-kapun-dcql-w3c-rust = { path = "../../kapun-dcql-w3c/rust", default-features = false }
-kapun-dcql-openbadges-rust = { path = "../../kapun-dcql-openbadges/rust", default-features = false }
 kapun-issuance-rust = { path = "../../kapun-issuance/rust", default-features = false }
 kapun-presentation-rust = { path = "../../kapun-presentation/rust", default-features = false }
 kapun-trust-rust = { path = "../../kapun-trust/rust", default-features = false }
@@ -112,11 +105,6 @@ uniffi = [
     "dep:tokio",
     "kapun-credential-core-rust/uniffi",
     "kapun-dcql-rust/uniffi",
-    "kapun-dcql-bbs-rust/uniffi",
-    "kapun-dcql-mdoc-rust/uniffi",
-    "kapun-dcql-sdjwt-rust/uniffi",
-    "kapun-dcql-w3c-rust/uniffi",
-    "kapun-dcql-openbadges-rust/uniffi",
     "kapun-issuance-rust/uniffi",
     "kapun-trust-rust/uniffi",
 ]

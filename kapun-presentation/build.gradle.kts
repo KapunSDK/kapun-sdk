@@ -57,6 +57,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(project(":kapun-credential-core"))
             implementation(project(":kapun-util"))
             implementation(project(":kapun-dcql"))
 

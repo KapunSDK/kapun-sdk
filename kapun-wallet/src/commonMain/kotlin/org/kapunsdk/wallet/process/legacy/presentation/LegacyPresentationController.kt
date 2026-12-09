@@ -372,37 +372,6 @@ class LegacyPresentationController private constructor(
                                     )
                                 }
 
-                                is CredentialSelection.PexCredentialSelection -> {
-                                    // TODO: handle multiple sets
-                                    CredentialUseCaseUiModel(
-                                        null,
-                                        cs.presentableCredentials.associate {
-                                            val key = it.map { it.responseId }.firstOrNull() ?: "<NO_CREDENTIAL>"
-                                            key to
-                                                it.map { matchingCredential ->
-                                                    allIdentities
-                                                        .first { identity ->
-                                                            identity is IdentityUiModel.IdentityUiCredentialModel &&
-                                                                identity.credentials.map { it.id }.contains(
-                                                                    matchingCredential.credential.id,
-                                                                )
-                                                        }.let { identity ->
-                                                            val ocaBundleUrl =
-                                                                credentialsRepository
-                                                                    .getById(
-                                                                        matchingCredential.credential.id,
-                                                                    )?.fk_oca_bundle_url
-                                                            viewModelFactory.getPresentableCredentialUiModel(
-                                                                matchingCredential,
-                                                                identity,
-                                                                ocaBundleUrl,
-                                                            )
-                                                        }
-                                                }
-                                        },
-                                        cs,
-                                    )
-                                }
                             }
                         }
 

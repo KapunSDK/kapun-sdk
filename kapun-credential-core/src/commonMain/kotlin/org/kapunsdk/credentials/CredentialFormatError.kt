@@ -18,7 +18,7 @@ package org.kapunsdk.credentials
 /** Errors shared by credential formats without introducing a dependency on a concrete format. */
 sealed interface CredentialFormatError {
     data class InvalidFormat(
-        val message: String,
+        override val message: String,
     ) : Throwable(message),
         CredentialFormatError
 }
