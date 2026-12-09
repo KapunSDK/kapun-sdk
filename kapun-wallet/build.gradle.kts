@@ -171,11 +171,23 @@ uniffi {
     generateFromLibrary()
 }
 
+val walletCargoFeatures =
+    providers.gradleProperty("kapunWalletCargoFeatures")
+        .map { configuredFeatures ->
+            configuredFeatures
+                .split(',')
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+        }.orElse(emptyList())
+
 cargo {
     packageDirectory = layout.projectDirectory.dir("rust")
     ndkVersion =
         libs.versions.android.ndk
             .get()
+    // Optional Rust wallet features can be enabled with
+    // -PkapunWalletCargoFeatures=frost or -PkapunWalletCargoFeatures=backup.
+    features.addAll(walletCargoFeatures)
 }
 
 compose.resources {

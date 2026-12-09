@@ -50,6 +50,8 @@ mod issuance {
 
     use crate::crypto::encryption::{CloneableDecryptor, CloneableEncryptor};
     use crate::error::{BackendError, NetworkError};
+    #[cfg(feature = "frost")]
+    use crate::frost::FrostHsm;
     use crate::issuance::helper::base64_encode_bytes;
     use crate::issuance::models::{
         self, AuthorizationRequestReference, CredentialConfigurationsSupportedObject,
@@ -74,7 +76,6 @@ mod issuance {
         backend::WalletBackend,
         dpop::{DpopAuth, DpopWrapper},
         error::GenericError,
-        frost::FrostHsm,
         get_reqwest_client,
         hsm::Hsm,
         signing::{BatchSigner, KeyType, NativeSigner, SignerFactory},
@@ -609,91 +610,6 @@ mod issuance {
             Ok(())
         }
 
-        /// Sends a PushedAuthorizationRequest to the PID_ISSUER_BASE_URL (sprind pid issuer), to allow issuing eid based sd_jwts
-        /// Returns the request_uri which, together with the correct URL, can be used as the `tcTokenURL` for the `Ausweis2SDK`
-        pub async fn send_frost_par(
-            self: &Arc<Self>,
-            offer: String,
-            pushed_authorization_request_endpoint: Option<String>,
-            code_challenge_methods_supported: Option<Vec<String>>,
-            with_wallet_attestation: Option<Arc<FrostHsm>>,
-        ) -> Result<String, ApiError> {
-            let cred_offer: CredentialOffer = offer
-                .parse()
-                .map_err(|e| anyhow!("Could not parse offer: {e}"))?;
-            let CredentialOffer::CredentialOffer(with_parameters) = cred_offer else {
-                return Err(anyhow!("failed to deserialize offer").into());
-            };
-            let credential_issuer_url = Url::parse(&with_parameters.credential_issuer.clone())
-                .map_err(|e| anyhow::anyhow!(e))?;
-            let credential_issuer_metadata = self
-                .metadata_fetcher
-                .get_credential_issuer_metadata(credential_issuer_url.clone())
-                .await
-                .map_err(|e| anyhow::anyhow!(e))?;
-
-            self.store_credential_issuer_metadata(credential_issuer_metadata.clone())?;
-
-            let par_url = pushed_authorization_request_endpoint
-                .and_then(|url| Url::parse(&url).ok())
-                .clone()
-                .context("PushedAuthorizationRequest is mandatory for sprind pid issuer")?;
-
-            let code_challenge_method =
-                get_supported_code_challenge_method(code_challenge_methods_supported)?;
-            let code_verifier = generate_code_verifier();
-            let code_challenge = generate_code_challenge(&code_verifier, &code_challenge_method);
-            let state = generate_code_verifier();
-
-            let mut client_attestation = None;
-            if let Some(hsm) = with_wallet_attestation {
-                let Some(wallet_attestation) = hsm.get_wallet_attestation() else {
-                    return Err(anyhow!("No wallet attestation found, call register first").into());
-                };
-
-                let Some(pop) = hsm
-                    .generate_pop(
-                        self.oidc_settings.client_id.clone().clone(),
-                        credential_issuer_url.to_string(),
-                    )
-                    .await
-                else {
-                    return Err(anyhow!("PoP failed").into());
-                };
-
-                client_attestation = Some(ClientAttestation {
-                    client_attestation: wallet_attestation,
-                    client_attestation_pop: pop,
-                })
-            }
-
-            let par = PushedAuthorizationRequest {
-                response_type: RESPONSE_TYPE_CODE.to_string(),
-                client_id: self.oidc_settings.client_id.clone(),
-                redirect_uri: Some(self.oidc_settings.redirect_url.clone()),
-                scope: Some("pid".to_string()), // XXX
-                state: Some(state.clone()),
-                code_challenge: Some(code_challenge.clone()),
-                code_challenge_method: Some(code_challenge_method.clone()),
-                issuer_state: None,
-            };
-
-            {
-                let mut auth_state = self.auth_state.lock()?;
-                *auth_state = Some(AuthState {
-                    state,
-                    code_verifier,
-                });
-            }
-
-            let result = self
-                .metadata_fetcher
-                .push_authorization_request(par_url, par, client_attestation)
-                .await
-                .map_err(|e| anyhow!("{e}"))?;
-
-            Ok(result.request_uri)
-        }
         // TODO: deduplicate code
         /// Returns a list of credentials based on a list of subjects. Uses the batch subject
         /// to issue n signatures at once
@@ -1576,6 +1492,96 @@ mod issuance {
                 is_for_pre_authorized_code,
             )
             .await
+        }
+    }
+
+    #[cfg(feature = "frost")]
+    #[uniffi::export(async_runtime = "tokio")]
+    impl OID4VciIssuance {
+        /// Sends a PushedAuthorizationRequest to the PID_ISSUER_BASE_URL (sprind pid issuer), to allow issuing eid based sd_jwts
+        /// Returns the request_uri which, together with the correct URL, can be used as the `tcTokenURL` for the `Ausweis2SDK`
+        pub async fn send_frost_par(
+            self: &Arc<Self>,
+            offer: String,
+            pushed_authorization_request_endpoint: Option<String>,
+            code_challenge_methods_supported: Option<Vec<String>>,
+            with_wallet_attestation: Option<Arc<FrostHsm>>,
+        ) -> Result<String, ApiError> {
+            let cred_offer: CredentialOffer = offer
+                .parse()
+                .map_err(|e| anyhow!("Could not parse offer: {e}"))?;
+            let CredentialOffer::CredentialOffer(with_parameters) = cred_offer else {
+                return Err(anyhow!("failed to deserialize offer").into());
+            };
+            let credential_issuer_url = Url::parse(&with_parameters.credential_issuer.clone())
+                .map_err(|e| anyhow::anyhow!(e))?;
+            let credential_issuer_metadata = self
+                .metadata_fetcher
+                .get_credential_issuer_metadata(credential_issuer_url.clone())
+                .await
+                .map_err(|e| anyhow::anyhow!(e))?;
+
+            self.store_credential_issuer_metadata(credential_issuer_metadata.clone())?;
+
+            let par_url = pushed_authorization_request_endpoint
+                .and_then(|url| Url::parse(&url).ok())
+                .clone()
+                .context("PushedAuthorizationRequest is mandatory for sprind pid issuer")?;
+
+            let code_challenge_method =
+                get_supported_code_challenge_method(code_challenge_methods_supported)?;
+            let code_verifier = generate_code_verifier();
+            let code_challenge = generate_code_challenge(&code_verifier, &code_challenge_method);
+            let state = generate_code_verifier();
+
+            let mut client_attestation = None;
+            if let Some(hsm) = with_wallet_attestation {
+                let Some(wallet_attestation) = hsm.get_wallet_attestation() else {
+                    return Err(anyhow!("No wallet attestation found, call register first").into());
+                };
+
+                let Some(pop) = hsm
+                    .generate_pop(
+                        self.oidc_settings.client_id.clone().clone(),
+                        credential_issuer_url.to_string(),
+                    )
+                    .await
+                else {
+                    return Err(anyhow!("PoP failed").into());
+                };
+
+                client_attestation = Some(ClientAttestation {
+                    client_attestation: wallet_attestation,
+                    client_attestation_pop: pop,
+                })
+            }
+
+            let par = PushedAuthorizationRequest {
+                response_type: RESPONSE_TYPE_CODE.to_string(),
+                client_id: self.oidc_settings.client_id.clone(),
+                redirect_uri: Some(self.oidc_settings.redirect_url.clone()),
+                scope: Some("pid".to_string()), // XXX
+                state: Some(state.clone()),
+                code_challenge: Some(code_challenge.clone()),
+                code_challenge_method: Some(code_challenge_method.clone()),
+                issuer_state: None,
+            };
+
+            {
+                let mut auth_state = self.auth_state.lock()?;
+                *auth_state = Some(AuthState {
+                    state,
+                    code_verifier,
+                });
+            }
+
+            let result = self
+                .metadata_fetcher
+                .push_authorization_request(par_url, par, client_attestation)
+                .await
+                .map_err(|e| anyhow!("{e}"))?;
+
+            Ok(result.request_uri)
         }
     }
 

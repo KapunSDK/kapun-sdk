@@ -16,12 +16,11 @@ under the License.
 //! This module defines functions to allow the format agnostic presentation process. The
 //! format specific implementations are in the respective modules.
 
-
+use crate::ApiError;
 #[cfg(feature = "reqwest")]
 use crate::agents::AgentInfo;
 #[cfg(feature = "reqwest")]
 use crate::get_reqwest_client;
-use crate::ApiError;
 
 #[cfg(feature = "reqwest")]
 use helper::{ARWrapper, PresentationData};

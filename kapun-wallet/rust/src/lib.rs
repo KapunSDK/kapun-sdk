@@ -19,7 +19,12 @@ under the License.
 use std::sync::{Arc, Mutex, atomic::AtomicBool};
 
 pub use crate::error::ApiError;
-#[cfg(all(feature = "reqwest", feature = "oid4vp", feature = "uniffi"))]
+#[cfg(all(
+    feature = "frost",
+    feature = "reqwest",
+    feature = "oid4vp",
+    feature = "uniffi"
+))]
 use frost::FrostHsm;
 #[cfg(all(feature = "reqwest", feature = "oid4vp", feature = "uniffi"))]
 use hsm::Hsm;
@@ -48,9 +53,10 @@ pub mod util;
 // #[cfg(feature = "oid4vp")]
 #[cfg(feature = "oid4vp")]
 pub mod agents;
-#[cfg(all(feature = "uniffi", feature = "reqwest", feature = "oid4vp"))]
+#[cfg(feature = "backup")]
 pub mod backup;
 
+#[cfg(feature = "frost")]
 pub mod frost;
 #[cfg(all(feature = "uniffi", feature = "reqwest", feature = "oid4vp"))]
 pub mod hsm;
@@ -150,12 +156,23 @@ pub mod uniffi_reqwest {
     #[cfg_attr(feature = "uniffi", derive(uniffi::Object))]
     pub struct HsmSupportObject(pub Arc<dyn HsmSupport>);
 
+    #[cfg(not(feature = "frost"))]
     #[cfg_attr(feature = "uniffi", uniffi::export)]
     impl HsmSupportObject {
         #[cfg_attr(feature = "uniffi", uniffi::constructor)]
         pub fn with_hsm(hsm: Arc<Hsm>) -> Self {
             Self(hsm)
         }
+    }
+
+    #[cfg(feature = "frost")]
+    #[cfg_attr(feature = "uniffi", uniffi::export)]
+    impl HsmSupportObject {
+        #[cfg_attr(feature = "uniffi", uniffi::constructor)]
+        pub fn with_hsm(hsm: Arc<Hsm>) -> Self {
+            Self(hsm)
+        }
+
         #[cfg_attr(feature = "uniffi", uniffi::constructor)]
         pub fn with_frost(hsm: Arc<FrostHsm>) -> Self {
             Self(hsm)
