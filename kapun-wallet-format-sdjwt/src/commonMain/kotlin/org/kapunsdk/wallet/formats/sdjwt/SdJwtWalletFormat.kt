@@ -20,9 +20,20 @@ import kotlinx.serialization.json.jsonObject
 import org.kapunsdk.SdJwtParser
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.toJson
+import org.kapunsdk.getVpToken
+import org.kapunsdk.trustedAuthority.AkiAuthorityMatcher
+import org.kapunsdk.trustedAuthority.DidAuthorityMatcher
+import org.kapunsdk.util.log.RustToKotlinLogSink
 import org.kapunsdk.wallet.credentials.format.sdjwt.getRenderMetadata
 import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationOutput
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
 import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
+import uniffi.kapun_dcql_rust.registerMatcher
+import uniffi.kapun_dcql_sdjwt_rust.LogSink
+import uniffi.kapun_dcql_sdjwt_rust.registerLogSink
+import uniffi.kapun_util_rust.LogPriority
 
 /** Installs SD-JWT's DCQL parser into the shared DCQL runtime. */
 object SdJwtWalletFormat : WalletCredentialFormatProvider {
@@ -30,7 +41,30 @@ object SdJwtWalletFormat : WalletCredentialFormatProvider {
     override val metadataFormatIds: List<String> = listOf("SdJwt")
     override val protocolFormatIds: List<String> = listOf("dc+sd-jwt", "vc+sd-jwt")
 
-    override fun register() = SdJwtParser.register()
+    override fun register() {
+        SdJwtParser.register()
+        registerMatcher(AkiAuthorityMatcher)
+        registerMatcher(DidAuthorityMatcher)
+        registerLogSink(SdJwtRustLogSink)
+    }
+
+    override fun createPresentations(
+        credentials: List<WalletCredentialPresentationInput>,
+        context: WalletCredentialPresentationContext,
+    ): List<WalletCredentialPresentationOutput> =
+        credentials.map { input ->
+            val token =
+                SdJwt.parse(input.payload)
+                    .getVpToken(
+                        input.query,
+                        context.audience,
+                        input.transactionData,
+                        context.transactionDataSpecVersion,
+                        context.nonce,
+                        input.signer,
+                    ).getOrThrow()
+            WalletCredentialPresentationOutput(input.query.id, token)
+        }
 
     override fun inspect(payload: String): WalletCredentialFormatInspection? =
         runCatching {
@@ -57,4 +91,12 @@ object SdJwtWalletFormat : WalletCredentialFormatProvider {
                 ?: false
         return if (hasW3cContext) null else metadataFormatIds.firstOrNull()
     }
+}
+
+private object SdJwtRustLogSink : LogSink {
+    override fun log(
+        priority: LogPriority,
+        tag: String,
+        message: String,
+    ): Boolean = RustToKotlinLogSink.log(priority, tag, message)
 }

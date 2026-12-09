@@ -28,6 +28,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":kapun-wallet-format-api"))
             implementation(project(":kapun-dcql-sdjwt"))
+            implementation(project(":kapun-util"))
             implementation(libs.kotlin.serialization)
         }
     }

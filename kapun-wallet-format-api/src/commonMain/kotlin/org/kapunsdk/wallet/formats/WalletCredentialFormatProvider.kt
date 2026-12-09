@@ -15,6 +15,15 @@ distributed under the License is distributed on an "AS IS" BASIS,
 
 package org.kapunsdk.wallet.formats
 
+import org.kapunsdk.proximity.documents.DocumentRequest
+import uniffi.kapun_credential_core_rust.SignatureCreator
+import uniffi.kapun_credential_core_rust.SpecVersion
+import uniffi.kapun_dcql_rust.ClaimsQuery
+import uniffi.kapun_dcql_rust.CredentialSetOption
+import uniffi.kapun_dcql_rust.CredentialQuery
+import uniffi.kapun_dcql_rust.DcqlQuery
+import uniffi.kapun_util_rust.Value
+
 /** Format-neutral fields the wallet may use for display and storage decisions. */
 data class WalletCredentialFormatInspection(
     val documentType: String? = null,
@@ -30,6 +39,66 @@ data class WalletCredentialFormatInspection(
 data class WalletCredentialFormatImage(
     val bytes: ByteArray,
     val mediaType: String,
+)
+
+/** Format-neutral input supplied when the wallet asks a format to create a DCQL VP token. */
+data class WalletCredentialPresentationInput(
+    val queryId: String,
+    val metadataFormatId: String,
+    val payload: String,
+    val query: CredentialQuery,
+    val transactionData: List<String>?,
+    val signer: SignatureCreator?,
+    val signerPublicKey: ByteArray?,
+)
+
+/** Request context shared by all credential-format presentation implementations. */
+data class WalletCredentialPresentationContext(
+    val audience: String,
+    val nonce: String,
+    val responseUri: String?,
+    val responseMode: String?,
+    val transactionDataSpecVersion: SpecVersion?,
+    val jwkThumbprint: ByteArray?,
+    val zkpIssuerPublicKey: String?,
+    val zkpIssuerId: String?,
+    val zkpIssuerKeyId: String?,
+    val deviceBindingType: String,
+)
+
+/** A token emitted for one DCQL credential query. */
+data class WalletCredentialPresentationOutput(
+    val queryId: String,
+    val token: String,
+)
+
+/** Format-owned adjustment to DCQL query options, such as combined BBS proofs. */
+data class WalletCredentialSelectionAdjustment(
+    val setOptions: List<CredentialSetOption>,
+    val equalityProofClaims: List<ClaimsQuery>? = null,
+)
+
+/** One requested mdoc document element, represented without mdoc parser types. */
+data class WalletProximityRequestedItem(
+    val namespace: String,
+    val elementIdentifier: String,
+)
+
+/** Format-neutral request used to find credentials for an mdoc proximity document. */
+data class WalletProximityMatchRequest(
+    val documentType: String,
+    val requestedItems: List<WalletProximityRequestedItem>,
+)
+
+/** Format-neutral match returned for one requested proximity document. */
+data class WalletProximityMatch(
+    val values: Map<String, String>,
+)
+
+/** One credential and signer passed to a format's proximity presentation implementation. */
+data class WalletProximityPresentationInput(
+    val payload: String,
+    val signer: SignatureCreator,
 )
 
 /**
@@ -68,6 +137,34 @@ interface WalletCredentialFormatProvider {
 
     /** Inspect a stored or newly issued payload using this format's parser. */
     fun inspect(payload: String): WalletCredentialFormatInspection? = null
+
+    /** Canonicalize a stored payload to the serialized form accepted by the shared DCQL parser. */
+    fun normalizePayload(payload: String): String = payload
+
+    /** Create presentation tokens for selected credentials of this format. */
+    fun createPresentations(
+        credentials: List<WalletCredentialPresentationInput>,
+        context: WalletCredentialPresentationContext,
+    ): List<WalletCredentialPresentationOutput>? = null
+
+    /** Adjust DCQL selections for format-specific multi-credential presentation strategies. */
+    fun prioritizeCredentialSets(
+        query: DcqlQuery,
+        setOptions: List<CredentialSetOption>,
+    ): WalletCredentialSelectionAdjustment? = null
+
+    /** Match one credential against a proximity document request, if this format supports it. */
+    fun matchProximity(
+        payload: String,
+        request: WalletProximityMatchRequest,
+    ): WalletProximityMatch? = null
+
+    /** Create an mdoc proximity response for selected credentials, if supported. */
+    fun createProximityPresentation(
+        request: DocumentRequest.Mdl,
+        sessionTranscript: Value,
+        credentials: List<WalletProximityPresentationInput>,
+    ): ByteArray? = null
 
     /** Resolve an issuer response to this provider's metadata format ID. */
     fun resolveMetadataFormatId(
@@ -169,6 +266,50 @@ class WalletCredentialFormatRegistry(
             .mapNotNull { it.inspect(payload) }
             .firstOrNull()
 
+    /** Normalize a payload with its selected build-time format provider. */
+    fun normalizePayload(
+        metadataFormatId: String,
+        payload: String,
+    ): String = providersByMetadataFormatId[metadataFormatId]?.normalizePayload(payload) ?: payload
+
+    /** Dispatch a DCQL presentation request to the selected provider(s). */
+    fun createPresentations(
+        credentials: List<WalletCredentialPresentationInput>,
+        context: WalletCredentialPresentationContext,
+    ): List<WalletCredentialPresentationOutput> =
+        credentials
+            .groupBy { it.metadataFormatId }
+            .flatMap { (metadataFormatId, formatCredentials) ->
+                val provider = providersByMetadataFormatId[metadataFormatId]
+                    ?: error("No wallet credential format provider is registered for $metadataFormatId")
+                provider.createPresentations(formatCredentials, context)
+                    ?: error("Wallet credential format ${provider.formatId} cannot create DCQL presentations")
+            }
+
+    /** Let the selected format providers apply their own query-selection strategies. */
+    fun prioritizeCredentialSets(
+        query: DcqlQuery,
+        setOptions: List<CredentialSetOption>,
+    ): WalletCredentialSelectionAdjustment? =
+        providers.firstNotNullOfOrNull { provider -> provider.prioritizeCredentialSets(query, setOptions) }
+
+    /** Find a selected provider that can match this credential to an mdoc proximity request. */
+    fun matchProximity(
+        metadataFormatId: String,
+        payload: String,
+        request: WalletProximityMatchRequest,
+    ): WalletProximityMatch? = providersByMetadataFormatId[metadataFormatId]?.matchProximity(payload, request)
+
+    /** Dispatch proximity presentation creation to the selected provider that supports it. */
+    fun createProximityPresentation(
+        request: DocumentRequest.Mdl,
+        sessionTranscript: Value,
+        credentials: List<WalletProximityPresentationInput>,
+    ): ByteArray =
+        providers.firstNotNullOfOrNull { provider ->
+            provider.createProximityPresentation(request, sessionTranscript, credentials)
+        } ?: error("No selected credential format can create mdoc proximity presentations")
+
     fun supportsProtocolFormat(protocolFormatId: String): Boolean =
         providers.any { protocolFormatId in it.protocolFormatIds }
 
@@ -208,6 +349,10 @@ class WalletCredentialFormatRegistry(
 
         /** Ask the process-selected providers to recognize a payload without a format hint. */
         fun inspectAny(payload: String): WalletCredentialFormatInspection? = activeRegistry?.inspectAny(payload)
+
+        /** Return the registry selected by the first KapunSdk initialization in this process. */
+        fun active(): WalletCredentialFormatRegistry =
+            checkNotNull(activeRegistry) { "KapunSdk.initialize must be called before credential presentation" }
 
         private fun resolveProviders(
             roots: List<WalletCredentialFormatProvider>,

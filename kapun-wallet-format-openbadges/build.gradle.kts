@@ -30,6 +30,7 @@ kotlin {
             implementation(project(":kapun-wallet-format-w3c"))
             implementation(project(":kapun-dcql-openbadges"))
             implementation(project(":kapun-credentials"))
+            implementation(project(":kapun-util"))
             implementation(libs.kotlin.serialization)
         }
     }

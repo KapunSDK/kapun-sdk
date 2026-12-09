@@ -24,6 +24,13 @@ kotlin {
     iosSimulatorArm64()
 
     sourceSets {
+        commonMain.dependencies {
+            api(project(":kapun-credential-core"))
+            api(project(":kapun-dcql"))
+            api(project(":kapun-proximity"))
+            api(project(":kapun-util"))
+        }
+
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }

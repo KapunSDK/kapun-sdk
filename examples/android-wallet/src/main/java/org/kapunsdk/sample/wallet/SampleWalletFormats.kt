@@ -20,13 +20,18 @@ import org.kapunsdk.wallet.formats.WalletCredentialFormatSet
 import org.kapunsdk.wallet.formats.bbs.BbsWalletFormat
 import org.kapunsdk.wallet.formats.mdoc.MdocWalletFormat
 import org.kapunsdk.wallet.formats.openbadges.OpenBadgesWalletFormat
+import org.kapunsdk.wallet.formats.sdjwt.SdJwtWalletFormat
+import org.kapunsdk.wallet.formats.w3c.W3cWalletFormat
 
 /** Fixed format composition matching this application's Gradle dependencies. */
 internal object SampleWalletFormats : WalletCredentialFormatSet {
     override val providers: List<WalletCredentialFormatProvider> =
         listOf(
-            BbsWalletFormat,
+            // Comment out individual entries here to check that the sample handles an omitted provider.
             MdocWalletFormat,
+            BbsWalletFormat,
             OpenBadgesWalletFormat,
+            W3cWalletFormat,
+            SdJwtWalletFormat
         )
 }

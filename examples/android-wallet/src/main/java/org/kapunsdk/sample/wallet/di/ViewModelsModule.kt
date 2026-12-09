@@ -16,6 +16,7 @@ under the License.
 package org.kapunsdk.sample.wallet.di
 
 import org.kapunsdk.sample.wallet.feature.proximity.ProximityViewModel
+import org.kapunsdk.sample.wallet.feature.proximity.FormatPresentationDemoViewModel
 import org.kapunsdk.sample.wallet.feature.scanner.QrScannerViewModel
 import org.koin.dsl.module
 
@@ -24,5 +25,6 @@ fun viewModelsModule() =
         includes(
             QrScannerViewModel.koinModule,
             ProximityViewModel.koinModule,
+            FormatPresentationDemoViewModel.koinModule,
         )
     }

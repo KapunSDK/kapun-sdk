@@ -80,7 +80,7 @@ kotlin {
             isStatic = true
 
             export(projects.kapunUtil)
-            export(projects.kapunCredentials)
+            export(projects.kapunCredentialCore)
             export(projects.kapunWalletFormatApi)
             export(projects.kapunIssuance)
             export(projects.kapunPresentation)
@@ -104,7 +104,7 @@ kotlin {
 
         commonMain.dependencies {
             api(project(":kapun-util"))
-            api(project(":kapun-credentials"))
+            api(project(":kapun-credential-core"))
             api(project(":kapun-dcql"))
             api(project(":kapun-wallet-format-api"))
             implementation(project(":kapun-crypto"))

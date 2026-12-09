@@ -17,6 +17,7 @@ under the License.
 use crate::crypto::{SignatureCreator, base64_url_decode};
 use josekit::jwk::alg::ec::{EcCurve, EcKeyPair};
 use josekit::jwk::{Jwk, KeyPair as JoseKeyPair};
+use josekit::kapun_crypto_provider::KeyEncoding;
 use p256::ecdsa::{Signature, SigningKey, VerifyingKey, signature::Signer};
 use p256::{ecdsa::signature::Verifier, elliptic_curve::sec1::ToEncodedPoint};
 use rand::rngs::OsRng;
@@ -141,6 +142,16 @@ impl KeyPair {
             .unwrap_or_default()
     }
 
+    pub fn private_key_pkcs8_der(&self) -> Option<Vec<u8>> {
+        self.to_jose_key_pair()
+            .map(|key_pair| key_pair.to_der_private_key())
+    }
+
+    pub fn public_key_spki_der(&self) -> Option<Vec<u8>> {
+        self.to_jose_key_pair()
+            .map(|key_pair| key_pair.to_der_public_key())
+    }
+
     fn to_jose_key_pair(&self) -> Option<EcKeyPair> {
         let mut key_pair =
             EcKeyPair::from_der(self.private_key_bytes(), Some(EcCurve::P256)).ok()?;
@@ -230,8 +241,50 @@ impl SoftwareKeyPair {
     pub fn private_jwk_string(&self) -> String {
         self.0.private_jwk_string()
     }
+    pub fn private_key_pkcs8_der(&self) -> Vec<u8> {
+        <Self as KeyEncoding>::kapun_private_pkcs8_der(self)
+            .expect("SoftwareKeyPair should provide PKCS#8 private key DER")
+    }
+    pub fn public_key_spki_der(&self) -> Vec<u8> {
+        <Self as KeyEncoding>::kapun_public_spki_der(self)
+            .expect("SoftwareKeyPair should provide SPKI public key DER")
+    }
     pub fn as_signature_creator(self: Arc<Self>) -> Arc<dyn SignatureCreator> {
         self.clone()
+    }
+}
+
+impl KeyEncoding for SoftwareKeyPair {
+    fn kapun_private_jwk(&self) -> Option<String> {
+        self.0
+            .to_jose_key_pair()
+            .map(|key_pair| key_pair.to_jwk_private_key().to_string())
+    }
+
+    fn kapun_public_jwk(&self) -> Option<String> {
+        self.0
+            .to_jose_key_pair()
+            .map(|key_pair| key_pair.to_jwk_public_key().to_string())
+    }
+
+    fn kapun_private_pkcs8_der(&self) -> Option<Vec<u8>> {
+        self.0.private_key_pkcs8_der()
+    }
+
+    fn kapun_private_pkcs8_pem(&self) -> Option<String> {
+        self.0
+            .to_jose_key_pair()
+            .and_then(|key_pair| String::from_utf8(key_pair.to_pem_private_key()).ok())
+    }
+
+    fn kapun_public_spki_der(&self) -> Option<Vec<u8>> {
+        self.0.public_key_spki_der()
+    }
+
+    fn kapun_public_spki_pem(&self) -> Option<String> {
+        self.0
+            .to_jose_key_pair()
+            .and_then(|key_pair| String::from_utf8(key_pair.to_pem_public_key()).ok())
     }
 }
 
