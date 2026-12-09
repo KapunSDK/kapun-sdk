@@ -116,9 +116,7 @@ impl ARWrapper {
             .and_then(|a| a.get("client_name"))
             .and_then(|a| a.as_str())
             .map(|a| a.to_string())
-            .unwrap_or(String::from(
-                client_id.as_str(),
-            ));
+            .unwrap_or(String::from(client_id.as_str()));
         let response_uri = params
             .get("response_uri")
             .and_then(Value::as_str)

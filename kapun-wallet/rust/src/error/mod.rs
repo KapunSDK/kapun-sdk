@@ -42,12 +42,14 @@ pub enum ApiError {
     /// error handling is not ideal. We should provide more specific errors in the future
     AgentParse(AgentParseError),
     /// [BackupError] occuring during generation of backups, or restoring such.
+    #[cfg(feature = "backup")]
     Backup(BackupError),
     /// [BackendError] will be thrown when there are issues with the Backup-API
     Backend(BackendError),
     /// [CredentialError] happen during the issuance and indicate problems with formats/encodings
     Credential(CredentialError),
     /// [FrostError]s are thrown when the interaction with the emergency fails
+    #[cfg(feature = "frost")]
     Frost(FrostError),
     /// [HsmError] occur during the interaction with the HSM-Cloud Backend.
     Hsm(HsmError),
@@ -116,9 +118,11 @@ impl std::fmt::Display for ApiError {
             ApiError::Generic(e) => write!(f, "GE|{e}"),
             ApiError::Signing(se) => write!(f, "SE|{se}"),
             ApiError::AgentParse(ape) => write!(f, "APE|{ape}"),
+            #[cfg(feature = "backup")]
             ApiError::Backup(be) => write!(f, "BAE|{be}"),
             ApiError::Backend(be) => write!(f, "BE|{be}"),
             ApiError::Credential(ce) => write!(f, "CE|{ce}"),
+            #[cfg(feature = "frost")]
             ApiError::Frost(fe) => write!(f, "FE|{fe}"),
             ApiError::Hsm(hsme) => write!(f, "HSM|{hsme}"),
             // ApiError::MiddlewareError(me) => write!(f, "ME|{me}"),
@@ -265,6 +269,7 @@ impl<T> From<std::sync::PoisonError<T>> for ApiError {
     }
 }
 
+#[cfg(feature = "frost")]
 impl From<FrostError> for ApiError {
     fn from(value: FrostError) -> Self {
         match value {
@@ -286,6 +291,7 @@ impl From<BackendError> for ApiError {
     }
 }
 
+#[cfg(feature = "backup")]
 impl From<BackupError> for ApiError {
     fn from(value: BackupError) -> Self {
         Self::Backup(value)
@@ -308,6 +314,7 @@ impl From<AgentParseError> for ApiError {
     }
 }
 
+#[cfg(feature = "frost")]
 impl From<FrostHsmError> for ApiError {
     fn from(value: FrostHsmError) -> Self {
         Self::Frost(FrostError::FrostHsm(value))
@@ -452,6 +459,7 @@ impl<R> VerifierError<R> for Option<R> {
 
 #[derive(Debug)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Error), uniffi(flat_error))]
+#[cfg(feature = "backup")]
 pub enum BackupError {
     CreatingSharedSecretFailed(anyhow::Error),
     DeriveKeyMaterialFailed(anyhow::Error),
@@ -461,6 +469,7 @@ pub enum BackupError {
     RestoreFailed(anyhow::Error),
 }
 
+#[cfg(feature = "backup")]
 impl Display for BackupError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -553,6 +562,7 @@ impl Display for CredentialError {
 
 #[derive(Debug)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Error), uniffi(flat_error))]
+#[cfg(feature = "frost")]
 pub enum FrostError {
     TooFewSigners,
     SignatureInvalid,
@@ -565,6 +575,7 @@ pub enum FrostError {
     InvalidPassphrase(anyhow::Error),
 }
 
+#[cfg(feature = "frost")]
 impl Display for FrostError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "FrostErrror: {:?}", self)
@@ -670,11 +681,13 @@ impl Display for HsmError {
 
 #[derive(Debug)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Error), uniffi(flat_error))]
+#[cfg(feature = "frost")]
 pub enum FrostHsmError {
     CouldNotGetNonce(anyhow::Error),
     UnknownError,
 }
 
+#[cfg(feature = "frost")]
 impl Display for FrostHsmError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&format!("{self:?}"))

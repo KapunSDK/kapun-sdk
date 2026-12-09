@@ -501,6 +501,5 @@ pub(crate) async fn auth_request_from_json(
         });
     }
 
-
     Ok(auth_request)
 }
