@@ -172,7 +172,8 @@ uniffi {
 }
 
 val walletCargoFeatures =
-    providers.gradleProperty("kapunWalletCargoFeatures")
+    providers
+        .gradleProperty("kapunWalletCargoFeatures")
         .map { configuredFeatures ->
             configuredFeatures
                 .split(',')

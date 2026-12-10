@@ -19,8 +19,8 @@ import org.kapunsdk.proximity.documents.DocumentRequest
 import uniffi.kapun_credential_core_rust.SignatureCreator
 import uniffi.kapun_credential_core_rust.SpecVersion
 import uniffi.kapun_dcql_rust.ClaimsQuery
-import uniffi.kapun_dcql_rust.CredentialSetOption
 import uniffi.kapun_dcql_rust.CredentialQuery
+import uniffi.kapun_dcql_rust.CredentialSetOption
 import uniffi.kapun_dcql_rust.DcqlQuery
 import uniffi.kapun_util_rust.Value
 
@@ -280,8 +280,9 @@ class WalletCredentialFormatRegistry(
         credentials
             .groupBy { it.metadataFormatId }
             .flatMap { (metadataFormatId, formatCredentials) ->
-                val provider = providersByMetadataFormatId[metadataFormatId]
-                    ?: error("No wallet credential format provider is registered for $metadataFormatId")
+                val provider =
+                    providersByMetadataFormatId[metadataFormatId]
+                        ?: error("No wallet credential format provider is registered for $metadataFormatId")
                 provider.createPresentations(formatCredentials, context)
                     ?: error("Wallet credential format ${provider.formatId} cannot create DCQL presentations")
             }

@@ -32,6 +32,6 @@ internal object SampleWalletFormats : WalletCredentialFormatSet {
             BbsWalletFormat,
             OpenBadgesWalletFormat,
             W3cWalletFormat,
-            SdJwtWalletFormat
+            SdJwtWalletFormat,
         )
 }

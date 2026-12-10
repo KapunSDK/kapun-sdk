@@ -23,15 +23,15 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import org.kapunsdk.W3CParser
 import org.kapunsdk.credentials.sdjwt.SdJwtVcSignatureResolver
+import org.kapunsdk.getVpToken
 import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
+import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationOutput
-import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
-import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 import org.kapunsdk.wallet.formats.sdjwt.SdJwtWalletFormat
 import uniffi.kapun_dcql_w3c_rust.parseW3cSdJwt
 import uniffi.kapun_dcql_w3c_rust.sdjwtBuilderFromW3c
-import org.kapunsdk.getVpToken
 
 /** Installs W3C SD-JWT's DCQL parser into the shared DCQL runtime. */
 object W3cWalletFormat : WalletCredentialFormatProvider {

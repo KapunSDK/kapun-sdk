@@ -21,13 +21,26 @@ import uniffi.kapun_wallet_rust.SoftwareKeyPair
 
 inline fun KeyMaterial.getPublicKey(frostBlob: String? = null): ByteArray? =
     when (this) {
-        is KeyMaterial.Local.HardwareBacked -> publicKey
-        is KeyMaterial.Frost -> null
-        is KeyMaterial.Local.SoftwareBacked ->
+        is KeyMaterial.Local.HardwareBacked -> {
+            publicKey
+        }
+
+        is KeyMaterial.Frost -> {
+            null
+        }
+
+        is KeyMaterial.Local.SoftwareBacked -> {
             SoftwareKeyPair
                 .fromPrivateKey(privateKey)
                 .asNativeSigner()
                 .publicKey()
-        is KeyMaterial.Cloud -> hsmReference.batchPublicKey ?: hsmReference.publicKey
-        is KeyMaterial.Unusable, is KeyMaterial.Local.ClaimBased -> null
+        }
+
+        is KeyMaterial.Cloud -> {
+            hsmReference.batchPublicKey ?: hsmReference.publicKey
+        }
+
+        is KeyMaterial.Unusable, is KeyMaterial.Local.ClaimBased -> {
+            null
+        }
     }

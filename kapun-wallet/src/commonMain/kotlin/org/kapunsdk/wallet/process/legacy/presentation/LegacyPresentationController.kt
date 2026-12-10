@@ -371,7 +371,6 @@ class LegacyPresentationController private constructor(
                                             },
                                     )
                                 }
-
                             }
                         }
 
