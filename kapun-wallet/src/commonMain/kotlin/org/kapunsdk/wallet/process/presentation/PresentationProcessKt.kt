@@ -40,6 +40,7 @@ import org.kapunsdk.presentation.request.model.OID4VPVersion
 import org.kapunsdk.presentation.request.model.TransactionData
 import org.kapunsdk.presentation.request.model.TransactionType
 import org.kapunsdk.proximity.documents.DocumentRequest
+import org.kapunsdk.serializeCredential
 import org.kapunsdk.util.extensions.*
 import org.kapunsdk.util.log.Logger
 import org.kapunsdk.wallet.credentials.metadata.toKeyAssurance
@@ -48,13 +49,12 @@ import org.kapunsdk.wallet.credentials.presentation.DcqlMismatchInfo
 import org.kapunsdk.wallet.credentials.presentation.LoA
 import org.kapunsdk.wallet.crypto.SigningProvider
 import org.kapunsdk.wallet.extensions.decodeMetadata
-import org.kapunsdk.serializeCredential
 import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
 import org.kapunsdk.wallet.formats.WalletProximityMatchRequest
 import org.kapunsdk.wallet.formats.WalletProximityPresentationInput
 import org.kapunsdk.wallet.formats.WalletProximityRequestedItem
-import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
-import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
 import org.kapunsdk.wallet.process.legacy.presentation.PresentationWorkflow
 import org.kapunsdk.wallet.process.presentation.models.TransactionDataWrapper
 import uniffi.kapun_credential_core_rust.SignatureCreator
@@ -174,13 +174,15 @@ class PresentationProcessKt private constructor(
                 val request =
                     WalletProximityMatchRequest(
                         documentType = requestedDocument.documentType,
-                        requestedItems = requestedDocument.requestedDocumentItems.map {
-                            WalletProximityRequestedItem(it.namespace, it.elementIdentifier)
-                        },
+                        requestedItems =
+                            requestedDocument.requestedDocumentItems.map {
+                                WalletProximityRequestedItem(it.namespace, it.elementIdentifier)
+                            },
                     )
                 credentials.mapNotNull { credential ->
                     val metadataFormatId = credential.credentialType.name
-                    val match = registry.matchProximity(metadataFormatId, credential.payload, request) ?: return@mapNotNull null
+                    val match =
+                        registry.matchProximity(metadataFormatId, credential.payload, request) ?: return@mapNotNull null
                     PresentableCredential(
                         VerifiableCredential(
                             credential.id,
@@ -260,13 +262,15 @@ class PresentationProcessKt private constructor(
                                                             val formatId =
                                                                 candidate.decodeMetadata()?.credentialType?.name
                                                                     ?: CredentialType.Unknown.name
-                                                            registry.normalizePayload(formatId, candidate.payload) == selectedPayload
+                                                            registry.normalizePayload(formatId, candidate.payload) ==
+                                                                selectedPayload
                                                         } ?: return emptyList()
                                                     val relevantQuery =
                                                         dcqlQuery.credentials?.firstOrNull { it.id == setOption.id }
                                                             ?: return emptyList()
                                                     if (
-                                                        credential.decodeMetadata()?.keyMaterial == KeyMaterial.Local.ClaimBased &&
+                                                        credential.decodeMetadata()?.keyMaterial ==
+                                                        KeyMaterial.Local.ClaimBased &&
                                                         relevantQuery.requireCryptographicHolderBinding == true
                                                     ) {
                                                         return emptyList()
@@ -424,8 +428,9 @@ class PresentationProcessKt private constructor(
     ): PresentationWorkflow {
         if (data == null) {
             if (!forProximity) return PresentationWorkflow.Error("need data for non proximity")
-            val mdlRequest = documentRequest as? DocumentRequest.Mdl
-                ?: return PresentationWorkflow.Error("Need an mdoc proximity request")
+            val mdlRequest =
+                documentRequest as? DocumentRequest.Mdl
+                    ?: return PresentationWorkflow.Error("Need an mdoc proximity request")
             val proximityCredentials = mutableListOf<WalletProximityPresentationInput>()
             for (rep in stateData) {
                 val credential: VerifiableCredential =
@@ -459,8 +464,9 @@ class PresentationProcessKt private constructor(
             }.getOrElse { PresentationWorkflow.Error(it.message ?: "Could not create proximity presentation") }
         }
 
-        val query = authRequest?.dcqlQuery
-            ?: return PresentationWorkflow.Error("No supported DCQL credential query found")
+        val query =
+            authRequest?.dcqlQuery
+                ?: return PresentationWorkflow.Error("No supported DCQL credential query found")
         val nonce =
             data.authorizationRequest["nonce"].asString()
                 ?: return PresentationWorkflow.Error(code = "No nonce")
@@ -494,8 +500,9 @@ class PresentationProcessKt private constructor(
             val metadata =
                 credential.decodeMetadata()
                     ?: return PresentationWorkflow.Error("Failed to decode credential metadata")
-            val credentialQuery = query.credentials?.firstOrNull { it.id == queryId }
-                ?: return PresentationWorkflow.Error(code = "CredentialQuery not found")
+            val credentialQuery =
+                query.credentials?.firstOrNull { it.id == queryId }
+                    ?: return PresentationWorkflow.Error(code = "CredentialQuery not found")
             val nativeSigner =
                 signingProvider.getNativeSigner(
                     keyMaterial = metadata.keyMaterial,
@@ -542,8 +549,11 @@ class PresentationProcessKt private constructor(
         val combinedVpToken =
             Value.Object(
                 inputs.associate { input ->
-                    val token = presentationsByQuery[input.queryId]?.token
-                        ?: return PresentationWorkflow.Error("Format provider returned no token for ${input.queryId}")
+                    val token =
+                        presentationsByQuery[input.queryId]?.token
+                            ?: return PresentationWorkflow.Error(
+                                "Format provider returned no token for ${input.queryId}",
+                            )
                     input.queryId to
                         if (useLegacyVpToken) Value.String(token) else Value.Array(listOf(Value.String(token)))
                 },
@@ -686,7 +696,6 @@ sealed interface CredentialSelection {
 
         override fun filterForRequestedLoa(requestedLoA: LoA): CredentialSelection = this
     }
-
 
     data class DcqlCredentialSelection(
         val dcqlQuery: DcqlQuery,

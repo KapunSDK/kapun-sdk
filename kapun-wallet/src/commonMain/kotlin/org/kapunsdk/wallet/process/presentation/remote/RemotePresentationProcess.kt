@@ -362,7 +362,6 @@ class RemotePresentationProcess(
                                 },
                         )
                     }
-
                 }
             }
 
@@ -724,7 +723,6 @@ class RemotePresentationProcess(
 
         return presentationProcess.getMatchingCredentials(credentials, validAt)
     }
-
 
     private fun checkOrigins(
         origin: String?,

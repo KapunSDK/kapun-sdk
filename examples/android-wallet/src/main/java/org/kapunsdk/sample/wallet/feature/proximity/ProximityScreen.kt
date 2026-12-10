@@ -174,7 +174,9 @@ private fun FormatPresentationDemoScreen(
     ) {
         Button(onClick = onBack) { Text("Back to proximity demo") }
         Text("DCQL credential format demos")
-        Text("Each button creates a DCQL query, selects a credential, then dispatches presentation creation through the active format registry.")
+        Text(
+            "Each button creates a DCQL query, selects a credential, then dispatches presentation creation through the active format registry.",
+        )
 
         SampleFormatDemo.entries
             .filterNot { it.requiresExternalCredential }
@@ -210,7 +212,9 @@ private fun FormatPresentationDemoScreen(
             label = { Text("BBS issuer key ID") },
             modifier = Modifier.fillMaxWidth(),
         )
-        Button(onClick = { onRun(SampleFormatDemo.BBS, bbsCredential, bbsIssuerPublicKey, bbsIssuerId, bbsIssuerKeyId) }) {
+        Button(
+            onClick = { onRun(SampleFormatDemo.BBS, bbsCredential, bbsIssuerPublicKey, bbsIssuerId, bbsIssuerKeyId) },
+        ) {
             Text("Select + present BBS")
         }
 

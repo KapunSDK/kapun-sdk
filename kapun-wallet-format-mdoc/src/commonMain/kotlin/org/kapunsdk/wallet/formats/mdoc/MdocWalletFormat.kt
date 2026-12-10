@@ -20,21 +20,21 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import org.kapunsdk.MdocParser
-import org.kapunsdk.getVpToken
 import org.kapunsdk.credentials.Mdoc
 import org.kapunsdk.credentials.get
-import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
-import org.kapunsdk.wallet.formats.WalletCredentialPresentationOutput
-import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
+import org.kapunsdk.getVpToken
+import org.kapunsdk.util.extensions.asString
+import org.kapunsdk.util.extensions.get
+import org.kapunsdk.util.extensions.printableString
 import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
 import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationOutput
 import org.kapunsdk.wallet.formats.WalletProximityMatch
 import org.kapunsdk.wallet.formats.WalletProximityMatchRequest
 import org.kapunsdk.wallet.formats.WalletProximityPresentationInput
 import uniffi.kapun_dcql_mdoc_rust.mdocAsJsonRepresentation
-import org.kapunsdk.util.extensions.asString
-import org.kapunsdk.util.extensions.get
-import org.kapunsdk.util.extensions.printableString
 import uniffi.kapun_util_rust.Value
 
 /** Installs mdoc's DCQL parser into the shared DCQL runtime. */
@@ -53,7 +53,8 @@ object MdocWalletFormat : WalletCredentialFormatProvider {
             val responseUri = context.responseUri ?: error("mDoc presentation requires a response URI")
             val signer = input.signer ?: error("mDoc presentation requires a signer")
             val token =
-                Mdoc.parse(input.payload)
+                Mdoc
+                    .parse(input.payload)
                     .getVpToken(
                         input.query,
                         clientId = context.audience,

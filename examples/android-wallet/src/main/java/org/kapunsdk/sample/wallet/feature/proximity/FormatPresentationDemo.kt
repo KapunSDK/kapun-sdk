@@ -22,11 +22,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.kapunsdk.DcqlQuerySerializer
-import org.kapunsdk.serializeCredential
 import org.kapunsdk.credentials.Mdoc
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.W3C
 import org.kapunsdk.credentials.toClaimsPointer
+import org.kapunsdk.serializeCredential
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.toCbor
@@ -113,9 +113,18 @@ internal class FormatPresentationDemoViewModel :
 
         val issued =
             when (format) {
-                SampleFormatDemo.SD_JWT -> issueSdJwt()
-                SampleFormatDemo.W3C_SD_JWT -> issueW3cSdJwt()
-                SampleFormatDemo.MDOC -> issueMdoc()
+                SampleFormatDemo.SD_JWT -> {
+                    issueSdJwt()
+                }
+
+                SampleFormatDemo.W3C_SD_JWT -> {
+                    issueW3cSdJwt()
+                }
+
+                SampleFormatDemo.MDOC -> {
+                    issueMdoc()
+                }
+
                 SampleFormatDemo.BBS, SampleFormatDemo.OPEN_BADGES -> {
                     val payload = suppliedCredential?.trim().orEmpty()
                     require(payload.isNotEmpty()) { "Paste an issuer-signed ${format.title} credential first." }
@@ -133,16 +142,21 @@ internal class FormatPresentationDemoViewModel :
             }
         // Parse once into an opaque credential handle. DCQL selection passes that handle to Rust
         // instead of sending the serialized payload through the selector FFI method.
-        val parsedCredential = parseCredential(queryPayload)
-            ?: error("No registered format parser accepted the ${format.title} credential.")
+        val parsedCredential =
+            parseCredential(queryPayload)
+                ?: error("No registered format parser accepted the ${format.title} credential.")
         val selected =
             selectParsedCredentials(query, listOf(parsedCredential))
                 .asSequence()
                 .flatMap { it.setOptions.asSequence().flatten() }
                 .firstOrNull { it.id == queryId }
                 ?: error("The sample credential did not satisfy its DCQL query.")
-        val selectedPayload = selected.options.firstOrNull()?.credential?.serializeCredential()
-            ?: error("DCQL returned no selected credential.")
+        val selectedPayload =
+            selected.options
+                .firstOrNull()
+                ?.credential
+                ?.serializeCredential()
+                ?: error("DCQL returned no selected credential.")
         val presentationPayload =
             if (format == SampleFormatDemo.OPEN_BADGES) {
                 W3C.OpenBadge303.parse(selectedPayload.encodeToByteArray()).serialized()
@@ -164,21 +178,24 @@ internal class FormatPresentationDemoViewModel :
                 deviceBindingType = "sigma",
             )
         val output =
-            registry.createPresentations(
-                listOf(
-                    WalletCredentialPresentationInput(
-                        queryId = queryId,
-                        metadataFormatId = provider.metadataFormatIds.firstOrNull() ?: provider.formatId,
-                        payload = presentationPayload,
-                        query = queryCredential,
-                        transactionData = null,
-                        signer = issued.signer,
-                        signerPublicKey = null,
+            registry
+                .createPresentations(
+                    listOf(
+                        WalletCredentialPresentationInput(
+                            queryId = queryId,
+                            metadataFormatId = provider.metadataFormatIds.firstOrNull() ?: provider.formatId,
+                            payload = presentationPayload,
+                            query = queryCredential,
+                            transactionData = null,
+                            signer = issued.signer,
+                            signerPublicKey = null,
+                        ),
                     ),
-                ),
-                context,
-            ).single()
-        return "query=${output.queryId}, token length=${output.token.length}\n${output.token.take(420)}${if (output.token.length > 420) "…" else ""}"
+                    context,
+                ).single()
+        return "query=${output.queryId}, token length=${output.token.length}\n${output.token.take(
+            420,
+        )}${if (output.token.length > 420) "…" else ""}"
     }
 
     private fun issueSdJwt(): SampleCredential {
@@ -241,13 +258,14 @@ internal class FormatPresentationDemoViewModel :
                     ),
             ).toCbor()
         val credential =
-            Mdoc.create(
-                properties,
-                SampleSigner(issuerKey),
-                "org.iso.18013.5.1.mDL",
-                listOf(certificate),
-                Json.decodeFromString(deviceKey.jwkString()),
-            ).getOrThrow()
+            Mdoc
+                .create(
+                    properties,
+                    SampleSigner(issuerKey),
+                    "org.iso.18013.5.1.mDL",
+                    listOf(certificate),
+                    Json.decodeFromString(deviceKey.jwkString()),
+                ).getOrThrow()
         return SampleCredential(credential.mdoc.originalMdoc, SampleSigner(deviceKey))
     }
 
@@ -256,16 +274,25 @@ internal class FormatPresentationDemoViewModel :
         format: SampleFormatDemo,
     ): String =
         when (format) {
-            SampleFormatDemo.SD_JWT ->
+            SampleFormatDemo.SD_JWT -> {
                 """{"credentials":[{"id":"$queryId","format":"${format.dcqlFormat}","meta":{"vct_values":["wallet-sample"]},"claims":[{"path":["given_name"]}]}]}"""
-            SampleFormatDemo.W3C_SD_JWT ->
+            }
+
+            SampleFormatDemo.W3C_SD_JWT -> {
                 """{"credentials":[{"id":"$queryId","format":"${format.dcqlFormat}","claims":[{"path":["credentialSubject","given_name"]}]}]}"""
-            SampleFormatDemo.MDOC ->
+            }
+
+            SampleFormatDemo.MDOC -> {
                 """{"credentials":[{"id":"$queryId","format":"${format.dcqlFormat}","meta":{"doctype_value":"org.iso.18013.5.1.mDL"},"claims":[{"path":["org.iso.18013.5.1","given_name"]}]}]}"""
-            SampleFormatDemo.BBS ->
+            }
+
+            SampleFormatDemo.BBS -> {
                 """{"credentials":[{"id":"$queryId","format":"${format.dcqlFormat}"}]}"""
-            SampleFormatDemo.OPEN_BADGES ->
+            }
+
+            SampleFormatDemo.OPEN_BADGES -> {
                 """{"credentials":[{"id":"$queryId","format":"${format.dcqlFormat}","meta":{"type_values":[["VerifiableCredential","OpenBadgeCredential"]]}}]}"""
+            }
         }
 }
 

@@ -26,10 +26,10 @@ import org.kapunsdk.trustedAuthority.DidAuthorityMatcher
 import org.kapunsdk.util.log.RustToKotlinLogSink
 import org.kapunsdk.wallet.credentials.format.sdjwt.getRenderMetadata
 import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
+import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationOutput
-import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
-import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 import uniffi.kapun_dcql_rust.registerMatcher
 import uniffi.kapun_dcql_sdjwt_rust.LogSink
 import uniffi.kapun_dcql_sdjwt_rust.registerLogSink
@@ -54,7 +54,8 @@ object SdJwtWalletFormat : WalletCredentialFormatProvider {
     ): List<WalletCredentialPresentationOutput> =
         credentials.map { input ->
             val token =
-                SdJwt.parse(input.payload)
+                SdJwt
+                    .parse(input.payload)
                     .getVpToken(
                         input.query,
                         context.audience,

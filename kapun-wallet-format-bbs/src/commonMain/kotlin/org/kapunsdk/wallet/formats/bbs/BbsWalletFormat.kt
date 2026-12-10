@@ -17,17 +17,17 @@ package org.kapunsdk.wallet.formats.bbs
 
 import kotlinx.serialization.json.Json
 import org.kapunsdk.BbsParser
+import org.kapunsdk.bbsCombinedClaimBasedProof
+import org.kapunsdk.credentials.Bbs
 import org.kapunsdk.getVpToken
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
+import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationOutput
-import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
-import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 import org.kapunsdk.wallet.formats.WalletCredentialSelectionAdjustment
-import org.kapunsdk.bbsCombinedClaimBasedProof
-import org.kapunsdk.credentials.Bbs
 import uniffi.kapun_crypto_rust.sha256Rs
 import uniffi.kapun_dcql_bbs_rust.DeviceBindingType
 import uniffi.kapun_dcql_rust.CredentialSetOption
@@ -61,9 +61,10 @@ object BbsWalletFormat : WalletCredentialFormatProvider {
             } ?: return null
 
         val overlappingClaims =
-            firstQuery.claims?.filter { firstClaim ->
-                secondQuery.claims?.any { secondClaim -> firstClaim.path == secondClaim.path } == true
-            }.orEmpty()
+            firstQuery.claims
+                ?.filter { firstClaim ->
+                    secondQuery.claims?.any { secondClaim -> firstClaim.path == secondClaim.path } == true
+                }.orEmpty()
         if (overlappingClaims.isEmpty()) return null
 
         val bindingRequirements =
@@ -96,8 +97,9 @@ object BbsWalletFormat : WalletCredentialFormatProvider {
             }
 
         if (credentials.size == 2) {
-            val bound = credentials.singleOrNull { it.query.requireCryptographicHolderBinding == true }
-                ?: error("Combined BBS presentation requires one holder-bound query")
+            val bound =
+                credentials.singleOrNull { it.query.requireCryptographicHolderBinding == true }
+                    ?: error("Combined BBS presentation requires one holder-bound query")
             val other = credentials.single { it !== bound }
             val signer = bound.signer ?: error("Combined BBS presentation requires a signer")
             val message = context.nonce.encodeToByteArray()
@@ -124,7 +126,8 @@ object BbsWalletFormat : WalletCredentialFormatProvider {
             val signer = input.signer
             val message = context.nonce.encodeToByteArray()
             val token =
-                Bbs.parse(input.payload)
+                Bbs
+                    .parse(input.payload)
                     .getVpToken(
                         input.query,
                         issuerPk = issuerPk,

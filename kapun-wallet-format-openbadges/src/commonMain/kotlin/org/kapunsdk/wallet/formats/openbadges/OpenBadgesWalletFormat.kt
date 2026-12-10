@@ -24,10 +24,10 @@ import org.kapunsdk.OpenBadgeParser
 import org.kapunsdk.credentials.W3C
 import org.kapunsdk.wallet.formats.WalletCredentialFormatImage
 import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
+import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
+import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationOutput
-import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
-import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 import org.kapunsdk.wallet.formats.w3c.W3cWalletFormat
 import uniffi.kapun_dcql_openbadges_rust.deserializeOpenBadges303FromStr
 import kotlin.io.encoding.Base64
@@ -65,7 +65,11 @@ object OpenBadgesWalletFormat : WalletCredentialFormatProvider {
             val decoded = decodePayload(payload)
             val credential =
                 runCatching { W3C.OpenBadge303.parseSerialized(decoded) }
-                    .getOrElse { deserializeOpenBadges303FromStr(decoded).let { W3C.OpenBadge303.parseSerialized(it.original) } }
+                    .getOrElse {
+                        deserializeOpenBadges303FromStr(
+                            decoded,
+                        ).let { W3C.OpenBadge303.parseSerialized(it.original) }
+                    }
             val claimsJson = Json.encodeToString(credential.asJson())
             val claims = Json.parseToJsonElement(claimsJson).jsonObject
             WalletCredentialFormatInspection(
