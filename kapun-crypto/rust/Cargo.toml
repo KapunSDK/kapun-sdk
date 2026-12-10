@@ -9,7 +9,6 @@ name = "kapun_crypto_rust"
 [dependencies]
 uniffi.workspace = true
 base64.workspace = true
-ciborium.workspace = true
 heidi-jwt.workspace = true
 josekit = { features = ["kapun-provider"], workspace = true }
 rand.workspace = true

@@ -31,12 +31,11 @@ fun ApiException.asErrorState(): ErrorState =
     when (this) {
         is ApiException.AgentParse -> this.asErrorState()
         is ApiException.Backend -> this.asErrorState()
-        is ApiException.Backup -> this.asErrorState()
         is ApiException.Credential -> this.asErrorState()
-        is ApiException.Frost -> this.asErrorState()
         is ApiException.Generic -> this.asErrorState()
         is ApiException.Signing -> this.asErrorState()
         is ApiException.Hsm -> this.asErrorState()
+        else -> ErrorState(message = message, code = "API|ERR", cause = this)
     }
 
 fun ApiException.AgentParse.asErrorState(): ErrorState =
@@ -185,59 +184,6 @@ fun NetworkException.asErrorState(): ErrorState {
     }
 }
 
-fun ApiException.Backup.asErrorState(): ErrorState {
-    val exception = ApiException.Backup(this.v1)
-    return when (this.v1) {
-        is BackupException.CreatingSharedSecretFailed -> {
-            ErrorState(
-                message = this.v1.message,
-                code = "BU|CSF",
-                exception,
-            )
-        }
-
-        is BackupException.DeriveKeyMaterialFailed -> {
-            ErrorState(
-                message = this.v1.message,
-                code = "BU|DKF",
-                exception,
-            )
-        }
-
-        is BackupException.EncryptionFailed -> {
-            ErrorState(
-                message = this.v1.message,
-                code = "BU|EF",
-                exception,
-            )
-        }
-
-        is BackupException.RestoreFailed -> {
-            ErrorState(
-                message = this.v1.message,
-                code = "BU|RF",
-                exception,
-            )
-        }
-
-        is BackupException.SerializationFailed -> {
-            ErrorState(
-                message = this.v1.message,
-                code = "BU|SF",
-                exception,
-            )
-        }
-
-        is BackupException.SplitFileFailed -> {
-            ErrorState(
-                message = this.v1.message,
-                code = "BU|SFF",
-                exception,
-            )
-        }
-    }
-}
-
 fun ApiException.Credential.asErrorState(): ErrorState {
     val exception = ApiException.Credential(this.v1)
     return when (this.v1) {
@@ -262,83 +208,6 @@ fun ApiException.Credential.asErrorState(): ErrorState {
                 message = null,
                 code = "CE|KM",
                 cause = exception,
-            )
-        }
-    }
-}
-
-fun ApiException.Frost.asErrorState(): ErrorState {
-    val exception = ApiException.Frost(this.v1)
-    return when (this.v1) {
-        is FrostException.AesFailed -> {
-            ErrorState(
-                message = null,
-                code = "F|AES",
-                exception,
-            )
-        }
-
-        is FrostException.BipFailed -> {
-            ErrorState(
-                message = null,
-                code = "F|BIP",
-                exception,
-            )
-        }
-
-        is FrostException.FrostInitializationFailed -> {
-            ErrorState(
-                message = null,
-                code = "F|I",
-                exception,
-            )
-        }
-
-        is FrostException.FrostSigningFailed -> {
-            ErrorState(
-                message = null,
-                code = "F|S",
-                exception,
-            )
-        }
-
-        is FrostException.InvalidPublicKey -> {
-            ErrorState(
-                message = null,
-                code = "F|IPK",
-                exception,
-            )
-        }
-
-        is FrostException.SignatureInvalid -> {
-            ErrorState(
-                message = null,
-                code = "F|SI",
-                exception,
-            )
-        }
-
-        is FrostException.TooFewSigners -> {
-            ErrorState(
-                message = null,
-                code = "F|TFS",
-                exception,
-            )
-        }
-
-        is FrostException.FrostHsm -> {
-            ErrorState(
-                message = null,
-                code = "F|HSM",
-                exception,
-            )
-        }
-
-        is FrostException.InvalidPassphrase -> {
-            ErrorState(
-                message = null,
-                code = "F|IP",
-                exception,
             )
         }
     }
