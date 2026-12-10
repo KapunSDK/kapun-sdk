@@ -70,7 +70,6 @@ itertools = { version = "0.10", default-features = false, features = ["use_std"]
 josekit = { git = "https://github.com/heidiverse/josekit-rs.git", rev = "57172d1973c540a99f624be8a2c5d63210ef18d8", default-features = false, features = ["kapun-provider", "legacy-crypto", "pqc", "rustcrypto"] }
 json-ld = { version = "0.21", default-features = false, features = ["reqwest"] }
 json-ld-core = { version = "0.21", features = ["reqwest"] }
-lazy_static = { version = "1", default-features = false, features = ["spin_no_std"] }
 libm = { version = "0.2" }
 libsecp256k1-core = { version = "0.3" }
 log = { version = "0.4", default-features = false, features = ["std"] }
@@ -102,12 +101,10 @@ serde_json = { version = "1", features = ["preserve_order", "unbounded_depth"] }
 serdect = { version = "0.2" }
 sha1 = { version = "0.11" }
 sha2 = { version = "0.10" }
-sha3 = { version = "0.10" }
 signature = { version = "3", default-features = false, features = ["alloc", "digest", "rand_core"] }
 simd-adler32 = { version = "0.3" }
 slab = { version = "0.4" }
 smallvec = { version = "1", default-features = false, features = ["const_new", "union", "write"] }
-spin = { version = "0.9", default-features = false, features = ["once", "rwlock", "spin_mutex"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["alloc"] }
 subtle = { version = "2", features = ["const-generics"] }
 tinystr = { version = "0.8", features = ["zerovec"] }
@@ -193,7 +190,6 @@ hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "cl
 libc = { version = "0.2" }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
@@ -209,7 +205,6 @@ libc = { version = "0.2" }
 regex = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
 
@@ -223,7 +218,6 @@ hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "cl
 libc = { version = "0.2" }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
@@ -240,7 +234,6 @@ libc = { version = "0.2" }
 regex = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
 
@@ -254,7 +247,6 @@ libc = { version = "0.2" }
 openssl-sys = { version = "0.9", default-features = false, features = ["vendored"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
@@ -269,7 +261,6 @@ libc = { version = "0.2" }
 regex = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
 
@@ -283,7 +274,6 @@ libc = { version = "0.2" }
 openssl-sys = { version = "0.9", default-features = false, features = ["vendored"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
@@ -299,7 +289,6 @@ libc = { version = "0.2" }
 regex = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
 
@@ -311,7 +300,6 @@ hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "cl
 libc = { version = "0.2" }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 spin = { version = "0.9" }
@@ -328,7 +316,6 @@ libc = { version = "0.2" }
 regex = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
 windows-sys-d4189bed749088b6 = { package = "windows-sys", version = "0.61", features = ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Wdk_System_IO", "Win32_Networking_WinSock", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
 
@@ -343,7 +330,6 @@ libc = { version = "0.2" }
 openssl = { version = "0.10", features = ["vendored"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
@@ -359,7 +345,6 @@ libc = { version = "0.2" }
 regex = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
 
@@ -374,7 +359,6 @@ libc = { version = "0.2" }
 openssl = { version = "0.10", features = ["vendored"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 scopeguard = { version = "1" }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
@@ -391,7 +375,6 @@ libc = { version = "0.2" }
 regex = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
 
@@ -406,7 +389,6 @@ libc = { version = "0.2" }
 openssl = { version = "0.10", features = ["vendored"] }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 scopeguard = { version = "1" }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
@@ -421,7 +403,6 @@ libc = { version = "0.2" }
 regex = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 rustix = { version = "1", features = ["fs"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
 
@@ -435,7 +416,6 @@ hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "cl
 libc = { version = "0.2" }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 scopeguard = { version = "1" }
 security-framework-sys = { version = "2", features = ["OSX_10_10", "OSX_10_11", "OSX_10_9"] }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
@@ -451,7 +431,6 @@ libc = { version = "0.2" }
 regex = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
 
 [target.aarch64-apple-ios-sim.dependencies]
@@ -464,7 +443,6 @@ hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "cl
 libc = { version = "0.2" }
 regex = { version = "1" }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 scopeguard = { version = "1" }
 security-framework-sys = { version = "2", features = ["OSX_10_10", "OSX_10_11", "OSX_10_9"] }
 simdutf8 = { version = "0.1", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
@@ -480,7 +458,6 @@ libc = { version = "0.2" }
 regex = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 regex-syntax = { version = "0.8" }
-ring = { version = "0.17", features = ["std"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["std"] }
 
 ### END HAKARI SECTION

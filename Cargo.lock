@@ -5684,9 +5684,6 @@ name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
-dependencies = [
- "spin",
-]
 
 [[package]]
 name = "leb128"
@@ -11686,7 +11683,6 @@ dependencies = [
  "josekit 0.11.0 (git+https://github.com/heidiverse/josekit-rs.git?rev=57172d1973c540a99f624be8a2c5d63210ef18d8)",
  "json-ld",
  "json-ld-core",
- "lazy_static",
  "libc",
  "libm",
  "libsecp256k1-core",
@@ -11714,7 +11710,6 @@ dependencies = [
  "regex-automata",
  "regex-syntax",
  "reqwest 0.11.27",
- "ring",
  "rustix",
  "rustls 0.23.49",
  "rustls-webpki 0.103.17",
@@ -11727,7 +11722,6 @@ dependencies = [
  "serdect 0.2.0",
  "sha1 0.11.0",
  "sha2 0.10.9",
- "sha3",
  "signature 3.0.0",
  "simd-adler32",
  "simdutf8",
