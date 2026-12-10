@@ -73,8 +73,6 @@ pub fn set_user_agent(user_agent: Option<String>) {
 lazy_static! {
     pub static ref PROXY: Mutex<Arc<Option<Proxy>>> = Mutex::new(Arc::new(None));
     pub static ref UNSAFE_TLS: AtomicBool = AtomicBool::new(false);
-    pub static ref TRUSTED_CAS: Mutex<Arc<Vec<Vec<u8>>>> = Mutex::new(Arc::new(vec![]));
-    pub static ref TRUSTED_ISSUERS: Mutex<Arc<Vec<String>>> = Mutex::new(Arc::new(vec![]));
 }
 
 static APP_USER_AGENT: &str = concat!(env!("CARGO_PKG_NAME"), "/", env!("CARGO_PKG_VERSION"),);
@@ -113,15 +111,6 @@ pub mod uniffi_reqwest {
     use super::*;
     use async_trait::async_trait;
     use std::sync::Arc;
-
-    #[cfg_attr(feature = "uniffi", uniffi::export)]
-    /// Set trusted issuers/verifiers and trusted CA
-    pub fn set_trust(trusted_cas: Vec<Vec<u8>>, trusted_issuers: Vec<String>) {
-        let _ = TRUSTED_CAS.lock().map(|mut a| *a = Arc::new(trusted_cas));
-        let _ = TRUSTED_ISSUERS
-            .lock()
-            .map(|mut a| *a = Arc::new(trusted_issuers));
-    }
 
     #[cfg_attr(feature = "uniffi", uniffi::export)]
     /// Allow or reject invalid TLS certificates and hostnames for SDK-owned requests.

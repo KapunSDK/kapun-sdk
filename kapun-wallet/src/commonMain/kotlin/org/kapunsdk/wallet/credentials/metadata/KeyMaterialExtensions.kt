@@ -19,8 +19,6 @@ package org.kapunsdk.wallet.credentials.metadata
 import org.kapunsdk.credentials.models.metadata.KeyAssurance
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
 import org.kapunsdk.wallet.crypto.SecureHardwareAccess
-import org.kapunsdk.wallet.extensions.toFrostBackup
-import uniffi.kapun_wallet_rust.SoftwareKeyPair
 
 inline fun KeyMaterial.toKeyAssurance(): KeyAssurance =
     when (this) {
@@ -61,34 +59,3 @@ inline fun KeyMaterial.isImportable(secureHardwareAccess: SecureHardwareAccess):
         }
     }
 }
-
-inline fun KeyMaterial.getPublicKey(frostBlob: String? = null): ByteArray? =
-    when (this) {
-        is KeyMaterial.Local.HardwareBacked -> {
-            publicKey
-        }
-
-        is KeyMaterial.Frost -> {
-            frostBlob?.toFrostBackup()?.pubKeyPackage
-        }
-
-        is KeyMaterial.Local.SoftwareBacked -> {
-            SoftwareKeyPair
-                .fromPrivateKey(
-                    this.privateKey,
-                ).asNativeSigner()
-                .publicKey()
-        }
-
-        is KeyMaterial.Cloud -> {
-            this.hsmReference.batchPublicKey ?: this.hsmReference.publicKey
-        }
-
-        is KeyMaterial.Unusable -> {
-            null
-        }
-
-        is KeyMaterial.Local.ClaimBased -> {
-            null
-        }
-    }

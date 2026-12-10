@@ -182,39 +182,6 @@ impl From<base64::DecodeError> for ApiError {
     }
 }
 
-impl From<ciborium::value::Error> for ApiError {
-    fn from(value: ciborium::value::Error) -> Self {
-        Self::Generic(GenericError::Parse {
-            reason: "Failed to parse cbor".to_string(),
-            error: InnerError::Anyhow(anyhow::anyhow!(value)),
-        })
-    }
-}
-
-impl<T> From<ciborium::de::Error<T>> for ApiError
-where
-    T: core::fmt::Debug + Send + Sync + 'static,
-{
-    fn from(value: ciborium::de::Error<T>) -> Self {
-        Self::Generic(GenericError::Parse {
-            reason: "Failed to deserialize cbor".to_string(),
-            error: InnerError::Anyhow(anyhow::anyhow!(value)),
-        })
-    }
-}
-
-impl<T> From<ciborium::ser::Error<T>> for ApiError
-where
-    T: core::fmt::Debug + Send + Sync + 'static,
-{
-    fn from(value: ciborium::ser::Error<T>) -> Self {
-        Self::Generic(GenericError::Parse {
-            reason: "Failed to serialize cbor".to_string(),
-            error: InnerError::Anyhow(anyhow::anyhow!(value)),
-        })
-    }
-}
-
 impl From<chrono::ParseError> for ApiError {
     fn from(value: chrono::ParseError) -> Self {
         Self::Generic(GenericError::Parse {

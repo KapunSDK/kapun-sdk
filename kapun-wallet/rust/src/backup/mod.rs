@@ -32,8 +32,8 @@ use aes_gcm::{Aes256Gcm, aead::Aead};
 use anyhow::{Context, bail};
 use ark_secp256r1::Fr;
 use ark_serialize::{CanonicalDeserialize, CanonicalSerialize};
-use elliptic_curve::generic_array::GenericArray;
 use hkdf::Hkdf;
+use p256::elliptic_curve::generic_array::GenericArray;
 use rand::rngs::OsRng;
 use secret_sharing_and_dkg::{
     common::{Share, Shares},

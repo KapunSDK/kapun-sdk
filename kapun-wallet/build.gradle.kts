@@ -180,6 +180,11 @@ val walletCargoFeatures =
                 .filter(String::isNotEmpty)
         }.orElse(emptyList())
 
+val frostCargoFeatureEnabled = walletCargoFeatures.get().any { it == "frost" || it == "backup" }
+kotlin.sourceSets.getByName("commonMain").kotlin.srcDir(
+    if (frostCargoFeatureEnabled) "src/frostMain/kotlin" else "src/defaultMain/kotlin",
+)
+
 cargo {
     packageDirectory = layout.projectDirectory.dir("rust")
     ndkVersion =
