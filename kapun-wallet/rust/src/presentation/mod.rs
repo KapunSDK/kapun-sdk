@@ -16,7 +16,6 @@ under the License.
 //! This module defines functions to allow the format agnostic presentation process. The
 //! format specific implementations are in the respective modules.
 
-use crate::ApiError;
 #[cfg(feature = "reqwest")]
 use crate::agents::AgentInfo;
 #[cfg(feature = "reqwest")]
@@ -93,27 +92,4 @@ pub async fn initialize_proximity(jwt: String) -> Result<PresentationMetadata, c
         agent_info,
         original_jwt,
     })
-}
-
-/// Check if cryptographic holder binding is required based on the authorization request.
-/// According to OpenID4VP spec, when require_cryptographic_holder_binding is set to false,
-/// no proof needs to be sent.
-fn is_cryptographic_holder_binding_required(authorization_request: &Value) -> bool {
-    // Check if there's a DCQL query with require_cryptographic_holder_binding set to false
-    if let Some(dcql_query) = authorization_request.get("dcql_query") {
-        if let Some(credentials) = dcql_query.get("credentials").and_then(|c| c.as_array()) {
-            // Check if any credential query has require_cryptographic_holder_binding set to false
-            for credential_query in credentials {
-                if let Some(Value::Boolean(false)) =
-                    credential_query.get("require_cryptographic_holder_binding")
-                {
-                    // Check if the value is a boolean false
-                    return false;
-                }
-            }
-        }
-    }
-
-    // Default to requiring cryptographic holder binding if not specified
-    true
 }
