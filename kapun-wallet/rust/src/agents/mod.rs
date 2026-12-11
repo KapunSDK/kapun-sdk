@@ -34,10 +34,7 @@ use std::{collections::VecDeque, fmt::Debug, str::FromStr};
 use reqwest::Url;
 use reqwest_middleware::ClientBuilder;
 
-use x509_parser::{
-    prelude::{FromDer, GeneralName},
-    x509::SubjectPublicKeyInfo,
-};
+use x509_parser::prelude::GeneralName;
 
 use crate::issuance::{self, metadata::MetadataFetcher};
 #[allow(unused)]
@@ -45,13 +42,11 @@ use crate::{
     ApiError,
     error::{AgentParseError, IssuerError, VerifierError, VerifierParseError},
 };
-#[cfg(all(feature = "uniffi", feature = "reqwest"))]
-use crate::{TRUSTED_CAS, TRUSTED_ISSUERS};
 use kapun_util_rust::value::Value;
 
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
-/// Struct containing informatino about a verifier/issuer.
+/// Legacy parsing metadata for a verifier or issuer. Trust decisions belong to `kapun-trust`.
 pub struct AgentInfo {
     /// For the verifier it contains the certificate chain
     /// for the issuer the url (which should provide the metadata)
@@ -59,12 +54,12 @@ pub struct AgentInfo {
     /// A user-friendly common name parsed from the x509
     pub name: String,
     pub domain: String,
-    /// Trust anchor contains the name of the trust certificate
+    /// A legacy display value (issuer URL or presented certificate subject), not a trust result.
     pub trust_anchor: String,
     /// Valid indicates, if all validations passed. A invalid agent might
     /// still be used.
     pub valid: bool,
-    /// Indicates if the certificate was found in either webpki_roots or our custom root store.
+    /// Trust is evaluated by `kapun-trust`; this legacy parsing record never establishes trust.
     pub trusted: bool,
 }
 
@@ -97,10 +92,8 @@ pub async fn get_agent_info_from_scheme(offer: String) -> Result<AgentInfo, ApiE
 #[cfg_attr(feature = "uniffi", uniffi::export(async_runtime = "tokio"))]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 #[cfg(feature = "reqwest")]
-/// As `get_agent_info_from_scheme` but uses the issuer url directly to connect to the metadata endpoint
-///
-/// We do not yet know what or how to validate an issuer. As such an issuer is always valid, and it all depends
-/// on the wallet trusting it.
+/// As `get_agent_info_from_scheme` but uses the issuer URL directly to fetch metadata.
+/// This legacy helper does not establish issuer trust; use `kapun-trust` for trust decisions.
 ///
 /// SAFETY:
 /// Clientbuilder does not panic
@@ -126,15 +119,6 @@ pub async fn get_agent_info_from_issuer(issuer: String) -> Result<AgentInfo, Api
     } else {
         issuer.clone()
     };
-    #[cfg(all(feature = "uniffi", feature = "reqwest"))]
-    let trusted = {
-        TRUSTED_ISSUERS
-            .lock()
-            .map(|a| a.iter().any(|a| a == &issuer || issuer.starts_with(a)))
-            .unwrap_or(false)
-    };
-    #[cfg(not(all(feature = "uniffi", feature = "reqwest")))]
-    let trusted = false;
     Ok(AgentInfo {
         r#type: AgentType::Issuer {
             issuer_url: issuer.clone(),
@@ -143,7 +127,7 @@ pub async fn get_agent_info_from_issuer(issuer: String) -> Result<AgentInfo, Api
         domain: issuer.clone(),
         trust_anchor: issuer,
         valid: true,
-        trusted,
+        trusted: false,
     })
 }
 
@@ -221,59 +205,6 @@ impl AgentInfo {
             );
         };
 
-        #[cfg(all(feature = "uniffi", feature = "reqwest"))]
-        let in_webpki_truststore = if root_parsed.is_ca() {
-            {
-                let trusted_cas = TRUSTED_CAS
-                    .lock()
-                    .map(|a| {
-                        a.iter().any(|cert| {
-                            let Ok((_, parsed_cert)) = x509_parser::parse_x509_certificate(cert)
-                            else {
-                                return false;
-                            };
-                            parsed_cert.subject() == root_parsed.subject()
-                                && parsed_cert.subject_pki == root_parsed.subject_pki
-                        })
-                    })
-                    .unwrap_or(false);
-
-                webpki_roots::TLS_SERVER_ROOTS.iter().any(|a| {
-                    a.subject.as_ref() == root_parsed.subject().as_raw()
-                        && a.subject_public_key_info.as_ref() == root_parsed.subject_pki.raw
-                }) || trusted_cas
-            }
-        } else {
-            let trusted_cas = TRUSTED_CAS
-                .lock()
-                .map(|a| {
-                    a.iter().any(|cert| {
-                        let Ok((_, parsed_cert)) = x509_parser::parse_x509_certificate(cert) else {
-                            return false;
-                        };
-                        root_parsed
-                            .verify_signature(Some(parsed_cert.public_key()))
-                            .is_ok()
-                    })
-                })
-                .unwrap_or(false);
-            webpki_roots::TLS_SERVER_ROOTS
-                .iter()
-                .find(|a| a.subject.as_ref() == root_parsed.issuer().as_raw())
-                .map(|ca| {
-                    let Ok((_, spki)) =
-                        SubjectPublicKeyInfo::from_der(ca.subject_public_key_info.as_ref())
-                    else {
-                        return false;
-                    };
-                    root_parsed.verify_signature(Some(&spki)).is_ok()
-                })
-                .unwrap_or(false)
-                || trusted_cas
-        };
-        #[cfg(not(all(feature = "uniffi", feature = "reqwest")))]
-        let in_webpki_truststore = false;
-
         let Ok(payload) = jwt_parsed.payload_with_verifier_from_header(&DefaultVerifier::new(
             "oauth-authz-req+jwt".to_string(),
             vec![
@@ -296,13 +227,14 @@ impl AgentInfo {
             )));
         };
 
-        // If the URL is not in the trust store, the redirect_uri/response_uri must match with the client_id
+        // Always check that the response endpoint belongs to the declared client ID. Trust
+        // evaluation is performed separately by kapun-trust and must not bypass this check.
 
         // According to https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-6.2 `redirect_uri` is
         // not permitted, when `response_mode=direct_post` is used. Otherwise `response_uri` must be validated the same as `redirect_uri`
         // would.
 
-        let valid = if !in_webpki_truststore {
+        let valid = {
             let return_adress = match request.get("response_mode").and_then(|a| a.as_str()) {
                 Some(mode) if mode == "direct_post" || mode == "direct_post.jwt" => {
                     if strict {
@@ -355,8 +287,6 @@ impl AgentInfo {
                     })
                     .unwrap_or(false)
             }
-        } else {
-            true
         };
 
         let (_, leaf_certificate) = x509_parser::parse_x509_certificate(&leaf_certificate)
@@ -440,15 +370,14 @@ impl AgentInfo {
             domain: name,
             trust_anchor: ca_name,
             valid,
-            trusted: in_webpki_truststore,
+            trusted: false,
         };
         let request: kapun_util_rust::value::Value = serde_json::to_value(&request)?.into();
         Ok((request, verifier_info, jwt))
     }
 }
 
-/// Parses a AuthroizationRequest from json. Internally it uses an underlaying builder. We need this workaround
-/// to resolve all the *_uri variants of the AuthroizationRequest.
+/// Resolve metadata references needed by an OpenID4VP authorization request.
 #[cfg(feature = "reqwest")]
 pub(crate) async fn auth_request_from_json(
     value: serde_json::Value,
@@ -457,22 +386,6 @@ pub(crate) async fn auth_request_from_json(
     let mut auth_request: kapun_util_rust::value::Value = value.clone().into();
 
     let client = get_default_client();
-    let pd = if let Some(pdu) = value
-        .get("presentation_definition_uri")
-        .and_then(|a| a.as_str())
-    {
-        Some(
-            client
-                .get(pdu)
-                .send()
-                .await?
-                .error_for_status()?
-                .json::<kapun_util_rust::value::Value>()
-                .await?,
-        )
-    } else {
-        value.get("presentation_defintion").map(|pd| pd.into())
-    };
 
     let mut metadata = if let Some(client_metadata_uri) =
         value.get("client_metadata_uri").and_then(|a| a.as_str())
@@ -514,14 +427,6 @@ pub(crate) async fn auth_request_from_json(
             a.insert(
                 "client_metadata".to_string(),
                 kapun_util_rust::value::Value::from(metadata.clone()),
-            )
-        });
-    }
-    if let Some(pd) = pd {
-        auth_request.as_object_mut().and_then(|a| {
-            a.insert(
-                "presentation_definition".to_string(),
-                kapun_util_rust::value::Value::from_serialize(&pd)?,
             )
         });
     }

@@ -52,13 +52,6 @@ private fun <T> List<Result<T>>.collect(): Result<List<T>> {
     }
 }
 
-fun PointerPart.toReadableString(): String =
-    when (this) {
-        is PointerPart.String -> this.v1
-        is PointerPart.Index -> this.v1.toString()
-        is PointerPart.Null -> "null"
-    }
-
 typealias DcqlPresentation = Map<String, String>
 
 fun interface CheckVpTokenCallback {

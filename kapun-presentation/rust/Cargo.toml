@@ -8,6 +8,9 @@ name = "kapun_presentation_rust"
 
 [dependencies]
 uniffi.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+kapun-credential-core-rust = { path = "../../kapun-credential-core/rust" }
 workspace-hack = { version = "0.1", path = "../../workspace-hack" }
 
 [target.'cfg(target_arch = "arm")'.dependencies]

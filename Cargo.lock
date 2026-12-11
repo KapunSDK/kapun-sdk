@@ -2259,7 +2259,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f1a467a65c5e759bce6e65eaf91cc29f466cdc57cb65777bd646872a8a1fd4de"
 dependencies = [
  "const-oid 0.9.6",
- "pem-rfc7468 0.6.0",
  "zeroize",
 ]
 
@@ -4766,11 +4765,11 @@ dependencies = [
  "p521",
  "pbkdf2 0.13.0",
  "pem",
- "pkcs1 0.8.0-rc.4",
+ "pkcs1",
  "pkcs8 0.11.0",
  "rand 0.10.4",
  "regex",
- "rsa 0.10.0-rc.18",
+ "rsa",
  "serde",
  "serde_json",
  "sha1 0.11.0",
@@ -5031,21 +5030,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "jsonwebtoken"
-version = "9.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a87cc7a48537badeae96744432de36f4be2b4a34a05a5ef32e9dd8a1c169dde"
-dependencies = [
- "base64 0.22.1",
- "js-sys",
- "pem",
- "ring",
- "serde",
- "serde_json",
- "simple_asn1 0.6.4",
-]
-
-[[package]]
 name = "k256"
 version = "0.13.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5096,7 +5080,6 @@ dependencies = [
  "aes-gcm 0.10.3",
  "base64 0.22.1",
  "blake3",
- "ciborium",
  "ed25519-dalek 2.2.0",
  "heidi-jwt",
  "hkdf 0.12.4",
@@ -5144,11 +5127,13 @@ name = "kapun-dcql-mdoc-rust"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "chrono",
  "ciborium",
  "kapun-credential-core-rust",
  "kapun-util-rust",
  "rand 0.8.8",
  "serde",
+ "serde_json",
  "uniffi",
  "workspace-hack",
 ]
@@ -5276,7 +5261,10 @@ dependencies = [
 name = "kapun-presentation-rust"
 version = "0.1.0"
 dependencies = [
+ "kapun-credential-core-rust",
  "kapun-util-rust",
+ "serde",
+ "serde_json",
  "uniffi",
  "workspace-hack",
 ]
@@ -5334,7 +5322,6 @@ dependencies = [
  "crunchy",
  "did-key",
  "ed25519-dalek 2.2.0",
- "elliptic-curve 0.13.8",
  "frost-ed25519",
  "heidi-jwt",
  "hex",
@@ -5346,12 +5333,7 @@ dependencies = [
  "jsonschema",
  "kapun-credential-core-rust",
  "kapun-crypto-rust",
- "kapun-dcql-bbs-rust",
- "kapun-dcql-mdoc-rust",
- "kapun-dcql-openbadges-rust",
  "kapun-dcql-rust",
- "kapun-dcql-sdjwt-rust",
- "kapun-dcql-w3c-rust",
  "kapun-issuance-rust",
  "kapun-presentation-rust",
  "kapun-trust-rust",
@@ -5364,11 +5346,9 @@ dependencies = [
  "open",
  "openid-federation",
  "p256 0.13.2",
- "p384",
  "rand 0.8.8",
  "rand_core 0.6.4",
  "rand_distr",
- "rdf-util",
  "regex",
  "reqwest 0.11.27",
  "reqwest-middleware 0.2.5",
@@ -5376,7 +5356,6 @@ dependencies = [
  "reqwest_cookie_store",
  "rustls 0.21.12",
  "rustls-pemfile",
- "sdjwt",
  "secret_sharing_and_dkg 0.13.0",
  "security-framework 2.10.0",
  "serde",
@@ -5391,7 +5370,6 @@ dependencies = [
  "uuid",
  "wasm-bindgen",
  "web-time",
- "webpki-roots 0.26.11",
  "wiremock",
  "workspace-hack",
  "x509-parser",
@@ -5447,7 +5425,7 @@ dependencies = [
  "kapun-x509 0.1.0",
  "oid-registry",
  "pem",
- "rsa 0.10.0-rc.18",
+ "rsa",
  "serde_json",
  "sha1 0.11.0",
  "tracing-subscriber 0.3.23",
@@ -5630,9 +5608,6 @@ name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
-dependencies = [
- "spin",
-]
 
 [[package]]
 name = "leb128"
@@ -6274,22 +6249,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "num-bigint-dig"
-version = "0.8.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e661dda6640fad38e827a6d4a310ff4763082116fe217f279885c97f511bb0b7"
-dependencies = [
- "lazy_static",
- "libm",
- "num-integer",
- "num-iter",
- "num-traits",
- "rand 0.8.8",
- "smallvec",
- "zeroize",
-]
-
-[[package]]
 name = "num-cmp"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6863,15 +6822,6 @@ dependencies = [
 
 [[package]]
 name = "pem-rfc7468"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "24d159833a9105500e0398934e205e0773f0b27529557134ecfc51c27646adac"
-dependencies = [
- "base64ct",
-]
-
-[[package]]
-name = "pem-rfc7468"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "88b39c9bfcfc231068454382784bb460aae594343fb030d46e9f50a645418412"
@@ -6980,18 +6930,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47945e80a49d08350e4a007ac4294c6498d23956c18ea5e6ff480dc93d31643c"
 dependencies = [
  "ttf-parser 0.25.1",
-]
-
-[[package]]
-name = "pkcs1"
-version = "0.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eff33bdbdfc54cc98a2eca766ebdec3e1b8fb7387523d5c9c9a2891da856f719"
-dependencies = [
- "der 0.6.1",
- "pkcs8 0.9.0",
- "spki 0.6.0",
- "zeroize",
 ]
 
 [[package]]
@@ -8110,26 +8048,6 @@ checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
 
 [[package]]
 name = "rsa"
-version = "0.8.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "55a77d189da1fee555ad95b7e50e7457d91c0e089ec68ca69ad2989413bbdab4"
-dependencies = [
- "byteorder",
- "digest 0.10.7",
- "num-bigint-dig",
- "num-integer",
- "num-iter",
- "num-traits",
- "pkcs1 0.4.1",
- "pkcs8 0.9.0",
- "rand_core 0.6.4",
- "signature 2.2.0",
- "subtle",
- "zeroize",
-]
-
-[[package]]
-name = "rsa"
 version = "0.10.0-rc.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "30b2aa4ba0d89f73d1e332df05be0eeab8840351c36ca5654341dfdb57bb3caf"
@@ -8138,7 +8056,7 @@ dependencies = [
  "crypto-bigint 0.7.11",
  "crypto-primes",
  "digest 0.11.3",
- "pkcs1 0.8.0-rc.4",
+ "pkcs1",
  "pkcs8 0.11.0",
  "rand_core 0.10.1",
  "sha1 0.11.0",
@@ -8519,25 +8437,6 @@ checksum = "da046153aa2352493d6cb7da4b6e5c0c057d8a1d0a9aa8560baffdd945acd414"
 dependencies = [
  "ring",
  "untrusted",
-]
-
-[[package]]
-name = "sdjwt"
-version = "0.7.3"
-source = "git+https://github.com/heidiverse/sd-jwt.git?branch=feature%2Fqes#807cdec0df3bdaf7d5d0a4480c7ce48f3357a4d9"
-dependencies = [
- "base64 0.21.7",
- "chrono",
- "getrandom 0.2.17",
- "jsonwebtoken",
- "rand 0.8.8",
- "rsa 0.8.2",
- "serde",
- "serde_json",
- "serde_yaml",
- "sha2 0.10.9",
- "sha3",
- "thiserror 1.0.69",
 ]
 
 [[package]]
@@ -9071,18 +8970,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "simple_asn1"
-version = "0.6.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0d585997b0ac10be3c5ee635f1bab02d512760d14b7c468801ac8a01d9ae5f1d"
-dependencies = [
- "num-bigint 0.4.8",
- "num-traits",
- "thiserror 2.0.21",
- "time",
-]
-
-[[package]]
 name = "simple_x509"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9090,7 +8977,7 @@ checksum = "417fc25f99e6af54350cbc26997572b6ee04c4b8deec627ce5f16f76a7ed887b"
 dependencies = [
  "chrono",
  "num-traits",
- "simple_asn1 0.5.4",
+ "simple_asn1",
 ]
 
 [[package]]
@@ -11680,10 +11567,8 @@ dependencies = [
  "idna 1.1.0",
  "indexmap 2.14.2",
  "inout 0.1.4",
- "itertools 0.10.5",
  "json-ld",
  "json-ld-core",
- "lazy_static",
  "libc",
  "libm",
  "libsecp256k1-core",
@@ -11710,7 +11595,6 @@ dependencies = [
  "regex-automata",
  "regex-syntax",
  "reqwest 0.11.27",
- "ring",
  "rustix",
  "scopeguard",
  "security-framework-sys",
@@ -11720,7 +11604,6 @@ dependencies = [
  "serde_json",
  "serdect 0.2.0",
  "sha2 0.10.9",
- "sha3",
  "signature 3.0.0",
  "simd-adler32",
  "simdutf8",

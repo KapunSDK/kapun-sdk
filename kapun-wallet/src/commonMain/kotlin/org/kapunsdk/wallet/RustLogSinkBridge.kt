@@ -13,7 +13,6 @@ private object ComponentRustLogSink :
     uniffi.kapun_crypto_rust.LogSink,
     uniffi.kapun_issuance_rust.LogSink,
     uniffi.kapun_dcql_rust.LogSink,
-    uniffi.kapun_dcql_sdjwt_rust.LogSink,
     uniffi.kapun_wallet_rust.LogSink {
     override fun log(
         priority: LogPriority,
@@ -36,6 +35,5 @@ internal fun bridgeAllRustLogSinks() {
     uniffi.kapun_crypto_rust.registerLogSink(ComponentRustLogSink)
     uniffi.kapun_issuance_rust.registerLogSink(ComponentRustLogSink)
     uniffi.kapun_dcql_rust.registerLogSink(ComponentRustLogSink)
-    uniffi.kapun_dcql_sdjwt_rust.registerLogSink(ComponentRustLogSink)
     uniffi.kapun_wallet_rust.registerLogSink(ComponentRustLogSink)
 }

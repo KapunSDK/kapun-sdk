@@ -58,9 +58,9 @@ import org.kapunsdk.wallet.keyvalue.KeyValueRepository
 import org.kapunsdk.wallet.process.presentation.CredentialSelection
 import org.kapunsdk.wallet.process.presentation.PresentationProcessKt
 import org.koin.dsl.module
+import uniffi.kapun_credential_core_rust.VerifiableCredential
 import uniffi.kapun_wallet_rust.AgentInfo
 import uniffi.kapun_wallet_rust.ApiException
-import uniffi.kapun_wallet_rust.VerifiableCredential
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -369,38 +369,6 @@ class LegacyPresentationController private constructor(
                                                         },
                                                 )
                                             },
-                                    )
-                                }
-
-                                is CredentialSelection.PexCredentialSelection -> {
-                                    // TODO: handle multiple sets
-                                    CredentialUseCaseUiModel(
-                                        null,
-                                        cs.presentableCredentials.associate {
-                                            val key = it.map { it.responseId }.firstOrNull() ?: "<NO_CREDENTIAL>"
-                                            key to
-                                                it.map { matchingCredential ->
-                                                    allIdentities
-                                                        .first { identity ->
-                                                            identity is IdentityUiModel.IdentityUiCredentialModel &&
-                                                                identity.credentials.map { it.id }.contains(
-                                                                    matchingCredential.credential.id,
-                                                                )
-                                                        }.let { identity ->
-                                                            val ocaBundleUrl =
-                                                                credentialsRepository
-                                                                    .getById(
-                                                                        matchingCredential.credential.id,
-                                                                    )?.fk_oca_bundle_url
-                                                            viewModelFactory.getPresentableCredentialUiModel(
-                                                                matchingCredential,
-                                                                identity,
-                                                                ocaBundleUrl,
-                                                            )
-                                                        }
-                                                }
-                                        },
-                                        cs,
                                     )
                                 }
                             }

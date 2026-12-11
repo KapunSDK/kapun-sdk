@@ -11,9 +11,7 @@ pub enum SymmetricError {
 impl std::fmt::Display for SymmetricError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
-            Self::InvalidOutputLength => {
-                "HKDF-SHA256 output length is invalid"
-            }
+            Self::InvalidOutputLength => "HKDF-SHA256 output length is invalid",
             Self::RandomGenerationFailed => "Failed to generate secure random bytes",
         })
     }

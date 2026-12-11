@@ -17,9 +17,9 @@ under the License.
 package org.kapunsdk
 
 import kotlinx.serialization.json.Json
+import org.kapunsdk.credentials.CredentialFormatError
 import org.kapunsdk.credentials.Mdoc
 import org.kapunsdk.credentials.Mdoc.Companion.MDOC_FORMATS
-import org.kapunsdk.credentials.SdJwtErrors
 import org.kapunsdk.credentials.get
 import org.kapunsdk.credentials.toClaimsPointer
 import org.kapunsdk.util.extensions.asArray
@@ -116,7 +116,7 @@ fun Mdoc.getVpToken(
     signer: SignatureCreator,
 ): Result<String> {
     if (!MDOC_FORMATS.contains(query.format)) {
-        return Result.failure(SdJwtErrors.InvalidFormat(query.format))
+        return Result.failure(CredentialFormatError.InvalidFormat(query.format))
     }
     val sessionTranscript =
         this.getSessionTranscript(

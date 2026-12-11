@@ -177,11 +177,7 @@ fn to_diagnostics<'a>(
                 let range = world.range(diagnostic.span)?;
                 let (line, column) = source.lines().byte_to_line_column(range.start)?;
                 Some((
-                    file_id
-                        .vpath()
-                        .as_rootless_path()
-                        .display()
-                        .to_string(),
+                    file_id.vpath().as_rootless_path().display().to_string(),
                     u32::try_from(line + 1).ok()?,
                     u32::try_from(column + 1).ok()?,
                 ))
@@ -490,9 +486,7 @@ fn is_bundled_font_path(path: &str) -> bool {
         return false;
     };
     let path = PathBuf::from(relative_path);
-    let extension = path
-        .extension()
-        .and_then(|extension| extension.to_str());
+    let extension = path.extension().and_then(|extension| extension.to_str());
     extension.is_some_and(|extension| {
         extension.eq_ignore_ascii_case("ttf")
             || extension.eq_ignore_ascii_case("otf")

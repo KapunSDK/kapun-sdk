@@ -80,7 +80,8 @@ kotlin {
             isStatic = true
 
             export(projects.kapunUtil)
-            export(projects.kapunCredentials)
+            export(projects.kapunCredentialCore)
+            export(projects.kapunWalletFormatApi)
             export(projects.kapunIssuance)
             export(projects.kapunPresentation)
             export(projects.kapunTrust)
@@ -103,13 +104,9 @@ kotlin {
 
         commonMain.dependencies {
             api(project(":kapun-util"))
-            api(project(":kapun-credentials"))
+            api(project(":kapun-credential-core"))
             api(project(":kapun-dcql"))
-            implementation(project(":kapun-dcql-bbs"))
-            implementation(project(":kapun-dcql-mdoc"))
-            implementation(project(":kapun-dcql-sdjwt"))
-            implementation(project(":kapun-dcql-w3c"))
-            implementation(project(":kapun-dcql-openbadges"))
+            api(project(":kapun-wallet-format-api"))
             implementation(project(":kapun-crypto"))
             api(project(":kapun-issuance"))
             api(project(":kapun-presentation"))
@@ -174,11 +171,29 @@ uniffi {
     generateFromLibrary()
 }
 
+val walletCargoFeatures =
+    providers
+        .gradleProperty("kapunWalletCargoFeatures")
+        .map { configuredFeatures ->
+            configuredFeatures
+                .split(',')
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+        }.orElse(emptyList())
+
+val frostCargoFeatureEnabled = walletCargoFeatures.get().any { it == "frost" || it == "backup" }
+kotlin.sourceSets.getByName("commonMain").kotlin.srcDir(
+    if (frostCargoFeatureEnabled) "src/frostMain/kotlin" else "src/defaultMain/kotlin",
+)
+
 cargo {
     packageDirectory = layout.projectDirectory.dir("rust")
     ndkVersion =
         libs.versions.android.ndk
             .get()
+    // Optional Rust wallet features can be enabled with
+    // -PkapunWalletCargoFeatures=frost or -PkapunWalletCargoFeatures=backup.
+    features.addAll(walletCargoFeatures)
 }
 
 compose.resources {

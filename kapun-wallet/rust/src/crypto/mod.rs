@@ -16,12 +16,7 @@ under the License.
 
 //! Exposing some utilities for encoding/decoding, signing and hashing.
 
-use std::sync::Arc;
-
-#[cfg(feature = "uniffi")]
-use crate::signing::NativeSigner;
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
-use ciborium::Value;
 use sha2::Digest;
 
 pub mod encryption;
@@ -43,36 +38,4 @@ pub fn sha256(bytes: &[u8]) -> Vec<u8> {
     hasher.update(bytes);
 
     hasher.finalize().to_vec()
-}
-
-/// Construct a CoseSign1 struct and signing it with the respective [NativeSigner] (usually a callback into Kotlin/Swift code).
-#[cfg(feature = "uniffi")]
-pub fn cose_sign1(
-    body_protected: Vec<u8>,
-    external_aad: Vec<u8>,
-    payload: Vec<u8>,
-    signer: Arc<dyn NativeSigner>,
-) -> anyhow::Result<Vec<u8>> {
-    let context = String::from("Signature1");
-
-    // 1. Create a Sig_structure and populate it with the appropriate
-    //    fields.
-    let sig_structure = Value::Array(vec![
-        Value::Text(context),
-        Value::Bytes(body_protected),
-        Value::Bytes(external_aad),
-        Value::Bytes(payload),
-    ]);
-
-    // 2. Create the value ToBeSigned by encoding the Sig_structure to a
-    //    byte string, using the encoding described in Section 14 (CBOR).
-    let mut to_be_signed = Vec::<u8>::new();
-    ciborium::into_writer(&sig_structure, &mut to_be_signed)?;
-
-    // 3. Call the signature creation algorithm passing in K (the key to
-    //    sign with), alg (the algorithm to sign with), and ToBeSigned (the
-    //    value to sign).
-    let signature = signer.sign_bytes(to_be_signed)?;
-
-    Ok(signature)
 }

@@ -26,8 +26,8 @@ use crate::{
 
 use super::auth::{ClientAttestation, build_pushed_authorization_request};
 
-use openid_federation::models::trust_chain::FederationRelation;
 use openid_federation::FetchConfig;
+use openid_federation::models::trust_chain::FederationRelation;
 use reqwest::Url;
 use reqwest_middleware::ClientWithMiddleware;
 use serde::{Deserialize, Serialize};

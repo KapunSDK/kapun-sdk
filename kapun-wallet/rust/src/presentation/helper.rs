@@ -16,12 +16,10 @@ under the License.
 //! Provide some helper functions in the presentation/proof process.
 
 use std::str::FromStr;
-use std::sync::Arc;
 
-use anyhow::{Context, anyhow};
+use anyhow::anyhow;
 use regex::Regex;
 use reqwest::Url;
-use sdjwt::{ExternalSigner, Holder, SpecVersion};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -30,12 +28,8 @@ use crate::ApiError;
 use crate::agents::{AgentInfo, AgentType};
 #[cfg(all(feature = "reqwest", feature = "oid4vp"))]
 use crate::get_reqwest_client;
-use crate::presentation::presentation_exchange::{
-    AuthorizationRequest, ClientIdScheme, ClientMetadataResource, PresentationDefinition,
-};
-use crate::vc::PresentableCredential;
 use kapun_crypto_rust::jwx::EncryptionParameters;
-use kapun_util_rust::{log_debug, log_warn};
+use kapun_util_rust::log_warn;
 
 /// Wrap AuthorizationRequest and AgentInfo into one struct
 pub(crate) struct ARWrapper(pub kapun_util_rust::value::Value, pub AgentInfo, pub String);
@@ -70,8 +64,17 @@ impl ARWrapper {
         {
             return Err(anyhow!("invalid scheme").into());
         }
-        let params: serde_json::Value =
+        let mut params: Value =
             serde_urlencoded::from_str(url.query().unwrap_or("")).unwrap_or_default();
+        if let Some(params) = params.as_object_mut() {
+            for value in params.values_mut() {
+                if let Value::String(encoded_json) = value {
+                    if let Ok(decoded_json) = serde_json::from_str(encoded_json) {
+                        *value = decoded_json;
+                    }
+                }
+            }
+        }
         if let Some(redirect_uri) = params.get("redirect_uri").and_then(|a| a.as_str()) {
             let data = PresentationData {
                 redirect_uri: redirect_uri.to_string(),
@@ -85,43 +88,7 @@ impl ARWrapper {
             };
             return Ok(data.fetch_authorization_request(&client).await?.into());
         }
-        log_warn!("RDDEBUG", "from_url_async try fetch");
-        if let Ok(auth_request) = url.to_string().parse::<AuthorizationRequest>() {
-            let v: kapun_util_rust::value::Value = serde_json::to_value(&auth_request)?.into();
-            return Ok(ARWrapper(
-                v,
-                AgentInfo {
-                    r#type: AgentType::Verifier {
-                        trust_chain: vec![],
-                    },
-                    name: auth_request.body.client_id.clone(),
-                    domain: auth_request.body.client_id.clone(),
-                    trust_anchor: "".to_string(),
-                    valid: auth_request.body.client_id
-                        == auth_request.body.response_uri.unwrap_or_default(),
-                    trusted: false,
-                },
-                url.to_string(),
-            ));
-        }
-
-        let presentation_definition = if let Some(presentation_definition_uri) = params
-            .get("presentation_definition_uri")
-            .and_then(|a| a.as_str())
-        {
-            let r: PresentationDefinition = client
-                .get(presentation_definition_uri)
-                .send()
-                .await?
-                .error_for_status()?
-                .json()
-                .await?;
-            Some(r)
-        } else if let Some(pd) = params.get("presentation_definition") {
-            Some(serde_json::from_value(pd.clone()).map_err(|e| anyhow!(e))?)
-        } else {
-            None
-        };
+        log_warn!("RDDEBUG", "from_url_async parsing OpenID4VP request");
         let metadata = if let Some(client_metadata_uri) =
             params.get("client_metadata_uri").and_then(|a| a.as_str())
         {
@@ -136,67 +103,26 @@ impl ARWrapper {
         } else {
             params.get("client_metadata").cloned()
         };
-        let mut auth_request = AuthorizationRequest::builder();
-        if let Some(metadata) = metadata.as_ref() {
-            if let Ok(metadata) = serde_json::from_value::<ClientMetadataResource>(metadata.clone())
-            {
-                auth_request = auth_request.client_metadata(metadata);
-            }
+        let client_id = params
+            .get("client_id")
+            .and_then(Value::as_str)
+            .ok_or(anyhow!("client_id missing"))?
+            .to_string();
+        if let (Some(params), Some(metadata)) = (params.as_object_mut(), metadata.as_ref()) {
+            params.insert("client_metadata".to_string(), metadata.clone());
         }
-        if let Some(pd) = presentation_definition {
-            auth_request = auth_request.presentation_definition(pd);
-        }
-        let auth_request = auth_request
-            .client_id(
-                params
-                    .get("client_id")
-                    .and_then(|a| a.as_str())
-                    .ok_or(anyhow!("client_id missing"))?,
-            )
-            .client_id_scheme(
-                params
-                    .get("client_id_scheme")
-                    .and_then(|a| serde_json::from_value::<ClientIdScheme>(a.clone()).ok())
-                    .ok_or(anyhow!("client_id_scheme missing"))?,
-            )
-            .state(
-                params
-                    .get("state")
-                    .and_then(|a| a.as_str())
-                    .ok_or(anyhow!("state missing"))?,
-            )
-            .response_mode(
-                params
-                    .get("response_mode")
-                    .and_then(|a| a.as_str())
-                    .ok_or(anyhow!("response_mode missing"))?,
-            )
-            .response_uri(
-                params
-                    .get("response_uri")
-                    .and_then(|a| a.as_str())
-                    .ok_or(anyhow!("response_uri missing"))?,
-            )
-            .nonce(
-                params
-                    .get("nonce")
-                    .and_then(|a| a.as_str())
-                    .ok_or(anyhow!("nonce missing"))?,
-            )
-            .build()
-            .map_err(|e| anyhow!(e))?;
         let name = metadata
             .as_ref()
             .and_then(|a| a.get("client_name"))
             .and_then(|a| a.as_str())
             .map(|a| a.to_string())
-            .unwrap_or(String::from(
-                params
-                    .get("client_id")
-                    .and_then(|a| a.as_str())
-                    .unwrap_or(""),
-            ));
-        let v: kapun_util_rust::value::Value = serde_json::to_value(&auth_request)?.into();
+            .unwrap_or(String::from(client_id.as_str()));
+        let response_uri = params
+            .get("response_uri")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        let v: kapun_util_rust::value::Value = params.into();
         Ok(ARWrapper(
             v.clone(),
             AgentInfo {
@@ -204,10 +130,9 @@ impl ARWrapper {
                     trust_chain: vec![],
                 },
                 name,
-                domain: auth_request.body.client_id.clone(),
+                domain: client_id.clone(),
                 trust_anchor: "".to_string(),
-                valid: auth_request.body.client_id
-                    == auth_request.body.response_uri.unwrap_or_default(),
+                valid: client_id == response_uri,
                 trusted: false,
             },
             url.to_string(),
@@ -257,37 +182,23 @@ impl PresentationData {
 }
 
 #[cfg_attr(feature = "uniffi", uniffi::export)]
-pub fn encrypt_submission(
+pub fn encrypt_vp_token_response(
     vp_token: kapun_util_rust::value::Value,
-    submission: kapun_util_rust::value::Value,
     mdoc_generated_nonce: String,
     nonce: Vec<u8>,
     state: Option<String>,
     metadata: kapun_util_rust::value::Value,
 ) -> Result<String, ApiError> {
-    log_warn!("PEX", "start encryption");
+    log_warn!("OID4VP", "Encrypting vp_token response");
     let encrypter = EncryptionParameters::try_from(&metadata).map_err(|error| anyhow!(error))?;
     let object = if let Some(state) = state {
-        if submission.is_null() {
-            json!({
-                "vp_token": vp_token,
-                "state" : state
-            })
-        } else {
-            json!({
-                "vp_token": vp_token,
-                "presentation_submission": submission,
-                "state" : state
-            })
-        }
-    } else if submission.is_null() {
         json!({
-            "vp_token": vp_token
+            "vp_token": vp_token,
+            "state" : state
         })
     } else {
         json!({
-            "vp_token": vp_token,
-            "presentation_submission": submission
+            "vp_token": vp_token
         })
     }
     .as_object()
@@ -302,206 +213,6 @@ pub fn encrypt_submission(
         )
         .map_err(|error| anyhow!(error))?;
     Ok(response)
-}
-
-/// Create a submission using the format agnostic version.
-pub(super) fn create_submission(
-    nonce: String,
-    audience: String,
-    presentation_definition: &kapun_util_rust::value::Value,
-    credential: &PresentableCredential,
-    external_signer: Arc<dyn ExternalSigner>,
-    requires_cryptographic_binding: bool,
-) -> Result<String, ApiError> {
-    let sd_jwt = &credential.credential.payload;
-
-    let mut jwt_presentation = Holder::presentation_with_nonce(sd_jwt, Some(nonce.clone()))
-        .context("Could not generate presentation")?;
-
-    // Only perform device binding if cryptographic holder binding is required
-    if requires_cryptographic_binding {
-        jwt_presentation
-            .device_binding(&audience, external_signer.clone(), &external_signer.alg())
-            .context("device binding failed")?;
-        log_warn!("PRESENTATION", "Applied cryptographic device binding");
-    } else {
-        log_warn!(
-            "PRESENTATION",
-            "Skipped cryptographic device binding - claim-based binding"
-        );
-    }
-    jwt_presentation.redact_all().context("redact all failed")?;
-
-    let input_descriptors = presentation_definition
-        .get("input_descriptors")
-        .and_then(|a| a.as_array())
-        .ok_or(anyhow!("No input descriptors"))?;
-    let input_descriptor = input_descriptors
-        .iter()
-        .find(|input_descriptor| {
-            input_descriptor
-                .get("id")
-                .and_then(|a| a.as_str())
-                .map(|a| a == &credential.response_id)
-                .unwrap_or(false)
-        })
-        .ok_or(anyhow!("No input descriptors"))?;
-
-    let transaction_data = input_descriptor
-        .get("transaction_data")
-        .and_then(|a| a.as_array())
-        .map(|a| {
-            a.iter()
-                .flat_map(|v| v.as_str().map(|s| s.to_owned()))
-                .collect::<Vec<_>>()
-        });
-
-    for field in input_descriptor
-        .get("constraints")
-        .and_then(|a| a.get("fields"))
-        .and_then(|a| a.as_array())
-        .ok_or(anyhow!("No fields"))?
-    {
-        let Some(path) = field.get("path").and_then(|a| a.as_array()) else {
-            continue;
-        };
-        for p in path {
-            let Some(p) = p.as_str() else { continue };
-            let p = transform_disclosure_path(p);
-            log_debug!("PEX", &format!("Disclosing: {p}"));
-            jwt_presentation.disclose(&p).context("Disclosing failed")?;
-        }
-    }
-    if let Some(transaction_data) = transaction_data.clone() {
-        jwt_presentation
-            .with_transaction_data(transaction_data, SpecVersion::PotentialUc5)
-            .context("Transaction data failed")?;
-    }
-    let vp_token = match jwt_presentation.build() {
-        Ok(token) => token,
-        Err(sdjwt::Error::SigningFailed(msg)) if msg == "InvalidSecret" => {
-            return Err(ApiError::Signing(crate::error::SigningError::InvalidSecret));
-        }
-        Err(e) => return Err(anyhow!(e).into()),
-    };
-    Ok(vp_token)
-}
-
-// /// Submit the presentation to the verifier backend.
-// pub(super) async fn submit_submission(
-//     client: &reqwest::Client,
-//     submission: Oid4vpParams,
-//     response_uri: &str,
-//     state: Option<String>,
-//     use_https: bool,
-//     _mdoc_generated_nonce: String,
-// ) -> Result<Option<String>, ApiError> {
-//     let data = match submission {
-//         Oid4vpParams::Params {
-//             vp_token,
-//             presentation_submission,
-//         } => {
-//             if let Some(state) = state {
-//                 json!({
-//                     "vp_token": vp_token,
-//                     "presentation_submission": serde_json::to_string(&presentation_submission).map_err(|e| anyhow!(e))?,
-//                     "state": state,
-//                     // "mdoc_generated_nonce": mdoc_generated_nonce
-//                 })
-//             } else {
-//                 json!({
-//                     "vp_token": vp_token,
-//                     "presentation_submission": serde_json::to_string(&presentation_submission).map_err(|e| anyhow!(e))?,
-//                     // "mdoc_generated_nonce": mdoc_generated_nonce
-//                 })
-//             }
-//         }
-//         Oid4vpParams::Jwt { response } => {
-//             json!({
-//                 "response": response
-//             })
-//         }
-//     };
-//
-//     let url = if use_https {
-//         if response_uri.starts_with("https") {
-//             response_uri.to_string()
-//         } else {
-//             format!("https://{response_uri}")
-//         }
-//     } else {
-//         format!("http://{response_uri}")
-//     };
-//
-//     let resp = client.post(url).form(&data).send().await?;
-//
-//     if !resp.status().is_success() {
-//         let reason = resp.text().await?;
-//         return Err(anyhow::anyhow!("Submission failed due to: {reason}").into());
-//     }
-//
-//     if let Ok(json) = resp.json::<serde_json::Value>().await {
-//         Ok(json
-//             .get("redirect_uri")
-//             .and_then(|a| a.as_str())
-//             .map(|a| a.to_string()))
-//     } else {
-//         Ok(None)
-//     }
-// }
-
-#[cfg_attr(feature = "uniffi", uniffi::export(async_runtime = "tokio"))]
-#[allow(clippy::unwrap_used, clippy::expect_used)]
-#[cfg(test)]
-pub async fn start_test_presentation(base_url: String) -> String {
-    let data = json!({
-        "client_id" : "verifier.example.invalid",
-        "nonce": "tests-nonce",
-        "name": "Sample credential request",
-        "purpose": "API tests",
-        "input_descriptors": [
-            {
-                "id": "some credential",
-                "name": "sample input descriptor",
-                "purpose": "API tests",
-                "group": ["A"],
-                "format" : ["dc+sd-jwt"],
-                "fields": [{
-                    "path": [ "$.given_name" ],
-                    "name": "sample input descriptor field",
-                    "purpose": "API tests",
-                    "optional": false
-                }]
-            }
-        ],
-        "submission_requirements": [
-            {
-                "name": "sample submission requirement",
-                "purpose": "API tests",
-                "rule": "pick",
-                "count": 1,
-                "from": "A"
-            }
-        ]
-    })
-    .to_string();
-    let data = json!({
-        "credentialRequest": data
-    });
-
-    let client = get_reqwest_client().build().unwrap();
-    let resp = client
-        .post(format!("{base_url}/v1/verifier/par"))
-        .form(&data)
-        .send()
-        .await
-        .unwrap()
-        .json::<Value>()
-        .await
-        .unwrap();
-    println!("{resp}");
-
-    resp["requestUri"].as_str().unwrap().to_string()
 }
 
 /// Use a originally jsonpath disclosure_path and transform it to a normalized version.

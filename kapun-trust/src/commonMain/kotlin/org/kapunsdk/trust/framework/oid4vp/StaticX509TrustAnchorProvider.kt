@@ -20,6 +20,7 @@ import io.ktor.util.decodeBase64Bytes
 import org.kapunsdk.trust.framework.X509TrustAnchorProvider
 import uniffi.kapun_crypto_rust.X509Certificate
 import uniffi.kapun_crypto_rust.extractCerts
+import uniffi.kapun_crypto_rust.verifyChainWithTrustAnchors
 
 class StaticX509TrustAnchorProvider : X509TrustAnchorProvider {
     private val trustAnchors: MutableList<X509Certificate> =
@@ -51,18 +52,25 @@ class StaticX509TrustAnchorProvider : X509TrustAnchorProvider {
     }
 
     override fun verifyChain(certs: List<X509Certificate>): Boolean {
-        val newCerts = certs.toMutableList()
-        val root = newCerts.lastOrNull() ?: return false
-        // is it a trust anchor?
-        if (!trustAnchors.any { it.originalCert.contentEquals(root.originalCert) }) {
-            val newRoot = trustAnchors.firstOrNull { it.subject == root.issuer } ?: return false
-            newCerts.add(newRoot)
+        val root = certs.lastOrNull() ?: return false
+        return trustAnchors.any { trustAnchor ->
+            val chain = certs.toMutableList()
+            when {
+                trustAnchor.originalCert.contentEquals(root.originalCert) -> Unit
+                trustAnchor.subject == root.issuer -> chain.add(trustAnchor)
+                else -> return@any false
+            }
+
+            // An explicitly configured trust anchor is authoritative. Verify the supplied
+            // chain against that anchor instead of relying on the crypto crate's default roots.
+            if (chain.size == 1) {
+                true
+            } else {
+                runCatching {
+                    verifyChainWithTrustAnchors(chain, listOf(trustAnchor))
+                }.getOrNull() ?: false
+            }
         }
-        // if it is the root certificate, the chain is valid (as we trust the root)
-        if (newCerts.size == 1) {
-            return true
-        }
-        return runCatching { uniffi.kapun_crypto_rust.verifyChain(newCerts) }.getOrNull() ?: false
     }
 
     override fun getRoot(certs: List<X509Certificate>): X509Certificate? {
