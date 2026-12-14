@@ -23,6 +23,7 @@ use sha2::Digest;
 
 pub mod eddsa;
 pub mod multihash;
+pub mod provider;
 pub mod signing;
 pub mod x509;
 
