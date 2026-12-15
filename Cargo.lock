@@ -2932,7 +2932,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3787,7 +3787,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "itertools 0.14.0",
- "josekit",
+ "josekit 0.11.0 (git+https://github.com/heidiverse/josekit-rs.git)",
  "kapun-x509 0.1.0 (git+https://github.com/KapunSDK/kapun-sdk.git)",
  "serde",
  "serde_json",
@@ -4740,7 +4740,52 @@ dependencies = [
 [[package]]
 name = "josekit"
 version = "0.11.0"
-source = "git+https://github.com/heidiverse/josekit-rs.git#d8659fa1eb1331f4f009da736d21f9f61090715e"
+source = "git+https://github.com/heidiverse/josekit-rs.git?rev=57172d1973c540a99f624be8a2c5d63210ef18d8#57172d1973c540a99f624be8a2c5d63210ef18d8"
+dependencies = [
+ "aes 0.8.4",
+ "aes-gcm 0.10.3",
+ "aes-kw",
+ "anyhow",
+ "base64 0.22.1",
+ "base64ct",
+ "cbc 0.1.2",
+ "crypto-bigint 0.7.11",
+ "crypto-primes",
+ "cx448",
+ "der 0.8.3",
+ "ed25519-dalek 3.0.0",
+ "flate2",
+ "getrandom 0.2.17",
+ "getrandom 0.3.4",
+ "hmac 0.13.0",
+ "k256",
+ "kapun-crypto-provider",
+ "ml-dsa",
+ "p256 0.13.2",
+ "p384",
+ "p521",
+ "pbkdf2 0.13.0",
+ "pem",
+ "pkcs1 0.8.0-rc.4",
+ "pkcs8 0.11.0",
+ "rand 0.10.4",
+ "regex",
+ "rsa 0.10.0-rc.18",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2 0.11.3",
+ "signature 3.0.0",
+ "spki 0.8.0",
+ "thiserror 2.0.21",
+ "time",
+ "x25519-dalek 2.0.1",
+]
+
+[[package]]
+name = "josekit"
+version = "0.11.0"
+source = "git+https://github.com/heidiverse/josekit-rs.git#57172d1973c540a99f624be8a2c5d63210ef18d8"
 dependencies = [
  "aes 0.8.4",
  "aes-gcm 0.10.3",
@@ -5100,7 +5145,7 @@ dependencies = [
  "ed25519-dalek 2.2.0",
  "heidi-jwt",
  "hkdf 0.12.4",
- "josekit",
+ "josekit 0.11.0 (git+https://github.com/heidiverse/josekit-rs.git?rev=57172d1973c540a99f624be8a2c5d63210ef18d8)",
  "kapun-util-rust",
  "kapun-x509 0.1.0",
  "multibase",
@@ -5288,7 +5333,7 @@ dependencies = [
  "anyhow",
  "base64 0.22.1",
  "heidi-jwt",
- "josekit",
+ "josekit 0.11.0 (git+https://github.com/heidiverse/josekit-rs.git?rev=57172d1973c540a99f624be8a2c5d63210ef18d8)",
  "kapun-util-rust",
  "openid-federation",
  "reqwest 0.11.27",
@@ -5341,7 +5386,7 @@ dependencies = [
  "hkdf 0.12.4",
  "http 0.2.12",
  "is_empty",
- "josekit",
+ "josekit 0.11.0 (git+https://github.com/heidiverse/josekit-rs.git?rev=57172d1973c540a99f624be8a2c5d63210ef18d8)",
  "jsonpath_lib",
  "jsonschema",
  "kapun-credential-core-rust",
@@ -5404,7 +5449,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "flate2",
- "josekit",
+ "josekit 0.11.0 (git+https://github.com/heidiverse/josekit-rs.git)",
  "kapun-crypto-provider",
  "kapun-util-rust",
  "p12",
@@ -5443,7 +5488,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "clap",
- "josekit",
+ "josekit 0.11.0 (git+https://github.com/heidiverse/josekit-rs.git?rev=57172d1973c540a99f624be8a2c5d63210ef18d8)",
  "kapun-x509 0.1.0",
  "oid-registry",
  "pem",
@@ -6234,7 +6279,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -8204,7 +8249,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -9564,7 +9609,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -11314,7 +11359,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.48.0",
 ]
 
 [[package]]
@@ -11681,6 +11726,7 @@ dependencies = [
  "indexmap 2.14.2",
  "inout 0.1.4",
  "itertools 0.10.5",
+ "josekit 0.11.0 (git+https://github.com/heidiverse/josekit-rs.git?rev=57172d1973c540a99f624be8a2c5d63210ef18d8)",
  "json-ld",
  "json-ld-core",
  "lazy_static",
@@ -11742,7 +11788,9 @@ dependencies = [
  "uniffi_core",
  "url",
  "uuid",
+ "windows-sys 0.48.0",
  "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
  "windows-sys 0.61.2",
  "x509-parser",
  "yoke 0.8.4",

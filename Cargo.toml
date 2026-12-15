@@ -49,7 +49,7 @@ jsonschema = { version = "0.17", default-features = false }
 openid-federation = { git = "https://github.com/heidiverse/openid-federation.git", branch = "main" }
 rand_core = { version = "0.6.4", features = ["getrandom"] }
 ark-serialize = "0.4.2"
-josekit = { git = "https://github.com/heidiverse/josekit-rs.git", default-features = false, features = [
+josekit = { git = "https://github.com/heidiverse/josekit-rs.git", rev = "57172d1973c540a99f624be8a2c5d63210ef18d8", default-features = false, features = [
     "rustcrypto",
 ]}
 
