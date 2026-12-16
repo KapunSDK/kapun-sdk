@@ -3819,7 +3819,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 [[package]]
 name = "heidi-jwt"
 version = "0.1.2"
-source = "git+https://github.com/heidiverse/heidi-jwt#4bc2d265982b689170801441a21262453bfcb70c"
+source = "git+https://github.com/heidiverse/heidi-jwt#9339bc0894a0b5eceaa3fbfbb6058e20eb0f7846"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4797,7 +4797,7 @@ dependencies = [
  "base64 0.22.1",
  "base64ct",
  "cbc 0.1.2",
- "crypto-bigint 0.7.11",
+ "crypto-bigint 0.7.12",
  "crypto-primes",
  "cx448",
  "der 0.8.3",
@@ -4816,7 +4816,7 @@ dependencies = [
  "pem",
  "pkcs1 0.8.0-rc.4",
  "pkcs8 0.11.0",
- "rand 0.10.4",
+ "rand 0.10.5",
  "regex",
  "rsa 0.10.0-rc.18",
  "serde",
@@ -11760,6 +11760,7 @@ dependencies = [
  "bumpalo",
  "byteorder",
  "camino",
+ "cc",
  "chrono",
  "cipher 0.4.4",
  "crc32fast",
@@ -11815,6 +11816,7 @@ dependencies = [
  "num-rational",
  "num-traits",
  "oid-registry",
+ "once_cell",
  "openssl",
  "openssl-sys",
  "p256 0.13.2",
@@ -11832,6 +11834,8 @@ dependencies = [
  "reqwest 0.11.27",
  "ring",
  "rustix",
+ "rustls 0.23.48",
+ "rustls-webpki 0.103.17",
  "scopeguard",
  "security-framework-sys",
  "semver",
