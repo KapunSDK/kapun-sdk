@@ -30,15 +30,18 @@ bitflags = { version = "2", default-features = false, features = ["serde"] }
 bumpalo = { version = "3", features = ["boxed", "collections"] }
 byteorder = { version = "1", features = ["i128"] }
 camino = { version = "1", default-features = false, features = ["serde1"] }
+cbc = { version = "0.1", features = ["alloc"] }
 chrono = { version = "0.4" }
 cipher = { version = "0.4", default-features = false, features = ["alloc", "block-padding", "zeroize"] }
 crc32fast = { version = "1" }
-crypto-common = { version = "0.1", default-features = false, features = ["getrandom", "std"] }
+crypto-common-6f8ce4dd05d13bba = { package = "crypto-common", version = "0.2", default-features = false, features = ["getrandom"] }
+crypto-common-c65f7effa3be6d31 = { package = "crypto-common", version = "0.1", default-features = false, features = ["getrandom", "std"] }
 curve25519-dalek = { version = "4", features = ["digest", "rand_core"] }
 data-encoding = { version = "2" }
 der = { version = "0.8", default-features = false, features = ["derive", "flagset", "oid", "pem", "std"] }
 digest-274715c4dabd11b0 = { package = "digest", version = "0.9", default-features = false, features = ["std"] }
 digest-93f6ce9d446188ac = { package = "digest", version = "0.10", features = ["mac", "oid", "std"] }
+digest-a6292c17cd707f01 = { package = "digest", version = "0.11", features = ["alloc", "mac", "oid", "rand_core"] }
 either = { version = "1", features = ["use_std"] }
 enum-ordinalize = { version = "4" }
 ff = { version = "0.13", features = ["derive"] }
@@ -59,6 +62,7 @@ hkdf = { version = "0.12", default-features = false, features = ["std"] }
 hmac = { version = "0.12", default-features = false, features = ["reset", "std"] }
 http = { version = "1" }
 httparse = { version = "1" }
+hybrid-array = { version = "0.4", default-features = false, features = ["alloc", "ctutils", "extra-sizes"] }
 idna = { version = "1" }
 indexmap = { version = "2", features = ["serde"] }
 inout = { version = "0.1", default-features = false, features = ["block-padding"] }
@@ -93,6 +97,7 @@ serde = { version = "1", features = ["alloc", "derive"] }
 serde_core = { version = "1", features = ["alloc"] }
 serde_json = { version = "1", features = ["preserve_order", "unbounded_depth"] }
 serdect = { version = "0.2" }
+sha1 = { version = "0.11" }
 sha2 = { version = "0.10" }
 sha3 = { version = "0.10" }
 signature = { version = "3", default-features = false, features = ["alloc", "digest", "rand_core"] }
@@ -121,7 +126,7 @@ zerovec = { version = "0.11", default-features = false, features = ["alloc", "de
 [build-dependencies]
 camino = { version = "1", default-features = false, features = ["serde1"] }
 crc32fast = { version = "1" }
-crypto-common = { version = "0.1", default-features = false, features = ["getrandom", "std"] }
+crypto-common-c65f7effa3be6d31 = { package = "crypto-common", version = "0.1", default-features = false, features = ["getrandom", "std"] }
 data-encoding = { version = "2" }
 digest-274715c4dabd11b0 = { package = "digest", version = "0.9", default-features = false, features = ["std"] }
 digest-93f6ce9d446188ac = { package = "digest", version = "0.10", features = ["mac", "oid", "std"] }

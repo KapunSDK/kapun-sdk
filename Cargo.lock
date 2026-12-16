@@ -3788,7 +3788,7 @@ dependencies = [
  "chrono",
  "itertools 0.14.0",
  "josekit 0.11.0 (git+https://github.com/heidiverse/josekit-rs.git)",
- "kapun-x509 0.1.0 (git+https://github.com/KapunSDK/kapun-sdk.git)",
+ "kapun-x509",
  "serde",
  "serde_json",
  "tracing",
@@ -5147,7 +5147,7 @@ dependencies = [
  "hkdf 0.12.4",
  "josekit 0.11.0 (git+https://github.com/heidiverse/josekit-rs.git?rev=57172d1973c540a99f624be8a2c5d63210ef18d8)",
  "kapun-util-rust",
- "kapun-x509 0.1.0",
+ "kapun-x509",
  "multibase",
  "oid-registry",
  "p256 0.13.2",
@@ -5287,6 +5287,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "kapun-network-config"
+version = "0.1.0"
+
+[[package]]
 name = "kapun-pdf-rust"
 version = "0.1.0"
 dependencies = [
@@ -5350,6 +5354,7 @@ dependencies = [
  "chrono",
  "ciborium",
  "flate2",
+ "kapun-network-config",
  "libc",
  "openid-federation",
  "p256 0.13.2",
@@ -5401,7 +5406,7 @@ dependencies = [
  "kapun-presentation-rust",
  "kapun-trust-rust",
  "kapun-util-rust",
- "kapun-x509 0.1.0",
+ "kapun-x509",
  "lazy_static",
  "libc",
  "lipsum",
@@ -5451,7 +5456,7 @@ dependencies = [
  "flate2",
  "josekit 0.11.0 (git+https://github.com/heidiverse/josekit-rs.git)",
  "kapun-crypto-provider",
- "kapun-util-rust",
+ "kapun-network-config",
  "p12",
  "pem",
  "rand 0.8.8",
@@ -5468,28 +5473,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "kapun-x509"
-version = "0.1.0"
-source = "git+https://github.com/KapunSDK/kapun-sdk.git#a3d55dbb20f8cb4c387e51ad3ac1b86aba913ea2"
-dependencies = [
- "kapun-crypto-provider",
- "rand 0.8.8",
- "sha2 0.10.9",
- "signature 3.0.0",
- "simple_x509",
- "tracing",
- "whitespace-sifter",
- "x509-parser",
-]
-
-[[package]]
 name = "kapun-x509-cli"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "clap",
  "josekit 0.11.0 (git+https://github.com/heidiverse/josekit-rs.git?rev=57172d1973c540a99f624be8a2c5d63210ef18d8)",
- "kapun-x509 0.1.0",
+ "kapun-x509",
  "oid-registry",
  "pem",
  "rsa 0.10.0-rc.18",
@@ -11686,14 +11676,17 @@ dependencies = [
  "bumpalo",
  "byteorder",
  "camino",
+ "cbc 0.1.2",
  "chrono",
  "cipher 0.4.4",
  "crc32fast",
  "crypto-common 0.1.7",
+ "crypto-common 0.2.2",
  "curve25519-dalek 4.1.3",
  "data-encoding",
  "der 0.8.3",
  "digest 0.10.7",
+ "digest 0.11.3",
  "digest 0.9.0",
  "displaydoc",
  "either",
@@ -11719,6 +11712,7 @@ dependencies = [
  "hmac 0.12.1",
  "http 1.6.0",
  "httparse",
+ "hybrid-array",
  "hyper 0.14.32",
  "hyper 1.13.0",
  "hyper-util",
@@ -11765,6 +11759,7 @@ dependencies = [
  "serde_core",
  "serde_json",
  "serdect 0.2.0",
+ "sha1 0.11.0",
  "sha2 0.10.9",
  "sha3",
  "signature 3.0.0",

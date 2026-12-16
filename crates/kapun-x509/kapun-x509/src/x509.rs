@@ -461,10 +461,10 @@ pub fn check_revocation(cert: &x509_parser::prelude::X509Certificate) -> Result<
     // Fetch the revocation list using the same opt-in TLS policy as the SDK's other Rust
     // networking paths. Certificate validation remains enabled by default.
     let mut config = ureq::Agent::config_builder();
-    if let Some(user_agent) = kapun_util_rust::network::user_agent() {
+    if let Some(user_agent) = kapun_network_config::user_agent() {
         config = config.user_agent(user_agent);
     }
-    if kapun_util_rust::network::untrusted_tls_allowed() {
+    if kapun_network_config::untrusted_tls_allowed() {
         config = config.tls_config(
             ureq::tls::TlsConfig::builder()
                 .disable_verification(true)
