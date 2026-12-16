@@ -21,6 +21,7 @@ members = [
     "crates/kapun-x509/kapun-x509",
     "crates/kapun-x509/kapun-x509-cli",
     "crates/kapun-crypto-provider",
+    "crates/kapun-network-config",
     "workspace-hack",
 ]
 [workspace.dependencies]
@@ -51,7 +52,7 @@ rand_core = { version = "0.6.4", features = ["getrandom"] }
 ark-serialize = "0.4.2"
 josekit = { git = "https://github.com/heidiverse/josekit-rs.git", rev = "57172d1973c540a99f624be8a2c5d63210ef18d8", default-features = false, features = [
     "rustcrypto",
-]}
+] }
 
 zkp-util = { path = "crates/zkp-util" }
 rdf-util = { path = "crates/rdf-util" }
@@ -84,10 +85,12 @@ debug = false
 zkp-util = { path = "crates/zkp-util" }
 rdf-util = { path = "crates/rdf-util" }
 
-# Keep the transferred x509/josekit dependencies on the workspace crypto-provider
-# implementation so provider traits remain identical across the dependency graph.
+# josekit, heidi-jwt and next-gen-signatures depend on crates of this repository through Git.
+# Point them at the workspace copies, so the graph holds one copy of each and the provider
+# traits remain identical across it.
 [patch."https://github.com/KapunSDK/kapun-sdk.git"]
 kapun-crypto-provider = { path = "crates/kapun-crypto-provider" }
+kapun-x509 = { path = "crates/kapun-x509/kapun-x509" }
 zkp-util = { path = "crates/zkp-util" }
 rdf-util = { path = "crates/rdf-util" }
 

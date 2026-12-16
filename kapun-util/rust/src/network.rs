@@ -14,13 +14,9 @@ specific language governing permissions and limitations
 under the License.
  */
 
-use std::sync::{
-    atomic::{AtomicBool, Ordering},
-    Mutex,
-};
-
-static ALLOW_UNTRUSTED_TLS: AtomicBool = AtomicBool::new(false);
-static USER_AGENT: Mutex<Option<String>> = Mutex::new(None);
+// The settings live in kapun-network-config so that kapun-x509 can read them without a
+// dependency cycle; this module re-exports them and exports the setters to the host languages.
+pub use kapun_network_config::{untrusted_tls_allowed, user_agent};
 
 /// Fetch configurations used by SDK-owned OpenID Federation requests.
 pub struct SdkDefaultConfig;
@@ -48,21 +44,11 @@ impl openid_federation::FetchConfig for SdkNoVerifyConfig {
 /// disabled unless the user explicitly opted into untrusted connections.
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn set_untrusted_tls(allow: bool) {
-    ALLOW_UNTRUSTED_TLS.store(allow, Ordering::Relaxed);
-}
-
-pub fn untrusted_tls_allowed() -> bool {
-    ALLOW_UNTRUSTED_TLS.load(Ordering::Relaxed)
+    kapun_network_config::set_untrusted_tls(allow);
 }
 
 /// Configure the user-agent for SDK-owned Rust HTTP clients.
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn set_user_agent(user_agent: Option<String>) {
-    if let Ok(mut current) = USER_AGENT.lock() {
-        *current = user_agent;
-    }
-}
-
-pub fn user_agent() -> Option<String> {
-    USER_AGENT.lock().ok().and_then(|current| current.clone())
+    kapun_network_config::set_user_agent(user_agent);
 }

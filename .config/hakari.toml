@@ -37,7 +37,8 @@ platforms = [
 # exact-versions = true
 
 # Other repositories depend on these crates through Git (josekit and heidi-jwt on
-# kapun-crypto-provider and kapun-x509, next-gen-signatures on zkp-util and rdf-util). If they
+# kapun-crypto-provider and kapun-x509, and through kapun-x509 on kapun-network-config;
+# next-gen-signatures on zkp-util and rdf-util). If they
 # depended on workspace-hack, every downstream build would pull in the dependencies of the whole
 # SDK, with all their features. Their dependencies are still unified in the SDK's builds, because
 # the module crates that use them depend on workspace-hack.
@@ -46,6 +47,7 @@ platforms = [
 [final-excludes]
 workspace-members = [
     "kapun-crypto-provider",
+    "kapun-network-config",
     "kapun-x509",
     "zkp-util",
     "rdf-util",
