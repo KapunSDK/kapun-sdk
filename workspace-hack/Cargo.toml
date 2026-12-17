@@ -66,7 +66,6 @@ hybrid-array = { version = "0.4", default-features = false, features = ["alloc",
 idna = { version = "1" }
 indexmap = { version = "2", features = ["serde"] }
 inout = { version = "0.1", default-features = false, features = ["block-padding"] }
-itertools = { version = "0.10", default-features = false, features = ["use_std"] }
 josekit = { git = "https://github.com/heidiverse/josekit-rs.git", rev = "57172d1973c540a99f624be8a2c5d63210ef18d8", default-features = false, features = ["kapun-provider", "legacy-crypto", "pqc", "rustcrypto"] }
 json-ld = { version = "0.21", default-features = false, features = ["reqwest"] }
 json-ld-core = { version = "0.21", features = ["reqwest"] }
