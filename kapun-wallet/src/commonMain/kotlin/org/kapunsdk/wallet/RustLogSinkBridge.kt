@@ -10,10 +10,10 @@ import org.kapunsdk.util.log.bridgeRustLogsToKotlin
  * own UniFFI callback vtable.
  */
 private object ComponentRustLogSink :
-    org.kapunsdk.crypto.LogSink,
-    org.kapunsdk.issuance.LogSink,
-    org.kapunsdk.dcql.LogSink,
-    org.kapunsdk.wallet.LogSink {
+    org.kapunsdk.crypto.RustLogSink,
+    org.kapunsdk.issuance.RustLogSink,
+    org.kapunsdk.dcql.RustLogSink,
+    org.kapunsdk.wallet.RustLogSink {
     override fun log(
         priority: LogPriority,
         tag: String,

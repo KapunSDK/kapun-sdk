@@ -21,7 +21,7 @@ import org.kapunsdk.SdJwtParser
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.toJson
 import org.kapunsdk.dcql.registerMatcher
-import org.kapunsdk.dcql.sdjwt.LogSink
+import org.kapunsdk.dcql.sdjwt.RustLogSink
 import org.kapunsdk.dcql.sdjwt.registerLogSink
 import org.kapunsdk.getVpToken
 import org.kapunsdk.trustedAuthority.AkiAuthorityMatcher
@@ -94,7 +94,7 @@ object SdJwtWalletFormat : WalletCredentialFormatProvider {
     }
 }
 
-private object SdJwtRustLogSink : LogSink {
+private object SdJwtRustLogSink : RustLogSink {
     override fun log(
         priority: LogPriority,
         tag: String,

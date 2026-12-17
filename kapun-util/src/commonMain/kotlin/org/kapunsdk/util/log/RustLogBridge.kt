@@ -16,8 +16,8 @@ under the License.
 
 package org.kapunsdk.util.log
 
+import org.kapunsdk.util.RustLogSink
 import org.kapunsdk.util.LogPriority as RustLogPriority
-import org.kapunsdk.util.LogSink as RustLogSink
 import org.kapunsdk.util.clearLogSink as clearRustLogSink
 import org.kapunsdk.util.registerLogSink as registerRustLogSink
 
