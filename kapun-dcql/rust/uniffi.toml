@@ -1,4 +1,4 @@
-package_name = "uniffi.kapun_dcql_rust"
+package_name = "org.kapunsdk.dcql"
 generate_serializable_records = true
 generate_immutable_records = true
 skip_serializer_for = [

@@ -28,11 +28,20 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.kapunsdk.credentials.JwkThumbprint
+import org.kapunsdk.credentials.core.SignatureCreator
+import org.kapunsdk.credentials.core.VerifiableCredential
+import org.kapunsdk.credentials.core.generateNonce
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
 import org.kapunsdk.credentials.models.credential.CredentialModel
 import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.models.metadata.KeyAssurance
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
+import org.kapunsdk.crypto.sha256Rs
+import org.kapunsdk.dcql.ClaimsQuery
+import org.kapunsdk.dcql.DcqlQuery
+import org.kapunsdk.dcql.parseCredential
+import org.kapunsdk.dcql.selectParsedCredentialsWithInfo
+import org.kapunsdk.presentation.PresentableCredential
 import org.kapunsdk.presentation.request.PresentationRequest
 import org.kapunsdk.presentation.request.VersionedPresentationRequest
 import org.kapunsdk.presentation.request.model.DocumentDigest
@@ -41,8 +50,11 @@ import org.kapunsdk.presentation.request.model.TransactionData
 import org.kapunsdk.presentation.request.model.TransactionType
 import org.kapunsdk.proximity.documents.DocumentRequest
 import org.kapunsdk.serializeCredential
+import org.kapunsdk.util.Value
+import org.kapunsdk.util.encodeCbor
 import org.kapunsdk.util.extensions.*
 import org.kapunsdk.util.log.Logger
+import org.kapunsdk.wallet.*
 import org.kapunsdk.wallet.credentials.metadata.toKeyAssurance
 import org.kapunsdk.wallet.credentials.presentation.AuthorizationRequestDiagnostics
 import org.kapunsdk.wallet.credentials.presentation.DcqlMismatchInfo
@@ -57,18 +69,6 @@ import org.kapunsdk.wallet.formats.WalletProximityPresentationInput
 import org.kapunsdk.wallet.formats.WalletProximityRequestedItem
 import org.kapunsdk.wallet.process.legacy.presentation.PresentationWorkflow
 import org.kapunsdk.wallet.process.presentation.models.TransactionDataWrapper
-import uniffi.kapun_credential_core_rust.SignatureCreator
-import uniffi.kapun_credential_core_rust.VerifiableCredential
-import uniffi.kapun_credential_core_rust.generateNonce
-import uniffi.kapun_crypto_rust.sha256Rs
-import uniffi.kapun_dcql_rust.ClaimsQuery
-import uniffi.kapun_dcql_rust.DcqlQuery
-import uniffi.kapun_dcql_rust.parseCredential
-import uniffi.kapun_dcql_rust.selectParsedCredentialsWithInfo
-import uniffi.kapun_presentation_rust.PresentableCredential
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_util_rust.encodeCbor
-import uniffi.kapun_wallet_rust.*
 import kotlin.collections.set
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -745,7 +745,7 @@ data class CredentialSetOptionsKt(
         val credentialOptions: List<DisclosureKt>,
     ) {
         data class DisclosureKt(
-            val selectedCredential: uniffi.kapun_dcql_rust.Credential,
+            val selectedCredential: org.kapunsdk.dcql.Credential,
             val selectedVerifiableCredential: VerifiableCredential,
         )
     }

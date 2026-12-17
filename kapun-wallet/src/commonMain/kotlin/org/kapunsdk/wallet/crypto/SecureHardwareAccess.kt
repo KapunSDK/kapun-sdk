@@ -16,10 +16,10 @@ under the License.
 
 package org.kapunsdk.wallet.crypto
 
+import org.kapunsdk.wallet.NativeSigner
 import org.kapunsdk.wallet.crypto.factories.HardwareSignerFactory
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
-import uniffi.kapun_wallet_rust.NativeSigner
 
 class SecureHardwareAccess(
     private val factory: HardwareSignerFactory,

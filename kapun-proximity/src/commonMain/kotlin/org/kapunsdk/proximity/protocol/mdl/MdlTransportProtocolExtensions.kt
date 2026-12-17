@@ -16,8 +16,8 @@ under the License.
 
 package org.kapunsdk.proximity.protocol.mdl
 
-import uniffi.kapun_crypto_rust.SessionCipher
-import uniffi.kapun_util_rust.Value
+import org.kapunsdk.crypto.SessionCipher
+import org.kapunsdk.util.Value
 
 interface MdlTransportProtocolExtensions {
     fun getSessionCipher(

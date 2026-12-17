@@ -16,7 +16,7 @@ under the License.
 
 package org.kapunsdk.wallet.extensions
 
-import uniffi.kapun_wallet_rust.*
+import org.kapunsdk.wallet.*
 
 data class ErrorState(
     val message: String?,

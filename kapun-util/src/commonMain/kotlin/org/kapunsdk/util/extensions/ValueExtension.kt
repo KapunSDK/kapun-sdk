@@ -32,12 +32,12 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
-import uniffi.kapun_util_rust.JsonNumber
-import uniffi.kapun_util_rust.MapEntry
-import uniffi.kapun_util_rust.OrderedMap
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_util_rust.Value.Tag
-import uniffi.kapun_util_rust.decodeCbor
+import org.kapunsdk.util.JsonNumber
+import org.kapunsdk.util.MapEntry
+import org.kapunsdk.util.OrderedMap
+import org.kapunsdk.util.Value
+import org.kapunsdk.util.Value.Tag
+import org.kapunsdk.util.decodeCbor
 
 fun Value.isObject() = this is Value.Object || this is Value.OrderedObject
 

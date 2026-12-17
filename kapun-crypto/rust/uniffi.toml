@@ -1,3 +1,3 @@
-package_name = "uniffi.kapun_crypto_rust"
+package_name = "org.kapunsdk.crypto"
 generate_serializable_records = true
 generate_immutable_records = true

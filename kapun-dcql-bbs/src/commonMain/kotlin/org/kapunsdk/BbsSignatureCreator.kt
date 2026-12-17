@@ -16,8 +16,8 @@ under the License.
 
 package org.kapunsdk
 
-import uniffi.kapun_credential_core_rust.SignatureCreator as CoreSignatureCreator
-import uniffi.kapun_dcql_bbs_rust.SignatureCreator as NativeBbsSignatureCreator
+import org.kapunsdk.credentials.core.SignatureCreator as CoreSignatureCreator
+import org.kapunsdk.dcql.bbs.SignatureCreator as NativeBbsSignatureCreator
 
 internal fun CoreSignatureCreator?.asNativeBbsSignatureCreator(): NativeBbsSignatureCreator? =
     this?.let { delegate ->

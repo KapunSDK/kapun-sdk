@@ -17,7 +17,7 @@ public fun registerInvalidAndUndisclosableClaims(
     undisclosableClaims: List<String> = emptyList(),
 ) {
     registerSdJwtClaims(illegalClaims, undisclosableClaims)
-    uniffi.kapun_dcql_w3c_rust.registerInvalidAndUndisclosableClaims(
+    org.kapunsdk.dcql.w3c.registerInvalidAndUndisclosableClaims(
         illegalClaims,
         undisclosableClaims,
     )

@@ -16,7 +16,7 @@ under the License.
 
 package org.kapunsdk.presentation.request
 
-import uniffi.kapun_util_rust.Value
+import org.kapunsdk.util.Value
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.test.Test

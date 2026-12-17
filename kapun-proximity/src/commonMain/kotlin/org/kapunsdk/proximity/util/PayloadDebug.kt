@@ -1,8 +1,8 @@
 package org.kapunsdk.proximity.util
 
+import org.kapunsdk.crypto.base64UrlEncode
+import org.kapunsdk.crypto.sha256Rs
 import org.kapunsdk.util.log.Logger
-import uniffi.kapun_crypto_rust.base64UrlEncode
-import uniffi.kapun_crypto_rust.sha256Rs
 import kotlin.math.min
 
 private const val PREVIEW_BYTES = 10

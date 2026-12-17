@@ -17,11 +17,11 @@ under the License.
 package org.kapunsdk
 
 import org.kapunsdk.credentials.SdJwt
+import org.kapunsdk.credentials.core.SignatureCreator
 import org.kapunsdk.credentials.registerInvalidAndUndisclosableClaims
 import org.kapunsdk.credentials.toClaimsPointer
-import uniffi.kapun_credential_core_rust.SignatureCreator
-import uniffi.kapun_dcql_sdjwt_rust.SdJwtDecodeException
-import uniffi.kapun_util_rust.Value
+import org.kapunsdk.dcql.sdjwt.SdJwtDecodeException
+import org.kapunsdk.util.Value
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

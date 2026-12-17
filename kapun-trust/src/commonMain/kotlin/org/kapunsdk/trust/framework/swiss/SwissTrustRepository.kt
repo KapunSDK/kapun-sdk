@@ -22,6 +22,12 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.kapunsdk.DcqlQuerySerializer
+import org.kapunsdk.credentials.core.PointerPart
+import org.kapunsdk.crypto.DidVerificationDocument
+import org.kapunsdk.crypto.getKidFromJwt
+import org.kapunsdk.crypto.parseEncodedJwtHeader
+import org.kapunsdk.crypto.parseEncodedJwtPayload
+import org.kapunsdk.crypto.validateJwtWithDidDocument
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
 import org.kapunsdk.presentation.request.PresentationRequest
 import org.kapunsdk.trust.di.KapunTrustKoinComponent
@@ -45,12 +51,6 @@ import org.kapunsdk.util.extensions.get
 import org.koin.core.component.inject
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
-import uniffi.kapun_credential_core_rust.PointerPart
-import uniffi.kapun_crypto_rust.DidVerificationDocument
-import uniffi.kapun_crypto_rust.getKidFromJwt
-import uniffi.kapun_crypto_rust.parseEncodedJwtHeader
-import uniffi.kapun_crypto_rust.parseEncodedJwtPayload
-import uniffi.kapun_crypto_rust.validateJwtWithDidDocument
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -207,7 +207,7 @@ internal class SwissTrustRepository(
     private fun verifierInfoJwts(presentationRequest: PresentationRequest): List<String> =
         presentationRequest.verifierInfo.orEmpty().mapNotNull { verifierInfo ->
             if (verifierInfo["format"].asString() != "jwt" ||
-                verifierInfo["credential_ids"] != uniffi.kapun_util_rust.Value.Null
+                verifierInfo["credential_ids"] != org.kapunsdk.util.Value.Null
             ) {
                 return@mapNotNull null
             }
@@ -464,7 +464,7 @@ internal class SwissTrustRepository(
             json.parseToJsonElement(DcqlQuerySerializer.toJson(effectiveQuery))
     }
 
-    private fun protectedClaims(query: uniffi.kapun_dcql_rust.DcqlQuery?): List<String> =
+    private fun protectedClaims(query: org.kapunsdk.dcql.DcqlQuery?): List<String> =
         query
             ?.credentials
             .orEmpty()

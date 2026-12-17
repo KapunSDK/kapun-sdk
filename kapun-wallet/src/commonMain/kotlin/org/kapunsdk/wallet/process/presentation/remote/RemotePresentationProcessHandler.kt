@@ -23,8 +23,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNames
 import org.kapunsdk.trust.TrustFrameworkController
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.transform
+import org.kapunsdk.wallet.WalletBackend
 import org.kapunsdk.wallet.credentials.ViewModelFactory
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
 import org.kapunsdk.wallet.credentials.credential.CredentialStore
@@ -35,8 +37,6 @@ import org.kapunsdk.wallet.keyvalue.KeyValueRepository
 import org.kapunsdk.wallet.process.ProcessEvent
 import org.kapunsdk.wallet.process.ProcessHandler
 import org.kapunsdk.wallet.process.ProcessStep
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_wallet_rust.WalletBackend
 
 @Serializable
 data class DCRequests constructor(

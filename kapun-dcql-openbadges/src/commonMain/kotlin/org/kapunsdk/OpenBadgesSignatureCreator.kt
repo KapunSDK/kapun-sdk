@@ -16,8 +16,8 @@ under the License.
 
 package org.kapunsdk
 
-import uniffi.kapun_credential_core_rust.SignatureCreator as CoreSignatureCreator
-import uniffi.kapun_dcql_openbadges_rust.SignatureCreator as NativeOpenBadgesSignatureCreator
+import org.kapunsdk.credentials.core.SignatureCreator as CoreSignatureCreator
+import org.kapunsdk.dcql.openbadges.SignatureCreator as NativeOpenBadgesSignatureCreator
 
 internal fun CoreSignatureCreator?.asNativeOpenBadgesSignatureCreator(): NativeOpenBadgesSignatureCreator? =
     this?.let { delegate ->

@@ -17,7 +17,7 @@ under the License.
 package org.kapunsdk.wallet.crypto.factories
 
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
-import uniffi.kapun_wallet_rust.BatchSigner
+import org.kapunsdk.wallet.BatchSigner
 
 interface BatchSignerFactory {
     fun createBatchSigner(

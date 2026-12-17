@@ -2,12 +2,12 @@ package org.kapunsdk.trust.did.models
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.kapunsdk.crypto.EdDsaPublicKey
+import org.kapunsdk.crypto.sha256Rs
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asObject
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.toCanonicalJson
-import uniffi.kapun_crypto_rust.EdDsaPublicKey
-import uniffi.kapun_crypto_rust.sha256Rs
-import uniffi.kapun_util_rust.Value
 
 @Serializable
 data class DataIntegrityProof(

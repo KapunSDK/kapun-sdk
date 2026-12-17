@@ -20,6 +20,7 @@ import io.ktor.client.plugins.ResponseException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.kapunsdk.credentials.core.Credential
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
 import org.kapunsdk.credentials.models.credential.CredentialModel
 import org.kapunsdk.credentials.models.credential.CredentialType
@@ -31,6 +32,7 @@ import org.kapunsdk.trust.TrustFrameworkController
 import org.kapunsdk.util.extensions.json
 import org.kapunsdk.util.log.Logger
 import org.kapunsdk.util.random.RandomGenerator
+import org.kapunsdk.wallet.*
 import org.kapunsdk.wallet.CredentialEntity
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
 import org.kapunsdk.wallet.credentials.credential.CredentialsRepository
@@ -46,8 +48,6 @@ import org.kapunsdk.wallet.crypto.SigningProvider
 import org.kapunsdk.wallet.extensions.asErrorState
 import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
 import org.kapunsdk.wallet.keyvalue.KeyValueRepository
-import uniffi.kapun_credential_core_rust.Credential
-import uniffi.kapun_wallet_rust.*
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime

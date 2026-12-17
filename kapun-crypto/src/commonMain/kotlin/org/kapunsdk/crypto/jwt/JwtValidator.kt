@@ -3,14 +3,14 @@ package org.kapunsdk.crypto.jwt
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import org.kapunsdk.crypto.GenericJwtVerifier
+import org.kapunsdk.crypto.parseEncodedJwtHeader
+import org.kapunsdk.crypto.parseEncodedJwtPayload
+import org.kapunsdk.crypto.validateJwtWithJwkAndValidator
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.json
-import uniffi.kapun_crypto_rust.GenericJwtVerifier
-import uniffi.kapun_crypto_rust.parseEncodedJwtHeader
-import uniffi.kapun_crypto_rust.parseEncodedJwtPayload
-import uniffi.kapun_crypto_rust.validateJwtWithJwkAndValidator
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_crypto_rust.JwtValidator as RustValidator
+import org.kapunsdk.crypto.JwtValidator as RustValidator
 
 data class JwtValidator(
     val requiredClaims: Map<String, Value>? = null,

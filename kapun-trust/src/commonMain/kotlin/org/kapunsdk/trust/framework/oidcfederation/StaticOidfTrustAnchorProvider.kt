@@ -1,7 +1,7 @@
 package org.kapunsdk.trust.framework.oidcfederation
 
+import org.kapunsdk.trust.TrustAnchor
 import org.kapunsdk.trust.framework.OidfTrustAnchorProvider
-import uniffi.kapun_trust_rust.TrustAnchor
 
 private val DEFAULT_TRUST_ANCHORS: List<String> =
     listOf(

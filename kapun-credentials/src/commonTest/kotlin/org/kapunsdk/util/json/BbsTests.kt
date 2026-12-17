@@ -22,7 +22,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.kapunsdk.credentials.BbsPresentation
-import uniffi.kapun_crypto_rust.base64UrlDecode
+import org.kapunsdk.crypto.base64UrlDecode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

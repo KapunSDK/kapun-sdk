@@ -17,7 +17,7 @@ under the License.
 package org.kapunsdk
 
 import kotlinx.serialization.json.Json
-import uniffi.kapun_dcql_rust.DcqlQuery
+import org.kapunsdk.dcql.DcqlQuery
 import kotlin.jvm.JvmStatic
 
 public object DcqlQuerySerializer {

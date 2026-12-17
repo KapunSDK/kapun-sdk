@@ -16,15 +16,15 @@ under the License.
 
 package org.kapunsdk.credentials
 
+import org.kapunsdk.credentials.core.*
+import org.kapunsdk.credentials.core.SignatureCreator
 import org.kapunsdk.credentials.sdjwt.SdJwtVcMetadata
 import org.kapunsdk.credentials.sdjwt.SdJwtVcSignatureResolver
+import org.kapunsdk.crypto.base64UrlEncode
+import org.kapunsdk.dcql.sdjwt.*
+import org.kapunsdk.util.JsonNumber
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.*
-import uniffi.kapun_credential_core_rust.*
-import uniffi.kapun_credential_core_rust.SignatureCreator
-import uniffi.kapun_crypto_rust.base64UrlEncode
-import uniffi.kapun_dcql_sdjwt_rust.*
-import uniffi.kapun_util_rust.JsonNumber
-import uniffi.kapun_util_rust.Value
 import kotlin.collections.set
 
 sealed interface SdJwtErrors {

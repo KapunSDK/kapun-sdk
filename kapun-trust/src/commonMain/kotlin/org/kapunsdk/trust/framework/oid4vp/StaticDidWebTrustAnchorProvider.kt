@@ -24,12 +24,12 @@ import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
 import io.ktor.http.takeFrom
 import kotlinx.serialization.json.Json
+import org.kapunsdk.crypto.getKidFromJwt
+import org.kapunsdk.crypto.parseDidVerificationDocument
+import org.kapunsdk.crypto.validateJwtWithDidDocument
 import org.kapunsdk.trust.di.KapunTrustKoinContext
 import org.kapunsdk.trust.framework.DidWebTrustAnchorProvider
-import uniffi.kapun_crypto_rust.getKidFromJwt
-import uniffi.kapun_crypto_rust.parseDidVerificationDocument
-import uniffi.kapun_crypto_rust.validateJwtWithDidDocument
-import uniffi.kapun_util_rust.Value
+import org.kapunsdk.util.Value
 
 class StaticDidWebTrustAnchorProvider(
     private val trustedDomains: List<String> = listOf(),

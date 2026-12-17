@@ -16,7 +16,7 @@ under the License.
 
 package org.kapunsdk.util.log
 
-import uniffi.kapun_util_rust.LogPriority
+import org.kapunsdk.util.LogPriority
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

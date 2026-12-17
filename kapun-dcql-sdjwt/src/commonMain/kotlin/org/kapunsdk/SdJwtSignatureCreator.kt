@@ -16,8 +16,8 @@ under the License.
 
 package org.kapunsdk
 
-import uniffi.kapun_credential_core_rust.SignatureCreator as CoreSignatureCreator
-import uniffi.kapun_dcql_sdjwt_rust.SignatureCreator as NativeSdJwtSignatureCreator
+import org.kapunsdk.credentials.core.SignatureCreator as CoreSignatureCreator
+import org.kapunsdk.dcql.sdjwt.SignatureCreator as NativeSdJwtSignatureCreator
 
 /** Adapts a public signer to the callback interface owned by the SD-JWT native library. */
 internal fun CoreSignatureCreator?.asNativeSdJwtSignatureCreator(): NativeSdJwtSignatureCreator? =

@@ -20,9 +20,13 @@ import kotlinx.serialization.json.jsonObject
 import org.kapunsdk.SdJwtParser
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.toJson
+import org.kapunsdk.dcql.registerMatcher
+import org.kapunsdk.dcql.sdjwt.LogSink
+import org.kapunsdk.dcql.sdjwt.registerLogSink
 import org.kapunsdk.getVpToken
 import org.kapunsdk.trustedAuthority.AkiAuthorityMatcher
 import org.kapunsdk.trustedAuthority.DidAuthorityMatcher
+import org.kapunsdk.util.LogPriority
 import org.kapunsdk.util.log.RustToKotlinLogSink
 import org.kapunsdk.wallet.credentials.format.sdjwt.getRenderMetadata
 import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
@@ -30,10 +34,6 @@ import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationOutput
-import uniffi.kapun_dcql_rust.registerMatcher
-import uniffi.kapun_dcql_sdjwt_rust.LogSink
-import uniffi.kapun_dcql_sdjwt_rust.registerLogSink
-import uniffi.kapun_util_rust.LogPriority
 
 /** Installs SD-JWT's DCQL parser into the shared DCQL runtime. */
 object SdJwtWalletFormat : WalletCredentialFormatProvider {

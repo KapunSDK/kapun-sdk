@@ -22,25 +22,25 @@ import org.kapunsdk.credentials.BbsPresentation
 import org.kapunsdk.credentials.Mdoc
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.W3C
+import org.kapunsdk.credentials.core.PointerPart
 import org.kapunsdk.credentials.get
 import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.toClaimsPointer
+import org.kapunsdk.crypto.base64UrlDecode
+import org.kapunsdk.crypto.base64UrlEncode
+import org.kapunsdk.dcql.ClaimsQuery
+import org.kapunsdk.dcql.CredentialQuery
+import org.kapunsdk.dcql.CredentialSetQuery
+import org.kapunsdk.dcql.DcqlQuery
+import org.kapunsdk.dcql.Meta
+import org.kapunsdk.util.Value
+import org.kapunsdk.util.decodeCbor
+import org.kapunsdk.util.encodeCbor
 import org.kapunsdk.util.extensions.asArray
 import org.kapunsdk.util.extensions.asObject
 import org.kapunsdk.util.extensions.asOrderedObject
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
-import uniffi.kapun_credential_core_rust.PointerPart
-import uniffi.kapun_crypto_rust.base64UrlDecode
-import uniffi.kapun_crypto_rust.base64UrlEncode
-import uniffi.kapun_dcql_rust.ClaimsQuery
-import uniffi.kapun_dcql_rust.CredentialQuery
-import uniffi.kapun_dcql_rust.CredentialSetQuery
-import uniffi.kapun_dcql_rust.DcqlQuery
-import uniffi.kapun_dcql_rust.Meta
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_util_rust.decodeCbor
-import uniffi.kapun_util_rust.encodeCbor
 
 private fun <T> List<Result<T>>.collect(): Result<List<T>> {
     val failure = find { it.isFailure }?.exceptionOrNull()

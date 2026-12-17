@@ -4,15 +4,15 @@ package org.kapunsdk.trust.did.models
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import org.kapunsdk.crypto.DidVerificationDocument
+import org.kapunsdk.crypto.parseDidVerificationDocument
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asArray
 import org.kapunsdk.util.extensions.asObject
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.fromJsonElement
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.transform
-import uniffi.kapun_crypto_rust.DidVerificationDocument
-import uniffi.kapun_crypto_rust.parseDidVerificationDocument
-import uniffi.kapun_util_rust.Value
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 

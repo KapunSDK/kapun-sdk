@@ -16,8 +16,8 @@ under the License.
 
 package org.kapunsdk.wallet.process.legacy
 
+import org.kapunsdk.wallet.ApiException
 import org.kapunsdk.wallet.credentials.identity.IdentityUiModel
-import uniffi.kapun_wallet_rust.ApiException
 
 // TODO: How can we have such common errors in the sealed interfaces of issuance and/or presentation?
 @Deprecated("Deprecated with the new ProcessStep pipeline")

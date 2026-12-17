@@ -16,27 +16,27 @@ under the License.
 
 package org.kapunsdk.credentials
 
+import org.kapunsdk.credentials.core.SignatureCreator
+import org.kapunsdk.credentials.core.currentDateTimeString
+import org.kapunsdk.credentials.core.dateTimeStringInDays
 import org.kapunsdk.credentials.mdoc.MDocVerificationException.FailedToVerifyX509ChainException
+import org.kapunsdk.crypto.VerificationKey
+import org.kapunsdk.crypto.X509Certificate
+import org.kapunsdk.crypto.X509PublicKey
+import org.kapunsdk.crypto.base64UrlDecode
+import org.kapunsdk.crypto.base64UrlEncode
+import org.kapunsdk.crypto.extractCerts
+import org.kapunsdk.crypto.sha256Rs
+import org.kapunsdk.dcql.mdoc.MdocRust
+import org.kapunsdk.dcql.mdoc.decodeMdoc
+import org.kapunsdk.dcql.mdoc.random32Bytes
 import org.kapunsdk.proximity.documents.DocumentRequest
+import org.kapunsdk.util.JsonNumber
+import org.kapunsdk.util.OrderedMap
+import org.kapunsdk.util.Value
+import org.kapunsdk.util.decodeCbor
+import org.kapunsdk.util.encodeCbor
 import org.kapunsdk.util.extensions.*
-import uniffi.kapun_credential_core_rust.SignatureCreator
-import uniffi.kapun_credential_core_rust.currentDateTimeString
-import uniffi.kapun_credential_core_rust.dateTimeStringInDays
-import uniffi.kapun_crypto_rust.VerificationKey
-import uniffi.kapun_crypto_rust.X509Certificate
-import uniffi.kapun_crypto_rust.X509PublicKey
-import uniffi.kapun_crypto_rust.base64UrlDecode
-import uniffi.kapun_crypto_rust.base64UrlEncode
-import uniffi.kapun_crypto_rust.extractCerts
-import uniffi.kapun_crypto_rust.sha256Rs
-import uniffi.kapun_dcql_mdoc_rust.MdocRust
-import uniffi.kapun_dcql_mdoc_rust.decodeMdoc
-import uniffi.kapun_dcql_mdoc_rust.random32Bytes
-import uniffi.kapun_util_rust.JsonNumber
-import uniffi.kapun_util_rust.OrderedMap
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_util_rust.decodeCbor
-import uniffi.kapun_util_rust.encodeCbor
 
 sealed interface MdocErrors {
     data class InvalidFormat(

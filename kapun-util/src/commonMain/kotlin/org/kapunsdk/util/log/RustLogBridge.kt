@@ -16,10 +16,10 @@ under the License.
 
 package org.kapunsdk.util.log
 
-import uniffi.kapun_util_rust.LogPriority as RustLogPriority
-import uniffi.kapun_util_rust.LogSink as RustLogSink
-import uniffi.kapun_util_rust.clearLogSink as clearRustLogSink
-import uniffi.kapun_util_rust.registerLogSink as registerRustLogSink
+import org.kapunsdk.util.LogPriority as RustLogPriority
+import org.kapunsdk.util.LogSink as RustLogSink
+import org.kapunsdk.util.clearLogSink as clearRustLogSink
+import org.kapunsdk.util.registerLogSink as registerRustLogSink
 
 /**
  * Forwards log calls made from Rust (the `log_debug!`/`log_warn!`/`log_error!` macros and

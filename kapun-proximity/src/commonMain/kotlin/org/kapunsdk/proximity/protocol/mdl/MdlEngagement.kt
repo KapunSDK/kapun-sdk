@@ -1,6 +1,12 @@
 package org.kapunsdk.proximity.protocol.mdl
 
+import org.kapunsdk.crypto.base64UrlDecode
+import org.kapunsdk.crypto.base64UrlEncode
 import org.kapunsdk.proximity.protocol.EngagementBuilder
+import org.kapunsdk.util.JsonNumber
+import org.kapunsdk.util.Value
+import org.kapunsdk.util.decodeCbor
+import org.kapunsdk.util.encodeCbor
 import org.kapunsdk.util.extensions.asArray
 import org.kapunsdk.util.extensions.asBoolean
 import org.kapunsdk.util.extensions.asBytes
@@ -10,12 +16,6 @@ import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.asTag
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.toCbor
-import uniffi.kapun_crypto_rust.base64UrlDecode
-import uniffi.kapun_crypto_rust.base64UrlEncode
-import uniffi.kapun_util_rust.JsonNumber
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_util_rust.decodeCbor
-import uniffi.kapun_util_rust.encodeCbor
 import kotlin.uuid.Uuid
 
 data class MdlEngagement(

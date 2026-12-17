@@ -25,12 +25,12 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.kapunsdk.crypto.sha256Rs
 import org.kapunsdk.trust.TrustFlow
 import org.kapunsdk.util.log.Logger
+import org.kapunsdk.wallet.ApiException
 import org.kapunsdk.wallet.credentials.signeddocument.SignedDocumentsRepository
 import org.kapunsdk.wallet.extensions.asErrorState
-import uniffi.kapun_crypto_rust.sha256Rs
-import uniffi.kapun_wallet_rust.ApiException
 
 @Serializable
 private data class QesInitiateResponse(
