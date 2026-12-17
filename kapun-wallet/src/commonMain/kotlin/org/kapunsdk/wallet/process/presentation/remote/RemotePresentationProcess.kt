@@ -38,6 +38,7 @@ import org.kapunsdk.wallet.credentials.identity.IdentityUiModel
 import org.kapunsdk.wallet.credentials.oca.OcaRepository
 import org.kapunsdk.wallet.credentials.oca.networking.OcaServiceController
 import org.kapunsdk.wallet.credentials.presentation.CredentialSelectionUiModel
+import org.kapunsdk.wallet.credentials.presentation.CredentialSetOptionUiModel
 import org.kapunsdk.wallet.credentials.presentation.CredentialUseCaseUiModel
 import org.kapunsdk.wallet.credentials.presentation.PresentationUiModel
 import org.kapunsdk.wallet.credentials.presentation.ZkpUiModel
@@ -181,7 +182,9 @@ class RemotePresentationProcess(
             var isStatisfied =
                 unusedCredentials.all {
                     if (it is CredentialSelection.DcqlCredentialSelection) {
-                        it.dcqlSetOptions.setOptions.isNotEmpty()
+                        it.dcqlSetOptions.setOptions.any { option ->
+                            option.isNotEmpty() && option.all { queryOption -> queryOption.credentialOptions.isNotEmpty() }
+                        }
                     } else {
                         true
                     }
@@ -193,7 +196,9 @@ class RemotePresentationProcess(
                 isStatisfied =
                     usedMatches.all {
                         if (it is CredentialSelection.DcqlCredentialSelection) {
-                            it.dcqlSetOptions.setOptions.isNotEmpty()
+                            it.dcqlSetOptions.setOptions.any { option ->
+                                option.isNotEmpty() && option.all { queryOption -> queryOption.credentialOptions.isNotEmpty() }
+                            }
                         } else {
                             true
                         }
@@ -295,61 +300,66 @@ class RemotePresentationProcess(
                                 validationInfo = validationInfo,
                             )
                         }
-                        val nonEmptySetOption =
-                            cs.dcqlSetOptions.setOptions.find {
-                                it.all { other ->
-                                    other.credentialOptions.isNotEmpty()
-                                }
-                            }
-                                ?: cs.dcqlSetOptions.setOptions[0]
-                        val zkpOptions = cs.dcqlSetOptions.zkpOptions
-                        CredentialUseCaseUiModel(
-                            cs.purpose,
-                            nonEmptySetOption.associate {
-                                it.queryId to
-                                    it.credentialOptions.map { matchingCredential ->
-                                        allIdentities
-                                            .first { identity ->
-                                                identity is IdentityUiModel.IdentityUiCredentialModel &&
-                                                    identity.credentials
-                                                        .map { it.id }
-                                                        .contains(matchingCredential.selectedVerifiableCredential.id)
-                                            }.let { identity ->
+                        val allSetOptions =
+                            cs.dcqlSetOptions.setOptions.map { queryOptions ->
+                                val credentialsByQuery = linkedMapOf<String, List<CredentialSelectionUiModel>>()
+                                queryOptions
+                                    .sortedByDescending { it.credentialOptions.size }
+                                    .forEach { queryOption ->
+                                        val credentialQuery =
+                                            cs.dcqlQuery.credentials?.firstOrNull { cq -> cq.id == queryOption.queryId }
+                                        if (credentialQuery == null) {
+                                            return RemotePresentationProcessStep.CredentialSelection(
+                                                PresentationUiModel(
+                                                    clientId = presentationProcess.getClientId(),
+                                                    credentialUseCases = emptyList(),
+                                                    purpose = "",
+                                                    name = "",
+                                                    loA = trustFlow.agentInformation.getRequestedLoa(),
+                                                    authorizationRequestForDiagnostics =
+                                                        presentationProcess.getAuthorizationRequestForDiagnostics(),
+                                                ),
+                                                trustFlow.agentInformation,
+                                                validationInfo = validationInfo,
+                                            )
+                                        }
+                                        credentialsByQuery[queryOption.queryId] =
+                                            queryOption.credentialOptions.map { matchingCredential ->
+                                                val identity =
+                                                    allIdentities.first { identity ->
+                                                        identity is IdentityUiModel.IdentityUiCredentialModel &&
+                                                            identity.credentials
+                                                                .map { it.id }
+                                                                .contains(
+                                                                    matchingCredential.selectedVerifiableCredential.id,
+                                                                )
+                                                    }
                                                 val ocaBundleUrl =
                                                     credentialsRepository
                                                         .getById(
                                                             matchingCredential.selectedVerifiableCredential.id,
                                                         )?.fk_oca_bundle_url
-                                                val credentialQuery =
-                                                    cs.dcqlQuery.credentials?.first { cq -> cq.id == it.queryId }
-                                                if (credentialQuery == null) {
-                                                    return RemotePresentationProcessStep.CredentialSelection(
-                                                        PresentationUiModel(
-                                                            clientId = presentationProcess.getClientId(),
-                                                            credentialUseCases = emptyList(),
-                                                            purpose = "",
-                                                            name = "",
-                                                            loA = trustFlow.agentInformation.getRequestedLoa(),
-                                                            authorizationRequestForDiagnostics =
-                                                                presentationProcess
-                                                                    .getAuthorizationRequestForDiagnostics(),
-                                                        ),
-                                                        trustFlow.agentInformation,
-                                                        validationInfo = validationInfo,
-                                                    )
-                                                }
                                                 viewModelFactory.getPresentableCredentialUiModelFromDcql(
-                                                    it.queryId,
+                                                    queryOption.queryId,
                                                     credentialQuery,
                                                     matchingCredential.selectedVerifiableCredential,
                                                     matchingCredential.selectedCredential,
                                                     identity,
                                                     ocaBundleUrl,
-                                                    zkpOptions,
+                                                    cs.dcqlSetOptions.zkpOptions,
                                                 )
                                             }
                                     }
-                            },
+                                CredentialSetOptionUiModel(credentialsByQuery)
+                            }
+                        val satisfiableSetOptions =
+                            allSetOptions.filter { option ->
+                                option.credentials.isNotEmpty() && option.credentials.values.all { it.isNotEmpty() }
+                            }
+                        val displayedSetOption = satisfiableSetOptions.firstOrNull() ?: allSetOptions.first()
+                        CredentialUseCaseUiModel(
+                            cs.purpose,
+                            displayedSetOption.credentials,
                             credentialSelection = cs,
                             zkpInfo =
                                 cs.dcqlSetOptions.zkpOptions?.let {
@@ -360,6 +370,7 @@ class RemotePresentationProcess(
                                             },
                                     )
                                 },
+                            credentialSetOptions = satisfiableSetOptions,
                         )
                     }
                 }
