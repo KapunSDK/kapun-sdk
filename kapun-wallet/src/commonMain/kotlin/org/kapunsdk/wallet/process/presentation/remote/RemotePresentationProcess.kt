@@ -183,7 +183,10 @@ class RemotePresentationProcess(
                 unusedCredentials.all {
                     if (it is CredentialSelection.DcqlCredentialSelection) {
                         it.dcqlSetOptions.setOptions.any { option ->
-                            option.isNotEmpty() && option.all { queryOption -> queryOption.credentialOptions.isNotEmpty() }
+                            option.isNotEmpty() &&
+                                option.all { queryOption ->
+                                    queryOption.credentialOptions.isNotEmpty()
+                                }
                         }
                     } else {
                         true
@@ -197,7 +200,10 @@ class RemotePresentationProcess(
                     usedMatches.all {
                         if (it is CredentialSelection.DcqlCredentialSelection) {
                             it.dcqlSetOptions.setOptions.any { option ->
-                                option.isNotEmpty() && option.all { queryOption -> queryOption.credentialOptions.isNotEmpty() }
+                                option.isNotEmpty() &&
+                                    option.all { queryOption ->
+                                        queryOption.credentialOptions.isNotEmpty()
+                                    }
                             }
                         } else {
                             true
