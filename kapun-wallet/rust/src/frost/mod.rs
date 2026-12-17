@@ -26,13 +26,13 @@ use anyhow::anyhow;
 use async_trait::async_trait;
 use base64::Engine;
 use bip39_dict::{ENGLISH, Entropy, Mnemonics, seed_from_mnemonics};
-use elliptic_curve::generic_array::GenericArray;
 use frost_ed25519::{
     self as frost, Identifier, Signature, SigningPackage,
     keys::{KeyPackage, PublicKeyPackage},
     round1::{SigningCommitments, SigningNonces},
     round2::SignatureShare,
 };
+use p256::elliptic_curve::generic_array::GenericArray;
 use rand::rngs::OsRng;
 #[cfg(feature = "reqwest")]
 use reqwest::{Client, StatusCode};

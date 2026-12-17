@@ -25,13 +25,13 @@ import kotlinx.datetime.*
 import kotlinx.datetime.format.FormatStringsInDatetimeFormats
 import kotlinx.datetime.format.byUnicodePattern
 import kotlinx.serialization.json.Json
-import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.trust.framework.swiss.model.*
 import org.kapunsdk.util.extensions.toBoolean
 import org.kapunsdk.util.extensions.toLong
 import org.kapunsdk.wallet.ActivityEntity
 import org.kapunsdk.wallet.KapunDatabase
 import org.kapunsdk.wallet.credentials.LocalizedKeyValue
+import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 import uniffi.kapun_crypto_rust.parseEncodedJwtPayload
@@ -175,11 +175,8 @@ class ActivityRepository private constructor(
         val identity =
             identity_jwt
                 ?.let {
-                    runCatching { SdJwt.parse(it) }.getOrNull()?.innerJwt?.claims?.let {
-                        json.encodeToString(
-                            it,
-                        )
-                    } ?: parseEncodedJwtPayload(it)
+                    WalletCredentialFormatRegistry.inspectAny(it)?.claimsJson
+                        ?: parseEncodedJwtPayload(it)
                 }?.let {
                     kotlin.runCatching { json.decodeFromString<TrustedIdentity>(it) }.getOrNull()
                         ?: kotlin

@@ -22,6 +22,45 @@ use crate::claims_pointer::Selector;
 
 pub type Pointer = Vec<PointerPart>;
 
+/// A credential payload tagged with its format identifier.
+///
+/// The wallet and credential core treat the format identifier as opaque. Concrete formats may
+/// define additional behavior in their own packages without adding variants to this shared model.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct CredentialFormat {
+    pub format_id: String,
+    pub payload: String,
+}
+
+/// A stored or newly issued credential with an opaque format payload.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct Credential {
+    pub credential: CredentialFormat,
+}
+
+/// Wallet storage projection of a credential; its format remains opaque here.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct VerifiableCredential {
+    pub id: i64,
+    pub identity_id: i64,
+    pub name: String,
+    pub metadata: String,
+    pub payload: String,
+}
+
+impl VerifiableCredential {
+    pub fn get_type(&self) -> Option<String> {
+        serde_json::from_str::<serde_json::Value>(&self.metadata)
+            .ok()?
+            .get("credentialType")?
+            .as_str()
+            .map(str::to_string)
+    }
+}
+
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash, uniffi::Enum)]
 #[serde(untagged)]
 pub enum PointerPart {

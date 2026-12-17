@@ -17,9 +17,11 @@ package org.kapunsdk.wallet.di
 
 import org.kapunsdk.util.network.KapunNetworkConfiguration
 import org.kapunsdk.wallet.DEFAULT_DATABASE_NAME
+import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
 import org.koin.core.Koin
 import org.koin.core.KoinApplication
 import org.koin.dsl.koinApplication
+import org.koin.dsl.module
 
 internal object KapunWalletKoinContext {
     private lateinit var koinApp: KoinApplication
@@ -28,11 +30,17 @@ internal object KapunWalletKoinContext {
     fun initialize(
         databaseName: String = DEFAULT_DATABASE_NAME,
         networkConfiguration: KapunNetworkConfiguration = KapunNetworkConfiguration(),
+        credentialFormatRegistry: WalletCredentialFormatRegistry,
         declaration: KoinApplication.() -> Unit = {},
     ) {
         koinApp =
             koinApplication {
                 declaration()
+                modules(
+                    module {
+                        single { credentialFormatRegistry }
+                    },
+                )
                 kapunWalletModules(databaseName, networkConfiguration)
             }
         koin = koinApp.koin

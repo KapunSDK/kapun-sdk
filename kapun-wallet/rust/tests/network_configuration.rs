@@ -190,7 +190,9 @@ async fn federation_fetch_applies_tls_policy_and_user_agent() {
     let request = request_receiver
         .await
         .expect("server should capture a federation request");
-    assert!(request.lines().any(|line| {
-        line.eq_ignore_ascii_case(&format!("user-agent: {TEST_USER_AGENT}"))
-    }));
+    assert!(
+        request
+            .lines()
+            .any(|line| { line.eq_ignore_ascii_case(&format!("user-agent: {TEST_USER_AGENT}")) })
+    );
 }

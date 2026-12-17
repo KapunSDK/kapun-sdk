@@ -21,7 +21,6 @@ use aes_gcm::aead::Aead;
 use aes_gcm::aead::generic_array::GenericArray;
 use anyhow::{Context, anyhow, bail};
 use async_trait::async_trait;
-use elliptic_curve::hash2curve::{ExpandMsgXmd, hash_to_field};
 use hkdf::Hkdf;
 use reqwest::StatusCode;
 
@@ -35,6 +34,7 @@ use crate::{ApiError, lock};
 use base64::Engine;
 use p256::ecdsa::signature::Signer;
 use p256::ecdsa::{Signature, SigningKey};
+use p256::elliptic_curve::hash2curve::{ExpandMsgXmd, hash_to_field};
 use p256::{FieldElement, SecretKey};
 use reqwest_middleware::{ClientBuilder, ClientWithMiddleware};
 use reqwest_retry::RetryTransientMiddleware;

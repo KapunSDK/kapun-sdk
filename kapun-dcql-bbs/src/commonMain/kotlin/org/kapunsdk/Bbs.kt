@@ -18,7 +18,7 @@ package org.kapunsdk
 
 import org.kapunsdk.credentials.Bbs
 import org.kapunsdk.credentials.Bbs.Companion.BBS_TERMWISE_FORMATS
-import org.kapunsdk.credentials.SdJwtErrors
+import org.kapunsdk.credentials.CredentialFormatError
 import org.kapunsdk.util.extensions.asObject
 import org.kapunsdk.util.extensions.get
 import uniffi.kapun_credential_core_rust.PointerPart
@@ -141,7 +141,7 @@ fun Bbs.getVpToken(
     deviceBindingType: DeviceBindingType,
 ): Result<String> {
     if (!BBS_TERMWISE_FORMATS.contains(query.format)) {
-        return Result.failure(SdJwtErrors.InvalidFormat(query.format))
+        return Result.failure(CredentialFormatError.InvalidFormat(query.format))
     }
 
     val claims =

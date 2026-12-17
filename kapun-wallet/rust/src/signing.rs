@@ -21,7 +21,6 @@ use std::sync::Arc;
 use anyhow::{anyhow, bail};
 use async_trait::async_trait;
 use kapun_util_rust::value::Value;
-use sdjwt::ExternalSigner;
 
 use crate::error::SigningError;
 
@@ -108,24 +107,6 @@ impl ExternalSign for SecureSubject {
             bail!("failed to sign")
         };
         Ok(signature)
-    }
-}
-
-impl ExternalSigner for SecureSubject {
-    fn sign(&self, payload: &[u8]) -> Result<Vec<u8>, sdjwt::Error> {
-        match self.signer.sign_bytes(payload.to_vec()) {
-            Ok(signature) => Ok(signature),
-            Err(SigningError::InvalidSecret) => {
-                Err(sdjwt::Error::SigningFailed("InvalidSecret".to_string()))
-            }
-            _ => Err(sdjwt::Error::InvalidDisclosureKey(
-                "Could not sign with external signer".to_string(),
-            )),
-        }
-    }
-
-    fn alg(&self) -> String {
-        self.signer.alg()
     }
 }
 

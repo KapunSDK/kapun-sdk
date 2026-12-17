@@ -52,7 +52,6 @@ import org.kapunsdk.wallet.keyvalue.KeyValueRepository
 import org.kapunsdk.wallet.process.ProcessStep
 import org.kapunsdk.wallet.process.legacy.presentation.PresentationWorkflow
 import org.kapunsdk.wallet.process.presentation.CredentialSelection
-import org.kapunsdk.wallet.process.presentation.CredentialSelection.PexCredentialSelection
 import org.kapunsdk.wallet.process.presentation.ErrorModel
 import org.kapunsdk.wallet.process.presentation.PresentationProcess
 import org.kapunsdk.wallet.process.presentation.PresentationProcessKt
@@ -60,10 +59,9 @@ import org.kapunsdk.wallet.process.refresh.eaa.EaaRefreshProcess
 import org.kapunsdk.wallet.process.refresh.eaa.EaaRefreshProcessStep
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import uniffi.kapun_dcql_bbs_rust.DeviceBindingType
+import uniffi.kapun_credential_core_rust.VerifiableCredential
 import uniffi.kapun_wallet_rust.ApiException
 import uniffi.kapun_wallet_rust.GenericException
-import uniffi.kapun_wallet_rust.VerifiableCredential
 import uniffi.kapun_wallet_rust.WalletBackend
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -98,7 +96,7 @@ class RemotePresentationProcess(
         selectedId: String? = null,
         origin: String? = null,
         useLegacyVpToken: Boolean = false,
-        zkpDeviceBindingType: DeviceBindingType = DeviceBindingType.SIGMA,
+        zkpDeviceBindingType: String = "SIGMA",
     ): RemotePresentationProcessStep {
         return try {
             presentationProcess =
@@ -265,74 +263,13 @@ class RemotePresentationProcess(
                                                         matchingCredential.credential.id,
                                                     )
 
-                                                var presentableCredential: CredentialSelectionUiModel =
+                                                val presentableCredential: CredentialSelectionUiModel =
                                                     viewModelFactory.getPresentableCredentialUiModel(
                                                         matchingCredential,
                                                         identity,
                                                         credential?.fk_oca_bundle_url,
                                                     )
 
-                                                // If we have an Mdoc credential, prefer an SD-JWT credential for the values
-                                                if (credential?.credential_type == CredentialType.Mdoc) {
-                                                    if (identity !is IdentityUiModel.IdentityUiCredentialModel) {
-                                                        NotImplementedError("This should not happen")
-                                                    }
-                                                    identity.credentials
-                                                        .firstOrNull { it.credentialType == CredentialType.SdJwt }
-                                                        ?.let { credentialsRepository.getById(it.id) }
-                                                        ?.let { sdjwt ->
-                                                            val selection =
-                                                                presentationProcess
-                                                                    .getMatchingCredentials(
-                                                                        listOf(
-                                                                            VerifiableCredential(
-                                                                                id = sdjwt.id,
-                                                                                identityId = identity.id,
-                                                                                name = sdjwt.name,
-                                                                                metadata = sdjwt.metadata,
-                                                                                payload = sdjwt.payload,
-                                                                            ),
-                                                                        ),
-                                                                        null,
-                                                                    ).firstOrNull() as? PexCredentialSelection
-                                                            selection
-                                                                ?.presentableCredentials
-                                                                ?.firstOrNull()
-                                                                ?.firstOrNull()
-                                                                ?.let {
-                                                                    val sdjwtPresentableCredential =
-                                                                        viewModelFactory
-                                                                            .getPresentableCredentialUiModel(
-                                                                                it,
-                                                                                identity,
-                                                                                sdjwt.fk_oca_bundle_url,
-                                                                            )
-                                                                    val source = presentableCredential
-                                                                    val sdjwtValues =
-                                                                        sdjwtPresentableCredential.values
-                                                                    presentableCredential =
-                                                                        CredentialSelectionUiModel(
-                                                                            credentialId = source.credentialId,
-                                                                            identityUiModel =
-                                                                                source.identityUiModel,
-                                                                            // Filter vct from these values because they are SD-JWT only.
-                                                                            // TODO: define credential-specific attributes to filter out.
-                                                                            values =
-                                                                                sdjwtValues.filter {
-                                                                                    it.attributeName !=
-                                                                                        "vct"
-                                                                                },
-                                                                            format = source.format,
-                                                                            keyAssurance = source.keyAssurance,
-                                                                            credential = source.credential,
-                                                                            presentableCredential =
-                                                                                source.presentableCredential,
-                                                                            responseId = source.responseId,
-                                                                            requiresCryptographicHolderBinding = true,
-                                                                        )
-                                                                }
-                                                        }
-                                                }
                                                 presentableCredential
                                             }
                                     }
@@ -423,100 +360,6 @@ class RemotePresentationProcess(
                                             },
                                     )
                                 },
-                        )
-                    }
-
-                    is CredentialSelection.PexCredentialSelection -> {
-                        // TODO: handle multiple sets. currently we just chose the first available one
-                        CredentialUseCaseUiModel(
-                            null,
-                            cs.presentableCredentials.associate {
-                                val key = it.map { it.responseId }.firstOrNull() ?: "<NO_CREDENTIAL>"
-                                key to
-                                    it.map { matchingCredential ->
-                                        allIdentities
-                                            .first { identity ->
-                                                identity is IdentityUiModel.IdentityUiCredentialModel &&
-                                                    identity.credentials.map { it.id }.contains(
-                                                        matchingCredential.credential.id,
-                                                    )
-                                            }.let { identity ->
-                                                val credential =
-                                                    credentialsRepository.getById(
-                                                        matchingCredential.credential.id,
-                                                    )
-
-                                                var presentableCredential: CredentialSelectionUiModel =
-                                                    viewModelFactory.getPresentableCredentialUiModel(
-                                                        matchingCredential,
-                                                        identity,
-                                                        credential?.fk_oca_bundle_url,
-                                                    )
-                                                // If we have an Mdoc credential, prefer an SD-JWT credential for the values
-                                                if (identity is IdentityUiModel.IdentityUiCredentialModel &&
-                                                    credential?.credential_type == CredentialType.Mdoc
-                                                ) {
-                                                    identity.credentials
-                                                        .firstOrNull { it.credentialType == CredentialType.SdJwt }
-                                                        ?.let { credentialsRepository.getById(it.id) }
-                                                        ?.let { sdjwt ->
-                                                            val selection =
-                                                                presentationProcess
-                                                                    .getMatchingCredentials(
-                                                                        listOf(
-                                                                            VerifiableCredential(
-                                                                                id = sdjwt.id,
-                                                                                identityId = identity.id,
-                                                                                name = sdjwt.name,
-                                                                                metadata = sdjwt.metadata,
-                                                                                payload = sdjwt.payload,
-                                                                            ),
-                                                                        ),
-                                                                        null,
-                                                                    ).firstOrNull() as? PexCredentialSelection
-                                                            selection
-                                                                ?.presentableCredentials
-                                                                ?.firstOrNull()
-                                                                ?.firstOrNull()
-                                                                ?.let {
-                                                                    val sdjwtPresentableCredential =
-                                                                        viewModelFactory
-                                                                            .getPresentableCredentialUiModel(
-                                                                                it,
-                                                                                identity,
-                                                                                sdjwt.fk_oca_bundle_url,
-                                                                            )
-                                                                    val source = presentableCredential
-                                                                    val sdjwtValues =
-                                                                        sdjwtPresentableCredential.values
-                                                                    presentableCredential =
-                                                                        CredentialSelectionUiModel(
-                                                                            credentialId = source.credentialId,
-                                                                            identityUiModel =
-                                                                                source.identityUiModel,
-                                                                            // Filter vct from these values because they are SD-JWT only.
-                                                                            // TODO: define credential-specific attributes to filter out.
-                                                                            values =
-                                                                                sdjwtValues.filter {
-                                                                                    it.attributeName !=
-                                                                                        "vct"
-                                                                                },
-                                                                            format = source.format,
-                                                                            keyAssurance = source.keyAssurance,
-                                                                            credential = source.credential,
-                                                                            presentableCredential =
-                                                                                source.presentableCredential,
-                                                                            responseId = source.responseId,
-                                                                            requiresCryptographicHolderBinding = true,
-                                                                        )
-                                                                }
-                                                        }
-                                                }
-                                                presentableCredential
-                                            }
-                                    }
-                            },
-                            cs,
                         )
                     }
                 }
@@ -858,73 +701,6 @@ class RemotePresentationProcess(
             )
         }
     }
-
-//    suspend fun continueWithRandomUsedSelection(): ProcessStep {
-//        val allIdentities = getAllIdentities().mapNotNull { viewModelFactory.getIdentityUiModel(it) }
-//        val identityUiById = allIdentities.associateBy { it.id }
-//        val requestedLoA = trustFlow.agentInformation.getRequestedLoa()
-//        val usedMatches = getMatchingCredentials(true, Clock.System.now())
-//            .map { it.filterForRequestedLoa(requestedLoA) }
-//        if (usedMatches.isEmpty()) {
-//            return RemotePresentationProcessStep.Error(errorMessage = "No matching credentials available")
-//        }
-//
-//        val selection = hashMapOf<String, CredentialSelectionUiModel>()
-//
-//        usedMatches.forEach { cs ->
-//            when (cs) {
-//                is CredentialSelection.PexCredentialSelection -> {
-//                    // For each responseId group, pick one random credential if available
-//                    cs.presentableCredentials.forEach { group ->
-//                        if (group.isEmpty()) return@forEach
-//                        val chosen = group.random()
-//                        val identity = identityUiById[chosen.credential.identityId]
-//                            ?: return@forEach
-//                        val credential = credentialsRepository.getById(chosen.credential.id)
-//                        val vm = viewModelFactory.getPresentableCredentialUiModel(
-//                            chosen,
-//                            identity,
-//                            credential?.fk_oca_bundle_url
-//                        )
-//                        selection[vm.responseId] = vm
-//                    }
-//                }
-//                is CredentialSelection.DcqlCredentialSelection -> {
-//                    val nonEmptySetOption =
-//                        cs.dcqlSetOptions.setOptions.find { it.all { other -> other.credentialOptions.isNotEmpty() } }
-//                            ?: cs.dcqlSetOptions.setOptions.firstOrNull()
-//                    nonEmptySetOption?.forEach { setOption ->
-//                        val options = setOption.credentialOptions
-//                        if (options.isEmpty()) return@forEach
-//                        val chosen = options.random()
-//                        val identity = identityUiById[chosen.selectedVerifiableCredential.identityId]
-//                            ?: return@forEach
-//                        val ocaBundleUrl = credentialsRepository.getById(chosen.selectedVerifiableCredential.id)?.fk_oca_bundle_url
-//                        val credentialQuery = cs.dcqlQuery.credentials?.firstOrNull { it.id == setOption.queryId }
-//                            ?: return@forEach
-//                        val vm = viewModelFactory.getPresentableCredentialUiModelFromDcql(
-//                            setOption.queryId,
-//                            credentialQuery,
-//                            chosen.selectedVerifiableCredential,
-//                            chosen.selectedCredential,
-//                            identity,
-//                            ocaBundleUrl
-//                        )
-//                        selection[setOption.queryId] = vm
-//                    }
-//                }
-//                is CredentialSelection.ProximityCredentialSelection -> {
-//                    // Not applicable for remote flow
-//                }
-//            }
-//        }
-//
-//        if (selection.isEmpty()) {
-//            return RemotePresentationProcessStep.Error(errorMessage = "No matching credentials available")
-//        }
-//
-//        return continueWithSelectedCredential(selection)
-//    }
 
     private fun getAllIdentities() = identityRepository.getAll()
 
