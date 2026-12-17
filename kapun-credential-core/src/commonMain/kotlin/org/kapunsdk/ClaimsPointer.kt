@@ -16,14 +16,14 @@ under the License.
 
 package org.kapunsdk.credentials
 
+import org.kapunsdk.credentials.core.PointerPart
+import org.kapunsdk.credentials.core.QueryException
+import org.kapunsdk.credentials.core.Selector
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.getAll
 import org.kapunsdk.util.extensions.isArrayLike
 import org.kapunsdk.util.extensions.isObject
-import uniffi.kapun_credential_core_rust.PointerPart
-import uniffi.kapun_credential_core_rust.QueryException
-import uniffi.kapun_credential_core_rust.Selector
-import uniffi.kapun_util_rust.Value
 
 class ClaimsPointer(
     val path: List<PointerPart>,

@@ -16,8 +16,6 @@ under the License.
 
 package org.kapunsdk.possum
 
-import uniffi.kapun_possum_rust.PossumException
-import uniffi.kapun_possum_rust.PossumExpression
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

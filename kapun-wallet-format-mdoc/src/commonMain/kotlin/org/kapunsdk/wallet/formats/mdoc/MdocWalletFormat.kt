@@ -22,7 +22,9 @@ import kotlinx.serialization.json.longOrNull
 import org.kapunsdk.MdocParser
 import org.kapunsdk.credentials.Mdoc
 import org.kapunsdk.credentials.get
+import org.kapunsdk.dcql.mdoc.mdocAsJsonRepresentation
 import org.kapunsdk.getVpToken
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.printableString
@@ -34,8 +36,6 @@ import org.kapunsdk.wallet.formats.WalletCredentialPresentationOutput
 import org.kapunsdk.wallet.formats.WalletProximityMatch
 import org.kapunsdk.wallet.formats.WalletProximityMatchRequest
 import org.kapunsdk.wallet.formats.WalletProximityPresentationInput
-import uniffi.kapun_dcql_mdoc_rust.mdocAsJsonRepresentation
-import uniffi.kapun_util_rust.Value
 
 /** Installs mdoc's DCQL parser into the shared DCQL runtime. */
 object MdocWalletFormat : WalletCredentialFormatProvider {

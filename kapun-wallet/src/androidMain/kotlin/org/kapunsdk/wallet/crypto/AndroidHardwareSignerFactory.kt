@@ -17,8 +17,8 @@ under the License.
 package org.kapunsdk.wallet.crypto
 
 import android.content.Context
+import org.kapunsdk.wallet.NativeSigner
 import org.kapunsdk.wallet.crypto.factories.HardwareSignerFactory
-import uniffi.kapun_wallet_rust.NativeSigner
 
 internal class AndroidHardwareSignerFactory(
     private val context: Context,

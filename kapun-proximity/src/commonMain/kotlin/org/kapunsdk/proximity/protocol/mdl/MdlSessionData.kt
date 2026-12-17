@@ -16,13 +16,13 @@ under the License.
 
 package org.kapunsdk.proximity.protocol.mdl
 
+import org.kapunsdk.util.decodeCbor
+import org.kapunsdk.util.encodeCbor
 import org.kapunsdk.util.extensions.asBoolean
 import org.kapunsdk.util.extensions.asBytes
 import org.kapunsdk.util.extensions.asLong
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.toCbor
-import uniffi.kapun_util_rust.decodeCbor
-import uniffi.kapun_util_rust.encodeCbor
 
 data class MdlSessionData(
     val data: ByteArray?,

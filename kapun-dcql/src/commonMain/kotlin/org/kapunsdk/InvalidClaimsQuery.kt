@@ -1,6 +1,6 @@
 package org.kapunsdk
 
-import uniffi.kapun_dcql_rust.ClaimsQuery
+import org.kapunsdk.dcql.ClaimsQuery
 
 data class InvalidClaimsQuery(
     val claim: ClaimsQuery,

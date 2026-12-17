@@ -17,8 +17,8 @@ under the License.
 package org.kapunsdk.wallet.credentials.metadata
 
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
+import org.kapunsdk.wallet.SoftwareKeyPair
 import org.kapunsdk.wallet.extensions.toFrostBackup
-import uniffi.kapun_wallet_rust.SoftwareKeyPair
 
 inline fun KeyMaterial.getPublicKey(frostBlob: String? = null): ByteArray? =
     when (this) {

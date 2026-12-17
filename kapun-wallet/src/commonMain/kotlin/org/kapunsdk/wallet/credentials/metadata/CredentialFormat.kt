@@ -16,8 +16,8 @@ under the License.
 
 package org.kapunsdk.wallet.credentials.metadata
 
+import org.kapunsdk.credentials.core.CredentialFormat
 import org.kapunsdk.credentials.models.credential.CredentialType
-import uniffi.kapun_credential_core_rust.CredentialFormat
 
 fun CredentialFormat.asMetadataFormat(): CredentialType =
     CredentialType.values().firstOrNull { it.name == formatId } ?: CredentialType.Unknown

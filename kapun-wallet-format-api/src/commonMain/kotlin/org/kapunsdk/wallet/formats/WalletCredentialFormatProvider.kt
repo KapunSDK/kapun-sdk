@@ -15,14 +15,14 @@ distributed under the License is distributed on an "AS IS" BASIS,
 
 package org.kapunsdk.wallet.formats
 
+import org.kapunsdk.credentials.core.SignatureCreator
+import org.kapunsdk.credentials.core.SpecVersion
+import org.kapunsdk.dcql.ClaimsQuery
+import org.kapunsdk.dcql.CredentialQuery
+import org.kapunsdk.dcql.CredentialSetOption
+import org.kapunsdk.dcql.DcqlQuery
 import org.kapunsdk.proximity.documents.DocumentRequest
-import uniffi.kapun_credential_core_rust.SignatureCreator
-import uniffi.kapun_credential_core_rust.SpecVersion
-import uniffi.kapun_dcql_rust.ClaimsQuery
-import uniffi.kapun_dcql_rust.CredentialQuery
-import uniffi.kapun_dcql_rust.CredentialSetOption
-import uniffi.kapun_dcql_rust.DcqlQuery
-import uniffi.kapun_util_rust.Value
+import org.kapunsdk.util.Value
 
 /** Format-neutral fields the wallet may use for display and storage decisions. */
 data class WalletCredentialFormatInspection(

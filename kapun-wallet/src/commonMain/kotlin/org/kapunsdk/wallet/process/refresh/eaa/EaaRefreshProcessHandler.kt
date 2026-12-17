@@ -17,6 +17,7 @@ under the License.
 package org.kapunsdk.wallet.process.refresh.eaa
 
 import org.kapunsdk.trust.TrustFrameworkController
+import org.kapunsdk.wallet.WalletBackend
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
 import org.kapunsdk.wallet.credentials.credential.CredentialsRepository
 import org.kapunsdk.wallet.credentials.identity.IdentityRepository
@@ -28,7 +29,6 @@ import org.kapunsdk.wallet.keyvalue.KeyValueRepository
 import org.kapunsdk.wallet.process.ProcessEvent
 import org.kapunsdk.wallet.process.ProcessHandler
 import org.kapunsdk.wallet.process.ProcessStep
-import uniffi.kapun_wallet_rust.WalletBackend
 
 class EaaRefreshProcessHandler(
     private val walletBackend: WalletBackend,

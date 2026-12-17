@@ -30,6 +30,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.kapunsdk.crypto.EphemeralKey
+import org.kapunsdk.crypto.KeyType
+import org.kapunsdk.crypto.Role
+import org.kapunsdk.crypto.SessionCipher
+import org.kapunsdk.crypto.sha256Rs
 import org.kapunsdk.proximity.ProximityError
 import org.kapunsdk.proximity.ProximityProcessEvent
 import org.kapunsdk.proximity.ProximityProtocol
@@ -47,6 +52,9 @@ import org.kapunsdk.proximity.protocol.openid4vp.OpenId4VpTransportProtocol
 import org.kapunsdk.proximity.util.ProximityMdlUtils
 import org.kapunsdk.proximity.util.logPayloadDebug
 import org.kapunsdk.proximity.verifier.TerminationReason
+import org.kapunsdk.util.Value
+import org.kapunsdk.util.decodeCbor
+import org.kapunsdk.util.encodeCbor
 import org.kapunsdk.util.extensions.asArray
 import org.kapunsdk.util.extensions.asBoolean
 import org.kapunsdk.util.extensions.asBytes
@@ -56,14 +64,6 @@ import org.kapunsdk.util.extensions.asTag
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.toCbor
 import org.kapunsdk.util.log.Logger
-import uniffi.kapun_crypto_rust.EphemeralKey
-import uniffi.kapun_crypto_rust.KeyType
-import uniffi.kapun_crypto_rust.Role
-import uniffi.kapun_crypto_rust.SessionCipher
-import uniffi.kapun_crypto_rust.sha256Rs
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_util_rust.decodeCbor
-import uniffi.kapun_util_rust.encodeCbor
 import kotlin.uuid.Uuid
 
 class ProximityWallet private constructor(

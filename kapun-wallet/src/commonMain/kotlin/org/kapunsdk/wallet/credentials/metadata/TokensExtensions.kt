@@ -17,7 +17,7 @@ under the License.
 package org.kapunsdk.wallet.credentials.metadata
 
 import org.kapunsdk.credentials.models.metadata.Tokens
-import uniffi.kapun_wallet_rust.DeviceBoundTokens
+import org.kapunsdk.wallet.DeviceBoundTokens
 
 fun Tokens.Companion.fromNative(tokens: DeviceBoundTokens): Tokens =
     Tokens(

@@ -31,6 +31,9 @@ import org.kapunsdk.DcqlPresentation
 import org.kapunsdk.checkDcqlPresentation
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.models.credential.CredentialType
+import org.kapunsdk.dcql.CredentialQuery
+import org.kapunsdk.dcql.DcqlQuery
+import org.kapunsdk.dcql.Meta
 import org.kapunsdk.presentation.request.PresentationRequest
 import org.kapunsdk.proximity.ProximityError
 import org.kapunsdk.proximity.ProximityProtocol
@@ -43,14 +46,11 @@ import org.kapunsdk.sample.verifier.data.model.VerificationDisclosureResult
 import org.kapunsdk.sample.verifier.feature.network.ProofTemplate
 import org.kapunsdk.sample.verifier.feature.network.VerifierRepository
 import org.kapunsdk.sdJwtDcqlClaimsFromAttributes
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asObject
 import org.koin.core.component.KoinComponent
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
-import uniffi.kapun_dcql_rust.CredentialQuery
-import uniffi.kapun_dcql_rust.DcqlQuery
-import uniffi.kapun_dcql_rust.Meta
-import uniffi.kapun_util_rust.Value
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 

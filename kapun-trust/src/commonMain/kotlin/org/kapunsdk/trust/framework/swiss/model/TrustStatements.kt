@@ -19,9 +19,9 @@ package org.kapunsdk.trust.framework.swiss.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import uniffi.kapun_dcql_rust.CredentialQuery
-import uniffi.kapun_dcql_rust.DcqlQuery
-import uniffi.kapun_dcql_rust.Meta
+import org.kapunsdk.dcql.CredentialQuery
+import org.kapunsdk.dcql.DcqlQuery
+import org.kapunsdk.dcql.Meta
 import kotlin.time.Instant
 
 @Serializable

@@ -17,9 +17,9 @@ under the License.
 package org.kapunsdk.wallet.process.issuance.eaa
 
 import org.kapunsdk.trust.model.AgentInformation
+import org.kapunsdk.wallet.CredentialOfferAuthType
 import org.kapunsdk.wallet.credentials.identity.IdentityUiModel
 import org.kapunsdk.wallet.process.ProcessStep
-import uniffi.kapun_wallet_rust.CredentialOfferAuthType
 
 sealed interface EaaIssuanceProcessStep : ProcessStep {
     data class Error(

@@ -22,6 +22,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.kapunsdk.OpenBadgeParser
 import org.kapunsdk.credentials.W3C
+import org.kapunsdk.dcql.openbadges.deserializeOpenBadges303FromStr
 import org.kapunsdk.wallet.formats.WalletCredentialFormatImage
 import org.kapunsdk.wallet.formats.WalletCredentialFormatInspection
 import org.kapunsdk.wallet.formats.WalletCredentialFormatProvider
@@ -29,7 +30,6 @@ import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationOutput
 import org.kapunsdk.wallet.formats.w3c.W3cWalletFormat
-import uniffi.kapun_dcql_openbadges_rust.deserializeOpenBadges303FromStr
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Instant

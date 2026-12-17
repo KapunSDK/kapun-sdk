@@ -17,10 +17,10 @@ under the License.
 package org.kapunsdk.trust.framework.oid4vp
 
 import io.ktor.util.decodeBase64Bytes
+import org.kapunsdk.crypto.X509Certificate
+import org.kapunsdk.crypto.extractCerts
+import org.kapunsdk.crypto.verifyChainWithTrustAnchors
 import org.kapunsdk.trust.framework.X509TrustAnchorProvider
-import uniffi.kapun_crypto_rust.X509Certificate
-import uniffi.kapun_crypto_rust.extractCerts
-import uniffi.kapun_crypto_rust.verifyChainWithTrustAnchors
 
 class StaticX509TrustAnchorProvider : X509TrustAnchorProvider {
     private val trustAnchors: MutableList<X509Certificate> =

@@ -25,8 +25,8 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import org.kapunsdk.util.log.Logger
+import org.kapunsdk.wallet.ApiException
 import org.kapunsdk.wallet.extensions.asErrorState
-import uniffi.kapun_wallet_rust.ApiException
 
 class Vc2PdfProcess(
     private val client: HttpClient,

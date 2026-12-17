@@ -1,9 +1,9 @@
 package org.kapunsdk.proximity.protocol.mdl
 
+import org.kapunsdk.crypto.KeyType
+import org.kapunsdk.util.Value
+import org.kapunsdk.util.encodeCbor
 import org.kapunsdk.util.extensions.toCbor
-import uniffi.kapun_crypto_rust.KeyType
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_util_rust.encodeCbor
 
 object MdlCoseKey {
     fun fromPublicKeyBytes(

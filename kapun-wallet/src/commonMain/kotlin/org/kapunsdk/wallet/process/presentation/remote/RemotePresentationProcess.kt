@@ -19,6 +19,7 @@ package org.kapunsdk.wallet.process.presentation.remote
 import io.ktor.client.HttpClient
 import io.ktor.http.Url
 import kotlinx.serialization.json.Json
+import org.kapunsdk.credentials.core.VerifiableCredential
 import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
@@ -29,6 +30,9 @@ import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.transform
 import org.kapunsdk.util.log.Logger
+import org.kapunsdk.wallet.ApiException
+import org.kapunsdk.wallet.GenericException
+import org.kapunsdk.wallet.WalletBackend
 import org.kapunsdk.wallet.credentials.LocalizedKeyValue
 import org.kapunsdk.wallet.credentials.ViewModelFactory
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
@@ -59,10 +63,6 @@ import org.kapunsdk.wallet.process.refresh.eaa.EaaRefreshProcess
 import org.kapunsdk.wallet.process.refresh.eaa.EaaRefreshProcessStep
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import uniffi.kapun_credential_core_rust.VerifiableCredential
-import uniffi.kapun_wallet_rust.ApiException
-import uniffi.kapun_wallet_rust.GenericException
-import uniffi.kapun_wallet_rust.WalletBackend
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant

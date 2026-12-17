@@ -21,15 +21,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import org.kapunsdk.crypto.EphemeralKey
+import org.kapunsdk.crypto.SessionCipher
 import org.kapunsdk.proximity.ProximityError
 import org.kapunsdk.proximity.ble.ProximityBleOptions
 import org.kapunsdk.proximity.di.KapunProximityKoinComponent
 import org.kapunsdk.proximity.protocol.BleTransportProtocol
 import org.kapunsdk.proximity.protocol.TransportProtocol
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.log.Logger
-import uniffi.kapun_crypto_rust.EphemeralKey
-import uniffi.kapun_crypto_rust.SessionCipher
-import uniffi.kapun_util_rust.Value
 import kotlin.uuid.Uuid
 
 internal class MdlTransportProtocol(

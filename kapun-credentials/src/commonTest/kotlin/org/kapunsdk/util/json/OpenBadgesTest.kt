@@ -1,8 +1,8 @@
 package org.kapunsdk.util.json
 
 import org.kapunsdk.credentials.W3C
-import uniffi.kapun_crypto_rust.SoftwareKeyPair
-import uniffi.kapun_util_rust.Value
+import org.kapunsdk.crypto.SoftwareKeyPair
+import org.kapunsdk.util.Value
 import kotlin.test.Test
 
 class OpenBadgesTest {

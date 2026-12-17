@@ -20,13 +20,13 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
+import org.kapunsdk.util.JsonNumber
+import org.kapunsdk.util.MapEntry
+import org.kapunsdk.util.OrderedMap
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.fromJsonElement
 import org.kapunsdk.util.extensions.isSame
 import org.kapunsdk.util.extensions.toCanonicalJson
-import uniffi.kapun_util_rust.JsonNumber
-import uniffi.kapun_util_rust.MapEntry
-import uniffi.kapun_util_rust.OrderedMap
-import uniffi.kapun_util_rust.Value
 import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals

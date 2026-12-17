@@ -20,6 +20,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import org.kapunsdk.crypto.EphemeralKey
+import org.kapunsdk.crypto.KeyType
+import org.kapunsdk.crypto.Role
+import org.kapunsdk.crypto.SessionCipher
+import org.kapunsdk.crypto.base64UrlEncode
 import org.kapunsdk.proximity.ProximityError
 import org.kapunsdk.proximity.ProximityProcessEvent
 import org.kapunsdk.proximity.ProximityProtocol
@@ -39,16 +44,11 @@ import org.kapunsdk.proximity.protocol.openid4vp.OpenId4VpEngagementBuilder
 import org.kapunsdk.proximity.protocol.openid4vp.OpenId4VpTransportProtocol
 import org.kapunsdk.proximity.util.ProximityMdlUtils
 import org.kapunsdk.proximity.util.logPayloadDebug
+import org.kapunsdk.util.Value
+import org.kapunsdk.util.encodeCbor
 import org.kapunsdk.util.extensions.json
 import org.kapunsdk.util.extensions.toCbor
 import org.kapunsdk.util.log.Logger
-import uniffi.kapun_crypto_rust.EphemeralKey
-import uniffi.kapun_crypto_rust.KeyType
-import uniffi.kapun_crypto_rust.Role
-import uniffi.kapun_crypto_rust.SessionCipher
-import uniffi.kapun_crypto_rust.base64UrlEncode
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_util_rust.encodeCbor
 import kotlin.uuid.Uuid
 
 /**

@@ -16,7 +16,7 @@ under the License.
 
 package org.kapunsdk.trust.framework
 
-import uniffi.kapun_dcql_rust.ClaimsQuery
+import org.kapunsdk.dcql.ClaimsQuery
 
 data class ValidationInfo(
     val isValid: Boolean,

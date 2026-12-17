@@ -25,8 +25,16 @@ import org.kapunsdk.DcqlQuerySerializer
 import org.kapunsdk.credentials.Mdoc
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.W3C
+import org.kapunsdk.credentials.core.SignatureCreator
 import org.kapunsdk.credentials.toClaimsPointer
+import org.kapunsdk.crypto.CertificateData
+import org.kapunsdk.crypto.SoftwareKeyPair
+import org.kapunsdk.crypto.SubjectIdentifier
+import org.kapunsdk.crypto.createCert
+import org.kapunsdk.dcql.parseCredential
+import org.kapunsdk.dcql.selectParsedCredentials
 import org.kapunsdk.serializeCredential
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.toCbor
@@ -36,14 +44,6 @@ import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
 import org.koin.core.component.KoinComponent
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
-import uniffi.kapun_credential_core_rust.SignatureCreator
-import uniffi.kapun_crypto_rust.CertificateData
-import uniffi.kapun_crypto_rust.SoftwareKeyPair
-import uniffi.kapun_crypto_rust.SubjectIdentifier
-import uniffi.kapun_crypto_rust.createCert
-import uniffi.kapun_dcql_rust.parseCredential
-import uniffi.kapun_dcql_rust.selectParsedCredentials
-import uniffi.kapun_util_rust.Value
 
 enum class SampleFormatDemo(
     val title: String,

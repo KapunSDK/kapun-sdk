@@ -16,11 +16,11 @@ under the License.
 
 package org.kapunsdk.wallet.process.presentation
 
+import org.kapunsdk.crypto.base64UrlDecodePad
+import org.kapunsdk.crypto.sha256Rs
 import org.kapunsdk.presentation.request.model.DocumentDigest
 import org.kapunsdk.presentation.request.model.TransactionData
 import org.kapunsdk.util.log.Logger
-import uniffi.kapun_crypto_rust.base64UrlDecodePad
-import uniffi.kapun_crypto_rust.sha256Rs
 
 @OptIn(ExperimentalStdlibApi::class)
 private fun validateHash(

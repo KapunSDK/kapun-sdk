@@ -17,9 +17,9 @@ under the License.
 package org.kapunsdk.wallet.process.presentation.proximity
 
 import org.kapunsdk.proximity.documents.DocumentRequest
+import org.kapunsdk.util.Value
 import org.kapunsdk.wallet.credentials.presentation.CredentialSelectionUiModel
 import org.kapunsdk.wallet.process.ProcessEvent
-import uniffi.kapun_util_rust.Value
 
 sealed interface ProximityPresentationProcessEvent : ProcessEvent {
     data class PresentationRequested(

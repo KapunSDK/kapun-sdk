@@ -15,8 +15,8 @@ limitations under the License.
 
 package org.kapunsdk
 
-import uniffi.kapun_credential_core_rust.PointerPart
-import uniffi.kapun_dcql_rust.Credential
+import org.kapunsdk.credentials.core.PointerPart
+import org.kapunsdk.dcql.Credential
 
 /** Return the canonical input string retained by the parser for a DCQL credential. */
 fun Credential.serializeCredential(): String =

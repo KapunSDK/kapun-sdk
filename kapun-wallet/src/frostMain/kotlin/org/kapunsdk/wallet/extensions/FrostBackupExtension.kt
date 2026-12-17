@@ -16,9 +16,9 @@ under the License.
 
 package org.kapunsdk.wallet.extensions
 
-import uniffi.kapun_wallet_rust.FrostBackup
-import uniffi.kapun_wallet_rust.deserializeFrostBackup
-import uniffi.kapun_wallet_rust.serializeFrostBackup
+import org.kapunsdk.wallet.FrostBackup
+import org.kapunsdk.wallet.deserializeFrostBackup
+import org.kapunsdk.wallet.serializeFrostBackup
 
 fun FrostBackup.serialize(): String? = serializeFrostBackup(this)
 

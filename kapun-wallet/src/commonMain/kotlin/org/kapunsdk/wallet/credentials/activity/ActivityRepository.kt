@@ -25,6 +25,7 @@ import kotlinx.datetime.*
 import kotlinx.datetime.format.FormatStringsInDatetimeFormats
 import kotlinx.datetime.format.byUnicodePattern
 import kotlinx.serialization.json.Json
+import org.kapunsdk.crypto.parseEncodedJwtPayload
 import org.kapunsdk.trust.framework.swiss.model.*
 import org.kapunsdk.util.extensions.toBoolean
 import org.kapunsdk.util.extensions.toLong
@@ -34,7 +35,6 @@ import org.kapunsdk.wallet.credentials.LocalizedKeyValue
 import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
-import uniffi.kapun_crypto_rust.parseEncodedJwtPayload
 import kotlin.time.Clock.*
 import kotlin.time.ExperimentalTime
 

@@ -17,14 +17,14 @@ under the License.
 package org.kapunsdk.credentials
 
 import kotlinx.serialization.json.Json
-import uniffi.kapun_dcql_bbs_rust.BbsBuilderObject
-import uniffi.kapun_dcql_bbs_rust.BbsClaimBasedPresentationRust
-import uniffi.kapun_dcql_bbs_rust.BbsPresentationRust
-import uniffi.kapun_dcql_bbs_rust.BbsRust
-import uniffi.kapun_dcql_bbs_rust.bbsGetBody
-import uniffi.kapun_dcql_bbs_rust.bbsPresentationGetClaims
-import uniffi.kapun_dcql_bbs_rust.decodeBbs
-import uniffi.kapun_util_rust.Value
+import org.kapunsdk.dcql.bbs.BbsBuilderObject
+import org.kapunsdk.dcql.bbs.BbsClaimBasedPresentationRust
+import org.kapunsdk.dcql.bbs.BbsPresentationRust
+import org.kapunsdk.dcql.bbs.BbsRust
+import org.kapunsdk.dcql.bbs.bbsGetBody
+import org.kapunsdk.dcql.bbs.bbsPresentationGetClaims
+import org.kapunsdk.dcql.bbs.decodeBbs
+import org.kapunsdk.util.Value
 
 class Bbs(
     val inner: BbsRust,

@@ -29,15 +29,15 @@ actual class KapunTrust(
     }
 
     actual fun initialize(networkConfiguration: KapunNetworkConfiguration) {
-        uniffi.kapun_trust_rust.setUntrustedTls(networkConfiguration.allowUntrustedCertificates)
-        uniffi.kapun_trust_rust.setUserAgent(networkConfiguration.userAgent)
-        uniffi.kapun_util_rust.setUserAgent(networkConfiguration.userAgent)
+        org.kapunsdk.trust.setUntrustedTls(networkConfiguration.allowUntrustedCertificates)
+        org.kapunsdk.trust.setUserAgent(networkConfiguration.userAgent)
+        org.kapunsdk.util.setUserAgent(networkConfiguration.userAgent)
         KapunTrustKoinContext.initialize(networkConfiguration) {
             androidContext(context)
         }
     }
 
     actual fun setUntrustedCertificatesAllowed(allow: Boolean) {
-        uniffi.kapun_trust_rust.setUntrustedTls(allow)
+        org.kapunsdk.trust.setUntrustedTls(allow)
     }
 }

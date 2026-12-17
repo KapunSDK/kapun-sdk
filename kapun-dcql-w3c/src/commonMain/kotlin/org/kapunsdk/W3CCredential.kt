@@ -9,18 +9,18 @@ You may obtain a copy of the License at
 
 package org.kapunsdk
 
+import org.kapunsdk.credentials.core.Selector
 import org.kapunsdk.credentials.get
+import org.kapunsdk.dcql.Credential
+import org.kapunsdk.dcql.CredentialLike
+import org.kapunsdk.dcql.CredentialParser
+import org.kapunsdk.dcql.Meta
+import org.kapunsdk.dcql.MetaMismatch
+import org.kapunsdk.dcql.registerParser
+import org.kapunsdk.dcql.w3c.W3cSdJwt
+import org.kapunsdk.dcql.w3c.parseW3cSdJwt
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.get
-import uniffi.kapun_credential_core_rust.Selector
-import uniffi.kapun_dcql_rust.Credential
-import uniffi.kapun_dcql_rust.CredentialLike
-import uniffi.kapun_dcql_rust.CredentialParser
-import uniffi.kapun_dcql_rust.Meta
-import uniffi.kapun_dcql_rust.MetaMismatch
-import uniffi.kapun_dcql_rust.registerParser
-import uniffi.kapun_dcql_w3c_rust.W3cSdJwt
-import uniffi.kapun_dcql_w3c_rust.parseW3cSdJwt
-import uniffi.kapun_util_rust.Value
 
 object W3CParser : CredentialParser {
     init {

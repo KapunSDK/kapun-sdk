@@ -1,7 +1,7 @@
 package org.kapunsdk.wallet
 
 import org.kapunsdk.util.log.Logger
-import uniffi.kapun_util_rust.logBridgeConfirmation
+import org.kapunsdk.util.logBridgeConfirmation
 
 /**
  * Logs SDK initialization along with [KapunSdkInfo], so a registered [org.kapunsdk.util.log.LogSink]

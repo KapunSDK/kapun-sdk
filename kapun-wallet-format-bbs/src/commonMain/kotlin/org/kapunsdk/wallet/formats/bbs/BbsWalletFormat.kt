@@ -19,6 +19,10 @@ import kotlinx.serialization.json.Json
 import org.kapunsdk.BbsParser
 import org.kapunsdk.bbsCombinedClaimBasedProof
 import org.kapunsdk.credentials.Bbs
+import org.kapunsdk.crypto.sha256Rs
+import org.kapunsdk.dcql.CredentialSetOption
+import org.kapunsdk.dcql.DcqlQuery
+import org.kapunsdk.dcql.bbs.DeviceBindingType
 import org.kapunsdk.getVpToken
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
@@ -28,10 +32,6 @@ import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationOutput
 import org.kapunsdk.wallet.formats.WalletCredentialSelectionAdjustment
-import uniffi.kapun_crypto_rust.sha256Rs
-import uniffi.kapun_dcql_bbs_rust.DeviceBindingType
-import uniffi.kapun_dcql_rust.CredentialSetOption
-import uniffi.kapun_dcql_rust.DcqlQuery
 
 /** Installs BBS's DCQL parser into the shared DCQL runtime. */
 object BbsWalletFormat : WalletCredentialFormatProvider {
