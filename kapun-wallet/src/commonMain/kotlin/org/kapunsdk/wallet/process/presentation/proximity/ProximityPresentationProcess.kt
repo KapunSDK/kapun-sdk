@@ -117,7 +117,9 @@ class ProximityPresentationProcess(
                 // If no unused credentials are available, still show the credential selection but without any use cases. That way the trust data can still be displayed
                 return ProximityPresentationProcessStep.CredentialSelection(
                     PresentationUiModel(
-                        clientId = presentationProcess.getClientId(),
+                        // An mDL device engagement has no OID4VP auth request/client_id.
+                        // Keep the no-match UI usable without asking the OID4VP-only accessor.
+                        clientId = presentationProcess.authRequest?.clientId.orEmpty(),
                         credentialUseCases = emptyList(),
                         purpose = "",
                         name = "",
