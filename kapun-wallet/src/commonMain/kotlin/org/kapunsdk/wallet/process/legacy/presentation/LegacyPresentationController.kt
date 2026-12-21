@@ -23,51 +23,33 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
-import org.kapunsdk.credentials.core.VerifiableCredential
-import org.kapunsdk.credentials.models.credential.CredentialType
-import org.kapunsdk.credentials.models.metadata.KeyMaterial
-import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
 import org.kapunsdk.proximity.ProximityProtocol
 import org.kapunsdk.proximity.documents.DocumentRequest
 import org.kapunsdk.proximity.wallet.ProximityWallet
 import org.kapunsdk.proximity.wallet.ProximityWalletState
-import org.kapunsdk.toReadableString
 import org.kapunsdk.trust.framework.swiss.SWISS_TRUST_FRAMEWORK_ID
 import org.kapunsdk.trust.framework.swiss.model.TrustData
-import org.kapunsdk.util.extensions.asString
-import org.kapunsdk.util.extensions.get
-import org.kapunsdk.util.extensions.transform
 import org.kapunsdk.util.log.Logger
-import org.kapunsdk.wallet.AgentInfo
-import org.kapunsdk.wallet.ApiException
-import org.kapunsdk.wallet.credentials.LocalizedKeyValue
 import org.kapunsdk.wallet.credentials.ViewModelFactory
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
 import org.kapunsdk.wallet.credentials.credential.CredentialStore
 import org.kapunsdk.wallet.credentials.credential.CredentialsRepository
 import org.kapunsdk.wallet.credentials.identity.IdentityRepository
-import org.kapunsdk.wallet.credentials.identity.IdentityUiModel
 import org.kapunsdk.wallet.credentials.presentation.CredentialSelectionUiModel
-import org.kapunsdk.wallet.credentials.presentation.CredentialUseCaseUiModel
 import org.kapunsdk.wallet.credentials.presentation.PresentationUiModel
-import org.kapunsdk.wallet.credentials.presentation.ZkpUiModel
 import org.kapunsdk.wallet.credentials.presentation.getRequestedLoa
 import org.kapunsdk.wallet.crypto.SigningProvider
 import org.kapunsdk.wallet.extensions.asErrorState
-import org.kapunsdk.wallet.extensions.decodeMetadata
 import org.kapunsdk.wallet.extensions.pop
 import org.kapunsdk.wallet.keyvalue.KeyValueEntry
 import org.kapunsdk.wallet.keyvalue.KeyValueRepository
-import org.kapunsdk.wallet.process.presentation.CredentialSelection
+import org.kapunsdk.wallet.process.presentation.CredentialSelectionMapper
 import org.kapunsdk.wallet.process.presentation.PresentationProcessKt
+import org.kapunsdk.wallet.process.presentation.selectCredentials
 import org.koin.dsl.module
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
+import org.kapunsdk.wallet.AgentInfo
+import org.kapunsdk.wallet.ApiException
 
-// TODO: cleanup the code e.g. remove unneeded references and such
-// TODO: make more smaller functions
-@OptIn(ExperimentalTime::class)
 @Deprecated(
     "Use PresentationController for remote presentation. Will be removed once Proximity is migrated to the new ProcessStep pipeline",
 )
@@ -283,104 +265,23 @@ class LegacyPresentationController private constructor(
         launchSingleJob(::continueWithCredentialSelection.name) {
             try {
                 val allIdentities = getAllIdentities().mapNotNull { viewModelFactory.getIdentityUiModel(it) }
-                val schemaIds =
-                    trustData.verification?.schemaIds
-                        ?: trustData.verification?.schemaId?.let { listOf(it) }
-                        ?: emptyList()
-
-                // Load credentials that have not yet been used
                 val requestedLoA = agentInfo.getRequestedLoa()
-
-                val unusedCredentials =
-                    getMatchingCredentials(process, schemaIds, false, Clock.System.now())
-                        .map {
-                            it.filterForRequestedLoa(requestedLoA)
-                        }
-
-                if (unusedCredentials.isEmpty()) {
-                    // TODO: With DCQL we can have multiple different credential sets with multiple
-                    // options each. It is not clear how we should refresh which credentials...
+                val matches =
+                    process
+                        .matchDcql(credentialStore.getAllWhere(false))
+                        .map { it.filterForRequestedLoa(requestedLoA) }
+                val credentialUseCaseList =
+                    CredentialSelectionMapper(allIdentities, credentialsRepository, viewModelFactory).map(matches)
+                if (credentialUseCaseList.isEmpty()) {
                     stateMutable.update { PresentationWorkflow.NoMatchingCredential }
                 } else {
-                    val credentialUseCaseList =
-                        unusedCredentials.map { cs ->
-                            when (cs) {
-                                is CredentialSelection.ProximityCredentialSelection -> {
-                                    throw NotImplementedError("Proximty selection should be in new flow")
-                                }
-
-                                is CredentialSelection.DcqlCredentialSelection -> {
-                                    // TODO: handle multiple sets
-                                    CredentialUseCaseUiModel(
-                                        cs.purpose,
-                                        cs.dcqlSetOptions.setOptions[0].associate {
-                                            it.queryId to
-                                                it.credentialOptions.map { matchingCredential ->
-                                                    allIdentities
-                                                        .first { identity ->
-                                                            identity is IdentityUiModel.IdentityUiCredentialModel &&
-                                                                identity.credentials
-                                                                    .map { it.id }
-                                                                    .contains(
-                                                                        matchingCredential
-                                                                            .selectedVerifiableCredential
-                                                                            .id,
-                                                                    )
-                                                        }.let { identity ->
-                                                            val ocaBundleUrl =
-                                                                credentialsRepository
-                                                                    .getById(
-                                                                        matchingCredential
-                                                                            .selectedVerifiableCredential
-                                                                            .id,
-                                                                    )?.fk_oca_bundle_url
-                                                            val credentialQuery =
-                                                                cs.dcqlQuery.credentials?.first { cq ->
-                                                                    cq.id ==
-                                                                        it.queryId
-                                                                }
-                                                            if (credentialQuery == null) {
-                                                                stateMutable.update {
-                                                                    PresentationWorkflow.Error(
-                                                                        "Matching Credential query not found; this should not happen",
-                                                                    )
-                                                                }
-                                                                return@launchSingleJob
-                                                            }
-                                                            viewModelFactory.getPresentableCredentialUiModelFromDcql(
-                                                                it.queryId,
-                                                                credentialQuery,
-                                                                matchingCredential.selectedVerifiableCredential,
-                                                                matchingCredential.selectedCredential,
-                                                                identity,
-                                                                ocaBundleUrl,
-                                                                cs.dcqlSetOptions.zkpOptions,
-                                                            )
-                                                        }
-                                                }
-                                        },
-                                        credentialSelection = cs,
-                                        zkpInfo =
-                                            cs.dcqlSetOptions.zkpOptions?.let {
-                                                ZkpUiModel(
-                                                    equalityProofs =
-                                                        it.equalityProofClaims.map { claim ->
-                                                            claim.path.joinToString("/") { p -> p.toReadableString() }
-                                                        },
-                                                )
-                                            },
-                                    )
-                                }
-                            }
-                        }
-
                     val viewmodel =
                         PresentationUiModel(
                             process.getClientId(),
                             credentialUseCaseList,
                             "",
                             "",
-                            agentInfo.getRequestedLoa(),
+                            requestedLoA,
                             process.getAuthorizationRequestForDiagnostics(),
                         )
 
@@ -408,29 +309,6 @@ class LegacyPresentationController private constructor(
                 }
             }
         }
-    }
-
-    private fun getMatchingCredentials(
-        process: PresentationProcessKt,
-        schemaId: List<String>?,
-        used: Boolean,
-        validAt: Instant?,
-    ): List<CredentialSelection> {
-        // TODO UBMW: Proximity
-// 		val credentials = if (proximityWallet != null) {
-        val credentials =
-            if (true) {
-                // Return all credentials without checking for the schemaId for proximity only for showcase
-                credentialStore.getAllWhere(used)
-            } else {
-                schemaId?.let { schemaIds ->
-                    schemaIds.fold(mutableListOf()) { accumulator, value ->
-                        accumulator.addAll(credentialStore.getAllWhereSchemaId(used, value))
-                        accumulator
-                    }
-                } ?: emptyList()
-            }
-        return process.getMatchingCredentials(credentials, validAt)
     }
 
     private fun continueWithPinOrPassphrase(
@@ -482,46 +360,8 @@ class LegacyPresentationController private constructor(
         stateMutable.update { PresentationWorkflow.Loading(state.value) }
 
         try {
-            // TODO: check for schema id?
-            val schemaId =
-                trustData.verification?.schemaIds ?: trustData.verification?.schemaId?.let { listOf(it) } ?: listOf()
-
-            val credentialsWithPin =
-                credentialMapping
-                    .filter {
-                        it.value.credential.decodeMetadata()?.let {
-                            it.keyMaterial is KeyMaterial.Cloud
-                        } == true
-                    }.entries
-                    .toMutableList()
-            val credentialsWithFrost =
-                credentialMapping
-                    .filter {
-                        it.value.credential.decodeMetadata()?.let {
-                            it.keyMaterial is KeyMaterial.Frost
-                        } == true
-                    }.entries
-                    .toMutableList()
-            for (entry in credentialMapping) {
-                process.putVerifiableCredential(entry.key, entry.value.credential)
-                process.putVerificationContent(
-                    entry.key,
-                    json.encodeToString(
-                        entry.value.values.map { attr ->
-                            LocalizedKeyValue(
-                                attr.attributeName,
-                                attr.attributeValue?.asString() ?: "",
-                                attr.label,
-                            )
-                        },
-                    ),
-                )
-                entry.value.presentableCredential?.let {
-                    process.putPresentableCredential(entry.key, it)
-                }
-            }
-
-            continueWithPinOrPassphrase(trustData, process, credentialsWithPin, credentialsWithFrost)
+            val prompts = process.selectCredentials(credentialMapping, json)
+            continueWithPinOrPassphrase(trustData, process, prompts.pin, prompts.passphrase)
         } catch (e: ApiException) {
             stateMutable.update {
                 val innerError = e.asErrorState()
@@ -545,37 +385,13 @@ class LegacyPresentationController private constructor(
         launchSingleJob(::finalizeWithSelectedCredential.name) {
             try {
                 val email = keyValueRepository.getFor(KeyValueEntry.BACKUP_EMAIL_USED)
-                val result = process.presentCredentials(email, false)
+                val result = process.presentCredentials(email)
                 if (result is PresentationWorkflow.Success) {
-                    val usedCredentials = process.getUsedCredentials()
-                    for (c in usedCredentials) {
-                        val cred: VerifiableCredential? = c["credential"].transform()
-                        if (cred == null) {
-                            stateMutable.update { PresentationWorkflow.Error("Credential has invalid format") }
-                            return@launchSingleJob
-                        }
-                        val content: String = c["content"].asString() ?: "{}"
-
-                        // Only use the credential if it is refreshable
-                        val identity = identityRepository.getById(cred.identityId)
-                        val isRefreshable = identity?.tokens?.refreshToken != null
-                        val isClaimBound = cred.decodeMetadata()?.keyMaterial is KeyMaterial.Local.ClaimBased
-                        val hasBatchIssuance =
-                            identity?.issuer?.credentialIssuerMetadata?.let {
-                                runCatching {
-                                    json.decodeFromString<CredentialIssuerMetadata>(it)
-                                }.getOrNull()?.let { meta ->
-                                    meta.claims.batchCredentialIssuance != null
-                                } ?: false
-                            } ?: false
-                        if (hasBatchIssuance && !isClaimBound && isRefreshable &&
-                            cred.decodeMetadata()?.credentialType != CredentialType.BbsTermwise
-                        ) {
-                            credentialsRepository.useCredential(cred.id)
-                        }
-
+                    for (used in process.usedCredentials()) {
+                        used.markUsedIfRefreshable(identityRepository, credentialsRepository, json)
+                        val cred = used.credential
                         activityRepository.insertVerification(
-                            content,
+                            used.content ?: "{}",
                             trustData.identityJwt,
                             trustData.verificationJwt,
                             trustData.isVerified,
