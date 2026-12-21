@@ -24,6 +24,16 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.models.credential.CredentialModel
+import org.kapunsdk.crypto.SanType
+import org.kapunsdk.crypto.base64UrlEncode
+import org.kapunsdk.crypto.getX509FromJwt
+import org.kapunsdk.crypto.parseEncodedJwtPayload
+import org.kapunsdk.crypto.sha256Rs
+import org.kapunsdk.crypto.validateJwtWithPubKey
+import org.kapunsdk.dcql.ClaimsQuery
+import org.kapunsdk.dcql.CredentialQuery
+import org.kapunsdk.dcql.DcqlQuery
+import org.kapunsdk.dcql.Meta
 import org.kapunsdk.disallowedClaims
 import org.kapunsdk.isSubset
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
@@ -35,21 +45,11 @@ import org.kapunsdk.trust.framework.oid4vp.getString
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.AgentType
 import org.kapunsdk.trust.revocation.RevocationCheck
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.transform
 import org.koin.core.component.inject
-import uniffi.kapun_crypto_rust.SanType
-import uniffi.kapun_crypto_rust.base64UrlEncode
-import uniffi.kapun_crypto_rust.getX509FromJwt
-import uniffi.kapun_crypto_rust.parseEncodedJwtPayload
-import uniffi.kapun_crypto_rust.sha256Rs
-import uniffi.kapun_crypto_rust.validateJwtWithPubKey
-import uniffi.kapun_dcql_rust.ClaimsQuery
-import uniffi.kapun_dcql_rust.CredentialQuery
-import uniffi.kapun_dcql_rust.DcqlQuery
-import uniffi.kapun_dcql_rust.Meta
-import uniffi.kapun_util_rust.Value
 
 const val EU_TRUST_FRAMEWORK_ID: String = "eudi_basic_trust"
 

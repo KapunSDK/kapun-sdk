@@ -17,8 +17,8 @@ under the License.
 package org.kapunsdk.proximity.protocol.mdl
 
 import org.kapunsdk.proximity.protocol.EngagementBuilder
+import org.kapunsdk.util.encodeCbor
 import org.kapunsdk.util.extensions.toCbor
-import uniffi.kapun_util_rust.encodeCbor
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.uuid.Uuid

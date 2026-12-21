@@ -18,7 +18,7 @@ package org.kapunsdk.wallet.credentials.presentation
 
 import org.kapunsdk.trust.framework.swiss.model.TrustData
 import org.kapunsdk.trust.model.AgentInformation
-import uniffi.kapun_wallet_rust.AgentInfo
+import org.kapunsdk.wallet.AgentInfo
 
 enum class LoA {
     Low,

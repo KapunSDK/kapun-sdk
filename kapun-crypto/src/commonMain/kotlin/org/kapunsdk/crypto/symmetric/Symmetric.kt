@@ -1,7 +1,7 @@
 package org.kapunsdk.crypto.symmetric
 
-import uniffi.kapun_crypto_rust.hkdfSha256 as hkdfSha256Raw
-import uniffi.kapun_crypto_rust.secureRandomBytes as secureRandomBytesRaw
+import org.kapunsdk.crypto.hkdfSha256 as hkdfSha256Raw
+import org.kapunsdk.crypto.secureRandomBytes as secureRandomBytesRaw
 
 fun secureRandomBytes(length: Int): ByteArray = secureRandomBytesRaw(length.toUInt())
 

@@ -21,10 +21,10 @@ import io.ktor.http.Url
 import io.ktor.http.path
 import io.ktor.http.takeFrom
 import kotlinx.serialization.json.Json
+import org.kapunsdk.crypto.parseEncodedJwtPayload
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
-import uniffi.kapun_crypto_rust.parseEncodedJwtPayload
-import uniffi.kapun_util_rust.Value
 
 object SdJwtVcSignatureResolver {
     /**

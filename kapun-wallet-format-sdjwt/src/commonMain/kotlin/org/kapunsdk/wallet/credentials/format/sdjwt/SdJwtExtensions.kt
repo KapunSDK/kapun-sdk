@@ -17,8 +17,8 @@ under the License.
 package org.kapunsdk.wallet.credentials.format.sdjwt
 
 import org.kapunsdk.credentials.SdJwt
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.*
-import uniffi.kapun_util_rust.Value
 
 fun SdJwt.getRenderMetadata(): SdJwtVcRenderMetadata? {
     val claims = innerJwt.claims

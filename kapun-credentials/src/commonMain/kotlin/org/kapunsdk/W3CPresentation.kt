@@ -18,12 +18,12 @@ package org.kapunsdk
 
 import org.kapunsdk.credentials.*
 import org.kapunsdk.credentials.W3C.Companion.W3C_FORMATS
-import uniffi.kapun_credential_core_rust.*
-import uniffi.kapun_credential_core_rust.SignatureCreator
-import uniffi.kapun_dcql_openbadges_rust.*
-import uniffi.kapun_dcql_rust.CredentialQuery
-import uniffi.kapun_dcql_sdjwt_rust.*
-import uniffi.kapun_dcql_w3c_rust.*
+import org.kapunsdk.credentials.core.*
+import org.kapunsdk.credentials.core.SignatureCreator
+import org.kapunsdk.dcql.CredentialQuery
+import org.kapunsdk.dcql.openbadges.*
+import org.kapunsdk.dcql.sdjwt.*
+import org.kapunsdk.dcql.w3c.*
 
 sealed class W3CPresentationError(
     msg: String,

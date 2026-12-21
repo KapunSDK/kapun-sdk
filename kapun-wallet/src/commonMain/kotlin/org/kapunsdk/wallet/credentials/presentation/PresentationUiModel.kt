@@ -18,11 +18,11 @@ package org.kapunsdk.wallet.credentials.presentation
 
 import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.models.metadata.KeyAssurance
+import org.kapunsdk.dcql.DcqlQuery
+import org.kapunsdk.dcql.DcqlQueryMismatch
 import org.kapunsdk.wallet.credentials.identity.IdentityUiModel
 import org.kapunsdk.wallet.process.presentation.CredentialSelection
 import org.kapunsdk.wallet.process.presentation.DocumentCandidates
-import uniffi.kapun_dcql_rust.DcqlQuery
-import uniffi.kapun_dcql_rust.DcqlQueryMismatch
 
 data class CredentialUseCaseUiModel(
     val purpose: String?,

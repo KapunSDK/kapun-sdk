@@ -26,15 +26,15 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
+import org.kapunsdk.crypto.parseEncodedJwtPayload
 import org.kapunsdk.issuance.metadata.data.AuthorizationServerMetadata
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadataClaims
+import org.kapunsdk.util.FederationResult
 import org.kapunsdk.util.extensions.json
+import org.kapunsdk.util.fetchMetadataFromIssuerUrl
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
-import uniffi.kapun_crypto_rust.parseEncodedJwtPayload
-import uniffi.kapun_util_rust.FederationResult
-import uniffi.kapun_util_rust.fetchMetadataFromIssuerUrl
 
 internal class MetadataService(
     private val httpClient: HttpClient,

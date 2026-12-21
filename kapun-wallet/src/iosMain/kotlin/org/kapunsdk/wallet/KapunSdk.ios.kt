@@ -50,9 +50,9 @@ actual class KapunSdk(
         val credentialFormatRegistry = WalletCredentialFormatRegistry(credentialFormatSet)
         credentialFormatRegistry.register()
         registerNativeCredentialFormatResolver(credentialFormatRegistry)
-        uniffi.kapun_wallet_rust.setUntrustedTls(networkConfiguration.allowUntrustedCertificates)
-        uniffi.kapun_wallet_rust.setUserAgent(networkConfiguration.userAgent)
-        uniffi.kapun_util_rust.setUserAgent(networkConfiguration.userAgent)
+        org.kapunsdk.wallet.setUntrustedTls(networkConfiguration.allowUntrustedCertificates)
+        org.kapunsdk.wallet.setUserAgent(networkConfiguration.userAgent)
+        org.kapunsdk.util.setUserAgent(networkConfiguration.userAgent)
         KapunTrust().initialize(networkConfiguration)
         KapunIssuance().initialize(networkConfiguration)
         KapunVisualization().initialize()
@@ -67,8 +67,8 @@ actual class KapunSdk(
     }
 
     actual fun setUntrustedCertificatesAllowed(allow: Boolean) {
-        uniffi.kapun_wallet_rust.setUntrustedTls(allow)
-        uniffi.kapun_trust_rust.setUntrustedTls(allow)
-        uniffi.kapun_util_rust.setUntrustedTls(allow)
+        org.kapunsdk.wallet.setUntrustedTls(allow)
+        org.kapunsdk.trust.setUntrustedTls(allow)
+        org.kapunsdk.util.setUntrustedTls(allow)
     }
 }

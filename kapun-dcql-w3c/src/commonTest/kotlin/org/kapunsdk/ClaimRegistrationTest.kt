@@ -10,10 +10,10 @@ You may obtain a copy of the License at
 package org.kapunsdk
 
 import org.kapunsdk.credentials.SdJwt
+import org.kapunsdk.credentials.core.SignatureCreator
 import org.kapunsdk.credentials.toClaimsPointer
-import uniffi.kapun_credential_core_rust.SignatureCreator
-import uniffi.kapun_dcql_w3c_rust.parseW3cSdJwt
-import uniffi.kapun_util_rust.Value
+import org.kapunsdk.dcql.w3c.parseW3cSdJwt
+import org.kapunsdk.util.Value
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull

@@ -15,7 +15,7 @@ under the License.
  */
 package org.kapunsdk.sample.verifier.data.dto
 
-import uniffi.kapun_util_rust.Value
+import org.kapunsdk.util.Value
 
 typealias VerificationDisclosureMap = Map<String, Map<String, Value>>
 

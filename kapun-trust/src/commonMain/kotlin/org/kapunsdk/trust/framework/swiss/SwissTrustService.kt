@@ -24,10 +24,10 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.URLBuilder
 import io.ktor.http.appendPathSegments
+import org.kapunsdk.crypto.DidVerificationDocument
 import org.kapunsdk.trust.did.DidResolver
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
-import uniffi.kapun_crypto_rust.DidVerificationDocument
 
 internal class SwissTrustService(
     private val httpClient: HttpClient,

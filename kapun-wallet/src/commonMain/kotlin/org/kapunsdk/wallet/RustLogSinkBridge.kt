@@ -1,8 +1,8 @@
 package org.kapunsdk.wallet
 
+import org.kapunsdk.util.LogPriority
 import org.kapunsdk.util.log.RustToKotlinLogSink
 import org.kapunsdk.util.log.bridgeRustLogsToKotlin
-import uniffi.kapun_util_rust.LogPriority
 
 /**
  * Implements each component's local callback interface. The interfaces intentionally have the
@@ -10,10 +10,10 @@ import uniffi.kapun_util_rust.LogPriority
  * own UniFFI callback vtable.
  */
 private object ComponentRustLogSink :
-    uniffi.kapun_crypto_rust.LogSink,
-    uniffi.kapun_issuance_rust.LogSink,
-    uniffi.kapun_dcql_rust.LogSink,
-    uniffi.kapun_wallet_rust.LogSink {
+    org.kapunsdk.crypto.RustLogSink,
+    org.kapunsdk.issuance.RustLogSink,
+    org.kapunsdk.dcql.RustLogSink,
+    org.kapunsdk.wallet.RustLogSink {
     override fun log(
         priority: LogPriority,
         tag: String,
@@ -32,8 +32,8 @@ private object ComponentRustLogSink :
  */
 internal fun bridgeAllRustLogSinks() {
     bridgeRustLogsToKotlin()
-    uniffi.kapun_crypto_rust.registerLogSink(ComponentRustLogSink)
-    uniffi.kapun_issuance_rust.registerLogSink(ComponentRustLogSink)
-    uniffi.kapun_dcql_rust.registerLogSink(ComponentRustLogSink)
-    uniffi.kapun_wallet_rust.registerLogSink(ComponentRustLogSink)
+    org.kapunsdk.crypto.registerLogSink(ComponentRustLogSink)
+    org.kapunsdk.issuance.registerLogSink(ComponentRustLogSink)
+    org.kapunsdk.dcql.registerLogSink(ComponentRustLogSink)
+    org.kapunsdk.wallet.registerLogSink(ComponentRustLogSink)
 }

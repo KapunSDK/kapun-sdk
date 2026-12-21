@@ -16,8 +16,8 @@ under the License.
 
 package org.kapunsdk.trust.revocation
 
-import uniffi.kapun_issuance_rust.StatusList
-import uniffi.kapun_util_rust.deflateString
+import org.kapunsdk.issuance.StatusList
+import org.kapunsdk.util.deflateString
 
 const val VALID = 0
 const val REVOKED = 1

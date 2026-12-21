@@ -16,8 +16,8 @@ under the License.
 
 package org.kapunsdk
 
-import uniffi.kapun_credential_core_rust.PointerPart
-import uniffi.kapun_dcql_rust.ClaimsQuery
+import org.kapunsdk.credentials.core.PointerPart
+import org.kapunsdk.dcql.ClaimsQuery
 
 enum class AttributeType {
     STRING,

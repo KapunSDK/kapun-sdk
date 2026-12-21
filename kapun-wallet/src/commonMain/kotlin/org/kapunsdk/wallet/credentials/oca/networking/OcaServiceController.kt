@@ -25,6 +25,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.Url
 import io.ktor.util.encodeBase64
 import kotlinx.serialization.json.Json
+import org.kapunsdk.credentials.core.Credential
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
 import org.kapunsdk.issuance.metadata.data.CredentialConfiguration
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadataClaims
@@ -35,7 +36,6 @@ import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
 import org.kapunsdk.wallet.resources.StringResourceProvider
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
-import uniffi.kapun_credential_core_rust.Credential
 
 class OcaServiceController(
     val client: HttpClient,

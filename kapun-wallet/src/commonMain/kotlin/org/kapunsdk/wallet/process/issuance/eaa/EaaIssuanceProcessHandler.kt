@@ -20,6 +20,8 @@ import kotlinx.serialization.json.Json
 import org.kapunsdk.trust.TrustFrameworkController
 import org.kapunsdk.util.log.Logger
 import org.kapunsdk.wallet.KapunDatabase
+import org.kapunsdk.wallet.OidcSettings
+import org.kapunsdk.wallet.WalletBackend
 import org.kapunsdk.wallet.credentials.ViewModelFactory
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
 import org.kapunsdk.wallet.credentials.credential.CredentialsRepository
@@ -35,8 +37,6 @@ import org.kapunsdk.wallet.process.ProcessEvent
 import org.kapunsdk.wallet.process.ProcessHandler
 import org.kapunsdk.wallet.process.ProcessStep
 import org.kapunsdk.wallet.process.presentation.remote.RemotePresentationProcessStep
-import uniffi.kapun_wallet_rust.OidcSettings
-import uniffi.kapun_wallet_rust.WalletBackend
 
 open class EaaIssuanceProcessHandler(
     private val walletBackend: WalletBackend,

@@ -19,12 +19,17 @@ package org.kapunsdk.wallet.credentials
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.*
+import org.kapunsdk.credentials.core.VerifiableCredential
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
 import org.kapunsdk.credentials.models.credential.CredentialModel
 import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.models.identity.DeferredIdentity
 import org.kapunsdk.credentials.models.identity.IdentityModel
 import org.kapunsdk.credentials.models.metadata.KeyAssurance
+import org.kapunsdk.dcql.Credential
+import org.kapunsdk.dcql.CredentialQuery
+import org.kapunsdk.dcql.getRequestedAttributes
+import org.kapunsdk.presentation.PresentableCredential
 import org.kapunsdk.toReadableString
 import org.kapunsdk.trust.revocation.RevocationCheck
 import org.kapunsdk.util.extensions.asObject
@@ -42,6 +47,7 @@ import org.kapunsdk.visualization.oca.model.content.AttributeType
 import org.kapunsdk.visualization.oca.processing.AttributeValue
 import org.kapunsdk.visualization.oca.processing.OcaProcessor
 import org.kapunsdk.visualization.oca.processing.ProcessedAttribute
+import org.kapunsdk.wallet.*
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
 import org.kapunsdk.wallet.credentials.credential.CredentialUiModel
 import org.kapunsdk.wallet.credentials.identity.IdentityUiModel
@@ -57,12 +63,6 @@ import org.kapunsdk.wallet.process.presentation.ZkpOptions
 import org.kapunsdk.wallet.resources.StringResourceProvider
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
-import uniffi.kapun_credential_core_rust.VerifiableCredential
-import uniffi.kapun_dcql_rust.Credential
-import uniffi.kapun_dcql_rust.CredentialQuery
-import uniffi.kapun_dcql_rust.getRequestedAttributes
-import uniffi.kapun_presentation_rust.PresentableCredential
-import uniffi.kapun_wallet_rust.*
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 

@@ -2,6 +2,7 @@
 
 package org.kapunsdk.trust.did.webvh10
 
+import org.kapunsdk.crypto.EdDsaPublicKey
 import org.kapunsdk.trust.did.DidResolver
 import org.kapunsdk.trust.did.models.DataIntegrityProof
 import org.kapunsdk.trust.did.models.DidLogEntry
@@ -9,11 +10,10 @@ import org.kapunsdk.trust.did.models.ResolveException
 import org.kapunsdk.trust.did.models.VersionId
 import org.kapunsdk.trust.did.models.WitnessParam
 import org.kapunsdk.trust.did.models.WitnessProof
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.transform
-import uniffi.kapun_crypto_rust.EdDsaPublicKey
-import uniffi.kapun_util_rust.Value
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant

@@ -19,16 +19,16 @@ package org.kapunsdk
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.SdJwt.Companion.SD_JWT_FORMATS
 import org.kapunsdk.credentials.SdJwtErrors
+import org.kapunsdk.credentials.core.PointerPart
+import org.kapunsdk.credentials.core.SignatureCreator
+import org.kapunsdk.credentials.core.SpecVersion
 import org.kapunsdk.credentials.toClaimsPointer
+import org.kapunsdk.dcql.ClaimsQuery
+import org.kapunsdk.dcql.CredentialQuery
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asArray
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
-import uniffi.kapun_credential_core_rust.PointerPart
-import uniffi.kapun_credential_core_rust.SignatureCreator
-import uniffi.kapun_credential_core_rust.SpecVersion
-import uniffi.kapun_dcql_rust.ClaimsQuery
-import uniffi.kapun_dcql_rust.CredentialQuery
-import uniffi.kapun_util_rust.Value
 
 fun SdJwt.getVpToken(
     authRequestObject: Value,

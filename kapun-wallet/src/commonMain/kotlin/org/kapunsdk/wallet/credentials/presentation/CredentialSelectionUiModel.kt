@@ -16,12 +16,12 @@ under the License.
 
 package org.kapunsdk.wallet.credentials.presentation
 
+import org.kapunsdk.credentials.core.VerifiableCredential
 import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.models.metadata.KeyAssurance
+import org.kapunsdk.presentation.PresentableCredential
 import org.kapunsdk.visualization.oca.processing.ProcessedAttribute
 import org.kapunsdk.wallet.credentials.identity.IdentityUiModel
-import uniffi.kapun_credential_core_rust.VerifiableCredential
-import uniffi.kapun_presentation_rust.PresentableCredential
 
 data class CredentialSelectionUiModel(
     val credentialId: Long,

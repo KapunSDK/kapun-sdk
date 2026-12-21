@@ -17,8 +17,8 @@ under the License.
 package org.kapunsdk.wallet.crypto.factories
 
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
+import org.kapunsdk.wallet.NativeSigner
 import org.kapunsdk.wallet.crypto.SecureHardwareAccessControl
-import uniffi.kapun_wallet_rust.NativeSigner
 
 interface HardwareSignerFactory : NativeSignerFactory {
     fun getHardwareSigner(dataRepresenation: ByteArray): NativeSigner?

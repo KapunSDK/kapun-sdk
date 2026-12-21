@@ -17,9 +17,9 @@ under the License.
 package org.kapunsdk.wallet.crypto
 
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
+import org.kapunsdk.wallet.*
 import org.kapunsdk.wallet.crypto.factories.BatchSignerFactory
 import org.kapunsdk.wallet.crypto.factories.NativeSignerFactory
-import uniffi.kapun_wallet_rust.*
 
 class SigningProvider(
     private val signerFactories: List<NativeSignerFactory>,

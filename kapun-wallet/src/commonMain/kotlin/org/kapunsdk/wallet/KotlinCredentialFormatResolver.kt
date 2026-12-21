@@ -18,8 +18,8 @@ import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
 
 /** Bridges native VCI format detection to the host-selected Kotlin format providers. */
 internal fun registerNativeCredentialFormatResolver(registry: WalletCredentialFormatRegistry) {
-    uniffi.kapun_wallet_rust.registerCredentialFormatResolver(
-        object : uniffi.kapun_wallet_rust.CredentialFormatResolver {
+    org.kapunsdk.wallet.registerCredentialFormatResolver(
+        object : org.kapunsdk.wallet.CredentialFormatResolver {
             override fun supportsProtocolFormat(protocolFormatId: String): Boolean =
                 registry.supportsProtocolFormat(protocolFormatId)
 

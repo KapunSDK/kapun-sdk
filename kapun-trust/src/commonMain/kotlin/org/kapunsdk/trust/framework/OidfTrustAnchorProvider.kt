@@ -1,5 +1,5 @@
 package org.kapunsdk.trust.framework
 
-import uniffi.kapun_trust_rust.TrustAnchor
+import org.kapunsdk.trust.TrustAnchor
 
 interface OidfTrustAnchorProvider : org.kapunsdk.trust.framework.TrustAnchorProvider<TrustAnchor>

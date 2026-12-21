@@ -16,7 +16,7 @@ under the License.
 
 package org.kapunsdk.trust.framework
 
-import uniffi.kapun_crypto_rust.X509Certificate
+import org.kapunsdk.crypto.X509Certificate
 
 interface X509TrustAnchorProvider : org.kapunsdk.trust.framework.TrustAnchorProvider<List<X509Certificate>> {
     fun addCertificate(cert: String)

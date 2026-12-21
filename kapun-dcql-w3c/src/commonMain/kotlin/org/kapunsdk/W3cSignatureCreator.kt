@@ -16,8 +16,8 @@ under the License.
 
 package org.kapunsdk
 
-import uniffi.kapun_credential_core_rust.SignatureCreator as CoreSignatureCreator
-import uniffi.kapun_dcql_w3c_rust.SignatureCreator as NativeW3cSignatureCreator
+import org.kapunsdk.credentials.core.SignatureCreator as CoreSignatureCreator
+import org.kapunsdk.dcql.w3c.SignatureCreator as NativeW3cSignatureCreator
 
 internal fun CoreSignatureCreator?.asNativeW3cSignatureCreator(): NativeW3cSignatureCreator? =
     this?.let { delegate ->

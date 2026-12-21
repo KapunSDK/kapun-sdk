@@ -1,7 +1,7 @@
 package org.kapunsdk.trust.did.models
 
 import kotlinx.serialization.Serializable
-import uniffi.kapun_util_rust.Value
+import org.kapunsdk.util.Value
 
 @Serializable
 data class Parameters(

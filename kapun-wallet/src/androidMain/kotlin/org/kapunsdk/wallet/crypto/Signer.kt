@@ -17,11 +17,11 @@ under the License.
 package org.kapunsdk.wallet.crypto
 
 import android.content.Context
+import org.kapunsdk.wallet.NativeSigner
+import org.kapunsdk.wallet.SigningException
+import org.kapunsdk.wallet.bytesToEcJwk
 import org.kapunsdk.wallet.extensions.extractRawSignature
 import org.kapunsdk.wallet.extensions.toFixedLength
-import uniffi.kapun_wallet_rust.NativeSigner
-import uniffi.kapun_wallet_rust.SigningException
-import uniffi.kapun_wallet_rust.bytesToEcJwk
 import java.security.KeyPair
 import java.security.Signature
 import java.security.interfaces.ECPublicKey

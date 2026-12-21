@@ -33,6 +33,7 @@ import org.kapunsdk.visualization.layout.LayoutType
 import org.kapunsdk.visualization.layout.deferredCard
 import org.kapunsdk.visualization.oca.model.OcaBundleJson
 import org.kapunsdk.visualization.oca.processing.OcaProcessor
+import org.kapunsdk.wallet.*
 import org.kapunsdk.wallet.KapunDatabase
 import org.kapunsdk.wallet.credentials.ViewModelFactory
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
@@ -50,7 +51,6 @@ import org.kapunsdk.wallet.crypto.SigningProvider
 import org.kapunsdk.wallet.extensions.asErrorState
 import org.kapunsdk.wallet.extensions.decodeMetadata
 import org.kapunsdk.wallet.keyvalue.KeyValueRepository
-import uniffi.kapun_wallet_rust.*
 
 open class EaaIssuanceProcess(
     private val walletBackend: WalletBackend,

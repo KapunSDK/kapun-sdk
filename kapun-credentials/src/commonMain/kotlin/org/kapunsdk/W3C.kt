@@ -28,18 +28,18 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.encoding.decodeStructure
 import kotlinx.serialization.encoding.encodeStructure
+import org.kapunsdk.credentials.core.*
+import org.kapunsdk.credentials.core.SignatureCreator
 import org.kapunsdk.credentials.sdjwt.SdJwtVcSignatureResolver
+import org.kapunsdk.crypto.base64UrlEncode
+import org.kapunsdk.dcql.openbadges.*
+import org.kapunsdk.dcql.sdjwt.*
+import org.kapunsdk.dcql.w3c.*
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asObject
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.json
-import uniffi.kapun_credential_core_rust.*
-import uniffi.kapun_credential_core_rust.SignatureCreator
-import uniffi.kapun_crypto_rust.base64UrlEncode
-import uniffi.kapun_dcql_openbadges_rust.*
-import uniffi.kapun_dcql_sdjwt_rust.*
-import uniffi.kapun_dcql_w3c_rust.*
-import uniffi.kapun_util_rust.Value
 
 sealed class W3C {
     companion object {

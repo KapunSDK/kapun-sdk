@@ -26,10 +26,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
+import org.kapunsdk.crypto.base64UrlEncode
+import org.kapunsdk.crypto.blake3Hash
+import org.kapunsdk.crypto.sha256Rs
 import org.kapunsdk.visualization.oca.model.overlay.Overlay
-import uniffi.kapun_crypto_rust.base64UrlEncode
-import uniffi.kapun_crypto_rust.blake3Hash
-import uniffi.kapun_crypto_rust.sha256Rs
 
 const val SAID_HASH_PLACEHOLDER: String = "############################################"
 

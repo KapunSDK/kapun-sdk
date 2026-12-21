@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
 import org.kapunsdk.Attribute
 import org.kapunsdk.AttributeType
+import org.kapunsdk.dcql.CredentialQuery
+import org.kapunsdk.dcql.DcqlQuery
+import org.kapunsdk.dcql.Meta
 import org.kapunsdk.presentation.request.PresentationRequest
 import org.kapunsdk.proximity.ProximityProtocol
 import org.kapunsdk.proximity.documents.DocumentRequest
@@ -36,9 +39,6 @@ import org.kapunsdk.sdJwtDcqlClaimsFromAttributes
 import org.koin.core.component.KoinComponent
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
-import uniffi.kapun_dcql_rust.CredentialQuery
-import uniffi.kapun_dcql_rust.DcqlQuery
-import uniffi.kapun_dcql_rust.Meta
 
 class ProximityVerifierViewModel(
     private val verifierRepository: VerifierRepository,
