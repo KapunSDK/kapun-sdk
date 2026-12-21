@@ -9,10 +9,36 @@ use reqwest::Url;
 use serde::{Deserialize, Serialize};
 use serde_with_macros::skip_serializing_none;
 
-use crate::{
-    builder_fn, crypto::b64url_encode_bytes, presentation::presentation_exchange::RFC7519Claims,
-    signing::SecureSubject,
-};
+use crate::{crypto::b64url_encode_bytes, signing::SecureSubject};
+
+macro_rules! builder_fn {
+    ($name:ident, $ty:ty) => {
+        #[allow(clippy::should_implement_trait)]
+        pub fn $name(mut self, value: impl Into<$ty>) -> Self {
+            self.$name.replace(value.into());
+            self
+        }
+    };
+    ($field:ident, $name:ident, $ty:ty) => {
+        #[allow(clippy::should_implement_trait)]
+        pub fn $name(mut self, value: impl Into<$ty>) -> Self {
+            self.$field.$name.replace(value.into());
+            self
+        }
+    };
+}
+
+#[skip_serializing_none]
+#[derive(Serialize, Deserialize, Default, Debug, PartialEq, Clone)]
+pub struct RFC7519Claims {
+    pub iss: Option<String>,
+    pub sub: Option<String>,
+    pub aud: Option<String>,
+    pub exp: Option<i64>,
+    pub nbf: Option<i64>,
+    pub iat: Option<i64>,
+    pub jti: Option<String>,
+}
 
 #[skip_serializing_none]
 #[derive(Serialize, Deserialize, Debug)]
@@ -468,51 +494,6 @@ pub struct CredentialResponseEncryptionSpecification {
     pub enc: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub zip: Option<String>,
-}
-
-pub mod credential_formats {
-    use kapun_util_rust::value::Value;
-
-    pub const JWT_VC_JSON: &str = "jwt_vc_json";
-    pub const VC_IETF_SD_JWT_LEGACY: &str = "vc+sd-jwt";
-    pub const VC_IETF_SD_JWT: &str = "dc+sd-jwt";
-    pub const W3C_SD_JWT: &str = "vc+sd-jwt";
-    pub const MSO_MDOC: &str = "mso_mdoc";
-    pub const ZKP_VC: &str = "zkp_vc";
-    pub const JWT_VC_JSON_LD: &str = "jwt_vc_json-ld";
-    pub const LDP_VC: &str = "ldp_vc";
-    pub const OPEN_BADGES: &str = "openbadges_vc";
-
-    pub enum CredentialFormat {
-        JwtVcJson,
-        VcIetfSdJwt,
-        VcIetfSdJwtLegacy,
-        W3cSdJwt,
-        MsoMdoc,
-        ZkpVc,
-        JwtVcJsonLd,
-        LdpVc,
-        OpenBadges,
-        Unknown,
-    }
-    impl From<&Value> for CredentialFormat {
-        fn from(value: &Value) -> Self {
-            match value.get("format").and_then(|a| a.as_str()) {
-                Some(JWT_VC_JSON) => CredentialFormat::JwtVcJson,
-                Some(VC_IETF_SD_JWT_LEGACY) if value.get("vct").is_some() => {
-                    CredentialFormat::VcIetfSdJwtLegacy
-                }
-                Some(W3C_SD_JWT) => CredentialFormat::W3cSdJwt,
-                Some(VC_IETF_SD_JWT) => CredentialFormat::VcIetfSdJwt,
-                Some(MSO_MDOC) => CredentialFormat::MsoMdoc,
-                Some(ZKP_VC) => CredentialFormat::ZkpVc,
-                Some(JWT_VC_JSON_LD) => CredentialFormat::JwtVcJsonLd,
-                Some(LDP_VC) => CredentialFormat::LdpVc,
-                Some(OPEN_BADGES) => CredentialFormat::OpenBadges,
-                _ => CredentialFormat::Unknown,
-            }
-        }
-    }
 }
 
 #[derive(Default)]

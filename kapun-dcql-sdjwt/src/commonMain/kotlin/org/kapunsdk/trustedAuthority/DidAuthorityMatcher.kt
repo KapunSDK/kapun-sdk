@@ -1,14 +1,14 @@
 package org.kapunsdk.trustedAuthority
 
+import org.kapunsdk.crypto.getKidFromJwt
+import org.kapunsdk.dcql.Credential
+import org.kapunsdk.dcql.TrustedAuthority
+import org.kapunsdk.dcql.TrustedAuthorityMatcher
+import org.kapunsdk.dcql.TrustedAuthorityQueryType
+import org.kapunsdk.dcql.registerMatcher
+import org.kapunsdk.dcql.sdjwt.decodeSdjwt
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
-import uniffi.kapun_crypto_rust.getKidFromJwt
-import uniffi.kapun_dcql_rust.Credential
-import uniffi.kapun_dcql_rust.TrustedAuthority
-import uniffi.kapun_dcql_rust.TrustedAuthorityMatcher
-import uniffi.kapun_dcql_rust.TrustedAuthorityQueryType
-import uniffi.kapun_dcql_rust.registerMatcher
-import uniffi.kapun_dcql_sdjwt_rust.decodeSdjwt
 
 object DidAuthorityMatcher : TrustedAuthorityMatcher {
     fun register() {

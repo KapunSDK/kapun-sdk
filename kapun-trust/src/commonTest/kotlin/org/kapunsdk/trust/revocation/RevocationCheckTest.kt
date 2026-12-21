@@ -16,7 +16,7 @@ limitations under the License.
 package org.kapunsdk.trust.revocation
 
 import kotlinx.serialization.json.Json
-import uniffi.kapun_crypto_rust.base64UrlEncode
+import org.kapunsdk.crypto.base64UrlEncode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

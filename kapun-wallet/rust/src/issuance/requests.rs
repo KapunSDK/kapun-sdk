@@ -327,7 +327,12 @@ mod tests {
             Some(&serde_json::Value::String("example-credential".to_string()))
         );
         assert!(!request.as_object().unwrap().contains_key("format"));
-        assert!(!request.as_object().unwrap().contains_key("credential_format"));
+        assert!(
+            !request
+                .as_object()
+                .unwrap()
+                .contains_key("credential_format")
+        );
     }
 }
 

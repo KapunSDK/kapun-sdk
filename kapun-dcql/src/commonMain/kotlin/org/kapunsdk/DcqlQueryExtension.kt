@@ -16,11 +16,11 @@ under the License.
 
 package org.kapunsdk
 
-import uniffi.kapun_credential_core_rust.PointerPart
-import uniffi.kapun_dcql_rust.ClaimsQuery
-import uniffi.kapun_dcql_rust.CredentialQuery
-import uniffi.kapun_dcql_rust.DcqlQuery
-import uniffi.kapun_dcql_rust.Meta
+import org.kapunsdk.credentials.core.PointerPart
+import org.kapunsdk.dcql.ClaimsQuery
+import org.kapunsdk.dcql.CredentialQuery
+import org.kapunsdk.dcql.DcqlQuery
+import org.kapunsdk.dcql.Meta
 import kotlin.text.iterator
 
 // Test

@@ -17,14 +17,14 @@ under the License.
 package org.kapunsdk.wallet.process.presentation.models
 
 import kotlinx.serialization.Serializable
+import org.kapunsdk.credentials.core.SpecVersion
 import org.kapunsdk.presentation.request.model.TransactionData
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asArray
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.json
 import org.kapunsdk.util.log.Logger
-import uniffi.kapun_credential_core_rust.SpecVersion
-import uniffi.kapun_util_rust.Value
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 

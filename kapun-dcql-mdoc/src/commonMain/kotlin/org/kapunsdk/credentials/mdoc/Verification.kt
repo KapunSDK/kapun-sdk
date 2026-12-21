@@ -20,13 +20,13 @@ package org.kapunsdk.credentials.mdoc
 
 import org.kapunsdk.credentials.Mdoc
 import org.kapunsdk.credentials.mdoc.MDocVerificationException.*
+import org.kapunsdk.crypto.*
+import org.kapunsdk.dcql.mdoc.decodeMdoc
+import org.kapunsdk.util.JsonNumber
+import org.kapunsdk.util.Value
+import org.kapunsdk.util.decodeCbor
+import org.kapunsdk.util.encodeCbor
 import org.kapunsdk.util.extensions.*
-import uniffi.kapun_crypto_rust.*
-import uniffi.kapun_dcql_mdoc_rust.decodeMdoc
-import uniffi.kapun_util_rust.JsonNumber
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_util_rust.decodeCbor
-import uniffi.kapun_util_rust.encodeCbor
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 

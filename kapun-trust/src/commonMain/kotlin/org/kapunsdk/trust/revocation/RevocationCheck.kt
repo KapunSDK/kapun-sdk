@@ -25,6 +25,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import org.kapunsdk.crypto.DidVerificationDocument
+import org.kapunsdk.crypto.parseEncodedJwtHeader
+import org.kapunsdk.issuance.StatusListException
+import org.kapunsdk.issuance.StatusListVerifier
 import org.kapunsdk.trust.di.KapunTrustKoinComponent
 import org.kapunsdk.trust.did.getDidFromAbsoluteKid
 import org.kapunsdk.trust.framework.swiss.SwissTrustService
@@ -32,10 +36,6 @@ import org.kapunsdk.util.log.Logger
 import org.koin.core.component.inject
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
-import uniffi.kapun_crypto_rust.DidVerificationDocument
-import uniffi.kapun_crypto_rust.parseEncodedJwtHeader
-import uniffi.kapun_issuance_rust.StatusListException
-import uniffi.kapun_issuance_rust.StatusListVerifier
 
 class RevocationCheck : KapunTrustKoinComponent {
     companion object {

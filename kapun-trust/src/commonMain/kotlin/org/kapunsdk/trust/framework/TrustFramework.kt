@@ -17,12 +17,12 @@ under the License.
 package org.kapunsdk.trust.framework
 
 import org.kapunsdk.credentials.models.credential.CredentialModel
+import org.kapunsdk.crypto.getX509FromJwt
+import org.kapunsdk.crypto.validateJwtWithPubKey
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
 import org.kapunsdk.presentation.request.PresentationRequest
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.TrustAnchorInfo
-import uniffi.kapun_crypto_rust.getX509FromJwt
-import uniffi.kapun_crypto_rust.validateJwtWithPubKey
 
 interface TrustFramework {
     val frameworkId: String

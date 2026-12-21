@@ -17,14 +17,14 @@ under the License.
 package org.kapunsdk.wallet.process.legacy.presentation
 
 import org.kapunsdk.trust.framework.swiss.model.TrustData
+import org.kapunsdk.util.Value
+import org.kapunsdk.wallet.AgentInfo
+import org.kapunsdk.wallet.ApiException
 import org.kapunsdk.wallet.credentials.presentation.CredentialSelectionUiModel
 import org.kapunsdk.wallet.credentials.presentation.PresentationUiModel
 import org.kapunsdk.wallet.process.legacy.ConnectionCheckType
 import org.kapunsdk.wallet.process.legacy.ProcessWorkflow
 import org.kapunsdk.wallet.process.presentation.PresentationProcessKt
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_wallet_rust.AgentInfo
-import uniffi.kapun_wallet_rust.ApiException
 
 // TODO: iOS probably needs to restructure a bit more on the presentation flow
 @Deprecated("Deprecated with the new ProcessStep pipeline")

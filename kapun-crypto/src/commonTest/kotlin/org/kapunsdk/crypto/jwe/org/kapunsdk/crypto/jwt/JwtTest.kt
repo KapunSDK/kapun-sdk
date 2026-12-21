@@ -4,9 +4,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.kapunsdk.crypto.jwt.Jwt
 import org.kapunsdk.crypto.jwt.JwtValidator
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.json
 import org.kapunsdk.util.extensions.toPlainValue
-import uniffi.kapun_util_rust.Value
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

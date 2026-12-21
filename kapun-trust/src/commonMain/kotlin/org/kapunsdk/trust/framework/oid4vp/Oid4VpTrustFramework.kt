@@ -18,7 +18,14 @@ package org.kapunsdk.trust.framework.oid4vp
 
 import io.ktor.http.Url
 import org.kapunsdk.credentials.SdJwt
+import org.kapunsdk.credentials.core.SignatureCreator
 import org.kapunsdk.credentials.models.credential.CredentialModel
+import org.kapunsdk.crypto.SanType
+import org.kapunsdk.crypto.base64UrlEncode
+import org.kapunsdk.crypto.getKidFromJwt
+import org.kapunsdk.crypto.getX509FromJwt
+import org.kapunsdk.crypto.sha256Rs
+import org.kapunsdk.crypto.validateJwtWithPubKey
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
 import org.kapunsdk.presentation.request.PresentationRequest
 import org.kapunsdk.trust.di.KapunTrustKoinComponent
@@ -30,14 +37,7 @@ import org.kapunsdk.trust.framework.ValidationInfo
 import org.kapunsdk.trust.framework.X509TrustAnchorProvider
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.AgentType
-import uniffi.kapun_credential_core_rust.SignatureCreator
-import uniffi.kapun_crypto_rust.SanType
-import uniffi.kapun_crypto_rust.base64UrlEncode
-import uniffi.kapun_crypto_rust.getKidFromJwt
-import uniffi.kapun_crypto_rust.getX509FromJwt
-import uniffi.kapun_crypto_rust.sha256Rs
-import uniffi.kapun_crypto_rust.validateJwtWithPubKey
-import uniffi.kapun_util_rust.Value
+import org.kapunsdk.util.Value
 
 class IdentitySigner : SignatureCreator {
     override fun alg(): String = "none"

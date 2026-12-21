@@ -13,9 +13,9 @@ import org.kapunsdk.trust.framework.ValidationInfo
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.AgentType
 import org.kapunsdk.trust.model.TrustAnchorInfo
+import org.kapunsdk.trust.oidcfTrustChainFromPresentationRequest
+import org.kapunsdk.trust.oidcfTrustChainFromUrl
 import org.kapunsdk.util.log.Logger
-import uniffi.kapun_trust_rust.oidcfTrustChainFromPresentationRequest
-import uniffi.kapun_trust_rust.oidcfTrustChainFromUrl
 import kotlin.io.encoding.Base64
 
 const val OIDC_FEDERATION_TRUST_FRAMEWORK_ID: String = "oidc_federation_framework"
@@ -119,7 +119,7 @@ class OidcFederationTrustFramerwork(
             return
         }
         oidfTrustAnchorProvider.addTrustAnchor(
-            uniffi.kapun_trust_rust.TrustAnchor(trustAnchor.key, trustAnchor.subject),
+            org.kapunsdk.trust.TrustAnchor(trustAnchor.key, trustAnchor.subject),
         )
     }
 
@@ -136,11 +136,11 @@ class OidcFederationTrustFramerwork(
             return
         }
         oidfTrustAnchorProvider.removeTrustAnchor(
-            uniffi.kapun_trust_rust.TrustAnchor(trustAnchor.key, trustAnchor.subject),
+            org.kapunsdk.trust.TrustAnchor(trustAnchor.key, trustAnchor.subject),
         )
     }
 
-    private fun uniffi.kapun_trust_rust.TrustAnchor.toTrustAnchorInfo(isRemovable: Boolean = true) =
+    private fun org.kapunsdk.trust.TrustAnchor.toTrustAnchorInfo(isRemovable: Boolean = true) =
         TrustAnchorInfo(
             key = key,
             subject = sub,

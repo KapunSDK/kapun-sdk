@@ -15,13 +15,13 @@ under the License.
  */
 package org.kapunsdk.proximity.util
 
+import org.kapunsdk.crypto.SessionCipher
+import org.kapunsdk.crypto.base64UrlEncode
+import org.kapunsdk.crypto.sha256Rs
 import org.kapunsdk.proximity.protocol.mdl.DcApiCapability
 import org.kapunsdk.proximity.protocol.mdl.MdlCapabilities
-import uniffi.kapun_crypto_rust.SessionCipher
-import uniffi.kapun_crypto_rust.base64UrlEncode
-import uniffi.kapun_crypto_rust.sha256Rs
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_util_rust.encodeCbor
+import org.kapunsdk.util.Value
+import org.kapunsdk.util.encodeCbor
 
 object ProximityMdlUtils {
     enum class PayloadDecryptFailureType {

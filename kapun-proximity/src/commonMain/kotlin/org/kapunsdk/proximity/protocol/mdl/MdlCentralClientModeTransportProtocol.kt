@@ -15,6 +15,8 @@ under the License.
  */
 package org.kapunsdk.proximity.protocol.mdl
 
+import org.kapunsdk.crypto.EphemeralKey
+import org.kapunsdk.crypto.SessionCipher
 import org.kapunsdk.proximity.ProximityError
 import org.kapunsdk.proximity.ble.BleGattFactory
 import org.kapunsdk.proximity.ble.BleL2capConnection
@@ -33,6 +35,10 @@ import org.kapunsdk.proximity.ble.server.BleGattServerListener
 import org.kapunsdk.proximity.ble.server.GattRequestResult
 import org.kapunsdk.proximity.di.KapunProximityKoinComponent
 import org.kapunsdk.proximity.protocol.BleTransportProtocol
+import org.kapunsdk.util.JsonNumber
+import org.kapunsdk.util.Value
+import org.kapunsdk.util.decodeCbor
+import org.kapunsdk.util.encodeCbor
 import org.kapunsdk.util.extensions.asBytes
 import org.kapunsdk.util.extensions.asLong
 import org.kapunsdk.util.extensions.asOrderedObject
@@ -40,12 +46,6 @@ import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.toCbor
 import org.kapunsdk.util.log.Logger
 import org.koin.core.component.inject
-import uniffi.kapun_crypto_rust.EphemeralKey
-import uniffi.kapun_crypto_rust.SessionCipher
-import uniffi.kapun_util_rust.JsonNumber
-import uniffi.kapun_util_rust.Value
-import uniffi.kapun_util_rust.decodeCbor
-import uniffi.kapun_util_rust.encodeCbor
 import kotlin.uuid.Uuid
 
 internal class MdlCentralClientModeTransportProtocol(

@@ -1,6 +1,6 @@
 package org.kapunsdk.trust.revocation
 
-import uniffi.kapun_issuance_rust.StatusList
+import org.kapunsdk.issuance.StatusList
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue

@@ -20,17 +20,13 @@ package org.kapunsdk.wallet
 internal object KapunNativeLibrary {
     private const val WALLET_LIBRARY = "kapun_wallet_rust"
 
+    // Credential-format components are loaded from the selected wallet-format modules.
     private val bundledComponents =
         listOf(
             "kapun_util_rust",
             "kapun_crypto_rust",
             "kapun_credential_core_rust",
             "kapun_dcql_rust",
-            "kapun_dcql_bbs_rust",
-            "kapun_dcql_mdoc_rust",
-            "kapun_dcql_sdjwt_rust",
-            "kapun_dcql_w3c_rust",
-            "kapun_dcql_openbadges_rust",
             "kapun_issuance_rust",
             "kapun_presentation_rust",
             "kapun_trust_rust",

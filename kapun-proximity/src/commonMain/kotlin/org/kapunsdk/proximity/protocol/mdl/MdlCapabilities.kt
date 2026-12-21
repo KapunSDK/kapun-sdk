@@ -1,7 +1,7 @@
 package org.kapunsdk.proximity.protocol.mdl
 
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.toCbor
-import uniffi.kapun_util_rust.Value
 
 class MdlCapabilities(
     val capabilities: Map<Int, MdlCapability>,

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
+import org.kapunsdk.credentials.core.VerifiableCredential
 import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
@@ -37,6 +38,8 @@ import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.transform
 import org.kapunsdk.util.log.Logger
+import org.kapunsdk.wallet.AgentInfo
+import org.kapunsdk.wallet.ApiException
 import org.kapunsdk.wallet.credentials.LocalizedKeyValue
 import org.kapunsdk.wallet.credentials.ViewModelFactory
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
@@ -58,9 +61,6 @@ import org.kapunsdk.wallet.keyvalue.KeyValueRepository
 import org.kapunsdk.wallet.process.presentation.CredentialSelection
 import org.kapunsdk.wallet.process.presentation.PresentationProcessKt
 import org.koin.dsl.module
-import uniffi.kapun_wallet_rust.AgentInfo
-import uniffi.kapun_wallet_rust.ApiException
-import uniffi.kapun_wallet_rust.VerifiableCredential
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -369,38 +369,6 @@ class LegacyPresentationController private constructor(
                                                         },
                                                 )
                                             },
-                                    )
-                                }
-
-                                is CredentialSelection.PexCredentialSelection -> {
-                                    // TODO: handle multiple sets
-                                    CredentialUseCaseUiModel(
-                                        null,
-                                        cs.presentableCredentials.associate {
-                                            val key = it.map { it.responseId }.firstOrNull() ?: "<NO_CREDENTIAL>"
-                                            key to
-                                                it.map { matchingCredential ->
-                                                    allIdentities
-                                                        .first { identity ->
-                                                            identity is IdentityUiModel.IdentityUiCredentialModel &&
-                                                                identity.credentials.map { it.id }.contains(
-                                                                    matchingCredential.credential.id,
-                                                                )
-                                                        }.let { identity ->
-                                                            val ocaBundleUrl =
-                                                                credentialsRepository
-                                                                    .getById(
-                                                                        matchingCredential.credential.id,
-                                                                    )?.fk_oca_bundle_url
-                                                            viewModelFactory.getPresentableCredentialUiModel(
-                                                                matchingCredential,
-                                                                identity,
-                                                                ocaBundleUrl,
-                                                            )
-                                                        }
-                                                }
-                                        },
-                                        cs,
                                     )
                                 }
                             }

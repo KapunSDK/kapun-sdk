@@ -18,27 +18,27 @@ package org.kapunsdk
 
 import org.kapunsdk.credentials.Bbs
 import org.kapunsdk.credentials.Bbs.Companion.BBS_TERMWISE_FORMATS
-import org.kapunsdk.credentials.SdJwtErrors
+import org.kapunsdk.credentials.CredentialFormatError
+import org.kapunsdk.credentials.core.PointerPart
+import org.kapunsdk.credentials.core.Selector
+import org.kapunsdk.dcql.CombinedBbsMetaMismatch
+import org.kapunsdk.dcql.Credential
+import org.kapunsdk.dcql.CredentialLike
+import org.kapunsdk.dcql.CredentialParser
+import org.kapunsdk.dcql.CredentialQuery
+import org.kapunsdk.dcql.Meta
+import org.kapunsdk.dcql.MetaMismatch
+import org.kapunsdk.dcql.bbs.BbsRust
+import org.kapunsdk.dcql.bbs.BbsWrapper
+import org.kapunsdk.dcql.bbs.ClaimBasedParams
+import org.kapunsdk.dcql.bbs.DeviceBindingType
+import org.kapunsdk.dcql.bbs.bbsDeriveClaimBasedProof
+import org.kapunsdk.dcql.bbs.bbsGetBody
+import org.kapunsdk.dcql.bbs.decodeBbs
+import org.kapunsdk.dcql.registerParser
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asObject
 import org.kapunsdk.util.extensions.get
-import uniffi.kapun_credential_core_rust.PointerPart
-import uniffi.kapun_credential_core_rust.Selector
-import uniffi.kapun_dcql_bbs_rust.BbsRust
-import uniffi.kapun_dcql_bbs_rust.BbsWrapper
-import uniffi.kapun_dcql_bbs_rust.ClaimBasedParams
-import uniffi.kapun_dcql_bbs_rust.DeviceBindingType
-import uniffi.kapun_dcql_bbs_rust.bbsDeriveClaimBasedProof
-import uniffi.kapun_dcql_bbs_rust.bbsGetBody
-import uniffi.kapun_dcql_bbs_rust.decodeBbs
-import uniffi.kapun_dcql_rust.CombinedBbsMetaMismatch
-import uniffi.kapun_dcql_rust.Credential
-import uniffi.kapun_dcql_rust.CredentialLike
-import uniffi.kapun_dcql_rust.CredentialParser
-import uniffi.kapun_dcql_rust.CredentialQuery
-import uniffi.kapun_dcql_rust.Meta
-import uniffi.kapun_dcql_rust.MetaMismatch
-import uniffi.kapun_dcql_rust.registerParser
-import uniffi.kapun_util_rust.Value
 import kotlin.text.iterator
 
 sealed interface BbsErrors {
@@ -141,7 +141,7 @@ fun Bbs.getVpToken(
     deviceBindingType: DeviceBindingType,
 ): Result<String> {
     if (!BBS_TERMWISE_FORMATS.contains(query.format)) {
-        return Result.failure(SdJwtErrors.InvalidFormat(query.format))
+        return Result.failure(CredentialFormatError.InvalidFormat(query.format))
     }
 
     val claims =

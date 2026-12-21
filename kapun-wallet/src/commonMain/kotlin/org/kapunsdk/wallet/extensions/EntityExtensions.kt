@@ -16,6 +16,7 @@ under the License.
 
 package org.kapunsdk.wallet.extensions
 
+import org.kapunsdk.credentials.core.VerifiableCredential
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
 import org.kapunsdk.credentials.models.credential.CredentialModel
 import org.kapunsdk.credentials.models.credential.CredentialSummaryModel
@@ -28,7 +29,6 @@ import org.kapunsdk.wallet.CredentialEntity
 import org.kapunsdk.wallet.DeferredCredentialEntity
 import org.kapunsdk.wallet.IssuerEntity
 import org.kapunsdk.wallet.OcaBundleEntity
-import uniffi.kapun_wallet_rust.VerifiableCredential
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 

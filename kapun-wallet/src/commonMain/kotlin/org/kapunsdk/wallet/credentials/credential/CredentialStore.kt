@@ -16,10 +16,10 @@ under the License.
 
 package org.kapunsdk.wallet.credentials.credential
 
+import org.kapunsdk.credentials.core.VerifiableCredential
 import org.kapunsdk.credentials.models.credential.CredentialType
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
-import uniffi.kapun_wallet_rust.VerifiableCredential
 
 // TODO Now that this is no longer used in Rust, we can get rid of it and use the CredentialsRepository directly?
 class CredentialStore private constructor(

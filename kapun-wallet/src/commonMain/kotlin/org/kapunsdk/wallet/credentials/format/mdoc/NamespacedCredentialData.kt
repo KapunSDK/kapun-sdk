@@ -17,9 +17,9 @@ under the License.
 package org.kapunsdk.wallet.credentials.format.mdoc
 
 import com.android.identity.cbor.*
+import org.kapunsdk.credentials.core.VerifiableCredential
 import org.kapunsdk.visualization.oca.processing.AttributeValue
 import org.kapunsdk.wallet.extensions.toAttributeValue
-import uniffi.kapun_wallet_rust.VerifiableCredential
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 

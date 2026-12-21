@@ -25,13 +25,13 @@ import kotlinx.serialization.json.JsonNames
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.kapunsdk.credentials.core.generateNonce
+import org.kapunsdk.dcql.DcqlQuery
 import org.kapunsdk.presentation.request.model.OID4VPVersion
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.*
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.wallet.process.presentation.models.TransactionDataWrapper
-import uniffi.kapun_credential_core_rust.generateNonce
-import uniffi.kapun_dcql_rust.DcqlQuery
-import uniffi.kapun_util_rust.Value
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 

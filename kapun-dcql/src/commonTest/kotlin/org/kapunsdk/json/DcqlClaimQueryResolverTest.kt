@@ -3,11 +3,11 @@ package org.kapunsdk.json
 import kotlinx.serialization.json.Json
 import org.kapunsdk.DcqlClaimQueryResolver
 import org.kapunsdk.credentials.asSelector
+import org.kapunsdk.credentials.core.PointerPart
 import org.kapunsdk.credentials.get
-import uniffi.kapun_credential_core_rust.PointerPart
-import uniffi.kapun_dcql_rust.ClaimsQuery
-import uniffi.kapun_dcql_rust.CredentialQuery
-import uniffi.kapun_util_rust.Value
+import org.kapunsdk.dcql.ClaimsQuery
+import org.kapunsdk.dcql.CredentialQuery
+import org.kapunsdk.util.Value
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

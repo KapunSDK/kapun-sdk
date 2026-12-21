@@ -19,15 +19,15 @@ package org.kapunsdk.crypto.jwe
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
-import uniffi.kapun_crypto_rust.JweHeaderParameters
-import uniffi.kapun_crypto_rust.JweKey
-import uniffi.kapun_crypto_rust.decryptJwe as decryptJweRaw
-import uniffi.kapun_crypto_rust.decryptJweDirect as decryptJweDirectRaw
-import uniffi.kapun_crypto_rust.encryptJwe as encryptJweRaw
-import uniffi.kapun_crypto_rust.encryptJweDirect as encryptJweDirectRaw
-import uniffi.kapun_crypto_rust.generateJweKey as generateJweKeyRaw
-import uniffi.kapun_crypto_rust.parseJweHeader as parseJweHeaderRaw
-import uniffi.kapun_crypto_rust.publicJweJwk as publicJweJwkRaw
+import org.kapunsdk.crypto.JweHeaderParameters
+import org.kapunsdk.crypto.JweKey
+import org.kapunsdk.crypto.decryptJwe as decryptJweRaw
+import org.kapunsdk.crypto.decryptJweDirect as decryptJweDirectRaw
+import org.kapunsdk.crypto.encryptJwe as encryptJweRaw
+import org.kapunsdk.crypto.encryptJweDirect as encryptJweDirectRaw
+import org.kapunsdk.crypto.generateJweKey as generateJweKeyRaw
+import org.kapunsdk.crypto.parseJweHeader as parseJweHeaderRaw
+import org.kapunsdk.crypto.publicJweJwk as publicJweJwkRaw
 
 enum class JweKeyManagementAlgorithm(
     val identifier: String,

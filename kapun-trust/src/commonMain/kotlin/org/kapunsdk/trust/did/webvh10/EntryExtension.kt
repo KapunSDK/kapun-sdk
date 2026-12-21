@@ -1,16 +1,16 @@
 package org.kapunsdk.trust.did.webvh10
 
 import kotlinx.serialization.json.Json
+import org.kapunsdk.crypto.EdDsaPublicKey
+import org.kapunsdk.crypto.MultiHash
+import org.kapunsdk.crypto.sha256Rs
 import org.kapunsdk.trust.did.models.DataIntegrityProof
 import org.kapunsdk.trust.did.models.DidLogEntry
 import org.kapunsdk.trust.did.models.ResolveException
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asObject
 import org.kapunsdk.util.extensions.get
 import org.kapunsdk.util.extensions.toCanonicalJson
-import uniffi.kapun_crypto_rust.EdDsaPublicKey
-import uniffi.kapun_crypto_rust.MultiHash
-import uniffi.kapun_crypto_rust.sha256Rs
-import uniffi.kapun_util_rust.Value
 
 // https://identity.foundation/didwebvh/v1.0/#verify-the-entry-hash
 fun DidLogEntry.WebVH10.verifyEntryHash(previousEntryId: String): Boolean {

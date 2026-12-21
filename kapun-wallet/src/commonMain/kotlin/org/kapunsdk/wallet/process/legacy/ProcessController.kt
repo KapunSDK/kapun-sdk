@@ -61,7 +61,7 @@ class ProcessController private constructor(
 
             data.startsWith("haip") -> {
                 // TODO: is there a better way to determine the flow? (haip:// is used for both flows)
-                if (data.contains("presentation_definition") || data.contains("request_uri")) {
+                if (data.contains("dcql_query") || data.contains("request_uri")) {
                     ProcessType.PRESENTATION
                 } else {
                     ProcessType.EAA_ISSUANCE
@@ -70,7 +70,7 @@ class ProcessController private constructor(
 
             data.startsWith("https") -> {
                 // TODO: is there a better way to determine the flow?
-                if (data.contains("presentation_definition") || data.contains("request_uri")) {
+                if (data.contains("dcql_query") || data.contains("request_uri")) {
                     ProcessType.PRESENTATION
                 } else {
                     ProcessType.EAA_ISSUANCE

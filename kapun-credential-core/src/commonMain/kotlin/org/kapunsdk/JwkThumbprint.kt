@@ -1,8 +1,8 @@
 package org.kapunsdk.credentials
 
+import org.kapunsdk.crypto.sha256Rs
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.*
-import uniffi.kapun_crypto_rust.sha256Rs
-import uniffi.kapun_util_rust.Value
 
 object JwkThumbprint {
     private val EC_KEYS: List<String> = listOf("crv", "kty", "x", "y")

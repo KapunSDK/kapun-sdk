@@ -16,8 +16,8 @@ under the License.
 
 package org.kapunsdk
 
-import uniffi.kapun_credential_core_rust.SignatureCreator as CoreSignatureCreator
-import uniffi.kapun_dcql_mdoc_rust.SignatureCreator as NativeMdocSignatureCreator
+import org.kapunsdk.credentials.core.SignatureCreator as CoreSignatureCreator
+import org.kapunsdk.dcql.mdoc.SignatureCreator as NativeMdocSignatureCreator
 
 internal fun CoreSignatureCreator?.asNativeMdocSignatureCreator(): NativeMdocSignatureCreator? =
     this?.let { delegate ->

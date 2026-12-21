@@ -1,12 +1,12 @@
 package org.kapunsdk.trustedAuthority
 
-import uniffi.kapun_crypto_rust.getX509FromJwt
-import uniffi.kapun_dcql_rust.Credential
-import uniffi.kapun_dcql_rust.TrustedAuthority
-import uniffi.kapun_dcql_rust.TrustedAuthorityMatcher
-import uniffi.kapun_dcql_rust.TrustedAuthorityQueryType
-import uniffi.kapun_dcql_rust.registerMatcher
-import uniffi.kapun_dcql_sdjwt_rust.decodeSdjwt
+import org.kapunsdk.crypto.getX509FromJwt
+import org.kapunsdk.dcql.Credential
+import org.kapunsdk.dcql.TrustedAuthority
+import org.kapunsdk.dcql.TrustedAuthorityMatcher
+import org.kapunsdk.dcql.TrustedAuthorityQueryType
+import org.kapunsdk.dcql.registerMatcher
+import org.kapunsdk.dcql.sdjwt.decodeSdjwt
 import kotlin.text.iterator
 
 object AkiAuthorityMatcher : TrustedAuthorityMatcher {

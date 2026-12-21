@@ -16,8 +16,8 @@ under the License.
 
 package org.kapunsdk.issuance.jwt
 
-import uniffi.kapun_crypto_rust.parseEncodedJwtPayload
-import uniffi.kapun_crypto_rust.validateJwtSignature
+import org.kapunsdk.crypto.parseEncodedJwtPayload
+import org.kapunsdk.crypto.validateJwtSignature
 
 class JwtParser(
     private val encodedJwt: String,
