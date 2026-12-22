@@ -30,6 +30,13 @@ data class CredentialUseCaseUiModel(
     val credentialSelection: org.kapunsdk.wallet.process.presentation.CredentialSelection,
     val optional: Boolean = false,
     val zkpInfo: ZkpUiModel? = null,
+    /** Satisfiable alternatives for one DCQL credential set. Each entry is one complete option. */
+    val credentialSetOptions: List<CredentialSetOptionUiModel> = emptyList(),
+)
+
+data class CredentialSetOptionUiModel(
+    /** Query IDs and the credentials that can satisfy each query within this option. */
+    val credentials: Map<String, List<CredentialSelectionUiModel>>,
 )
 
 data class PresentationUiModel(

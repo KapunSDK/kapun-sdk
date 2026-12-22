@@ -19,21 +19,11 @@ package org.kapunsdk.wallet.process.presentation.remote
 import io.ktor.client.HttpClient
 import io.ktor.http.Url
 import kotlinx.serialization.json.Json
-import org.kapunsdk.credentials.core.VerifiableCredential
-import org.kapunsdk.credentials.models.credential.CredentialType
-import org.kapunsdk.credentials.models.metadata.KeyMaterial
-import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
-import org.kapunsdk.toReadableString
 import org.kapunsdk.trust.TrustFrameworkController
 import org.kapunsdk.trust.framework.ValidationInfo
-import org.kapunsdk.util.extensions.asString
-import org.kapunsdk.util.extensions.get
-import org.kapunsdk.util.extensions.transform
-import org.kapunsdk.util.log.Logger
 import org.kapunsdk.wallet.ApiException
 import org.kapunsdk.wallet.GenericException
 import org.kapunsdk.wallet.WalletBackend
-import org.kapunsdk.wallet.credentials.LocalizedKeyValue
 import org.kapunsdk.wallet.credentials.ViewModelFactory
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
 import org.kapunsdk.wallet.credentials.credential.CredentialsRepository
@@ -42,32 +32,27 @@ import org.kapunsdk.wallet.credentials.identity.IdentityUiModel
 import org.kapunsdk.wallet.credentials.oca.OcaRepository
 import org.kapunsdk.wallet.credentials.oca.networking.OcaServiceController
 import org.kapunsdk.wallet.credentials.presentation.CredentialSelectionUiModel
-import org.kapunsdk.wallet.credentials.presentation.CredentialUseCaseUiModel
 import org.kapunsdk.wallet.credentials.presentation.PresentationUiModel
-import org.kapunsdk.wallet.credentials.presentation.ZkpUiModel
 import org.kapunsdk.wallet.credentials.presentation.getRequestedLoa
 import org.kapunsdk.wallet.crypto.SecureHardwareAccess
 import org.kapunsdk.wallet.crypto.SigningProvider
 import org.kapunsdk.wallet.extensions.asErrorState
-import org.kapunsdk.wallet.extensions.decodeMetadata
 import org.kapunsdk.wallet.extensions.pop
 import org.kapunsdk.wallet.keyvalue.KeyValueEntry
 import org.kapunsdk.wallet.keyvalue.KeyValueRepository
 import org.kapunsdk.wallet.process.ProcessStep
 import org.kapunsdk.wallet.process.legacy.presentation.PresentationWorkflow
 import org.kapunsdk.wallet.process.presentation.CredentialSelection
+import org.kapunsdk.wallet.process.presentation.CredentialSelectionMapper
 import org.kapunsdk.wallet.process.presentation.ErrorModel
 import org.kapunsdk.wallet.process.presentation.PresentationProcess
 import org.kapunsdk.wallet.process.presentation.PresentationProcessKt
+import org.kapunsdk.wallet.process.presentation.selectCredentials
 import org.kapunsdk.wallet.process.refresh.eaa.EaaRefreshProcess
 import org.kapunsdk.wallet.process.refresh.eaa.EaaRefreshProcessStep
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
-@OptIn(ExperimentalTime::class)
 class RemotePresentationProcess(
     private val client: HttpClient,
     private val walletBackend: WalletBackend,
@@ -85,15 +70,13 @@ class RemotePresentationProcess(
 
     private var presentationScope: String? = null
     private var authSession: String? = null
-    private var isDCApi: Boolean = false
-    private var selectedId: String? = null
 
     suspend fun startPresentationProcess(
         qrCodeData: String,
         presentationScope: String? = null,
         authSession: String? = null,
         isDCApi: Boolean = false,
-        selectedId: String? = null,
+        @Suppress("UNUSED_PARAMETER") selectedId: String? = null,
         origin: String? = null,
         useLegacyVpToken: Boolean = false,
         zkpDeviceBindingType: String = "SIGMA",
@@ -108,22 +91,21 @@ class RemotePresentationProcess(
                     useLegacyVpToken = useLegacyVpToken,
                     zkpDeviceBindingType = zkpDeviceBindingType,
                 )
+            val request = presentationProcess.requiredAuthRequest
             initializeMetadata(
                 qrCodeData,
                 origin,
-                presentationProcess.authRequest!!,
+                request,
                 presentationProcess.data?.originalJwt,
             ).getOrThrow()
             this.presentationScope = presentationScope
             this.authSession = authSession
-            this.isDCApi = isDCApi
-            this.selectedId = selectedId
             if (isDCApi && presentationProcess.getDraftVersion().version >= 28) {
-                checkOrigins(origin, presentationProcess.authRequest!!.expectedOrigins).isFailure &&
+                checkOrigins(origin, request.expectedOrigins).isFailure &&
                     return RemotePresentationProcessStep.Error(
                         errorMessage =
                             "Origin $origin is not in the list of expected origins: " +
-                                "${presentationProcess.authRequest!!.expectedOrigins}",
+                                "${request.expectedOrigins}",
                     )
             }
             RemotePresentationProcessStep.ConnectionDetails(trustFlow.agentInformation)
@@ -147,7 +129,10 @@ class RemotePresentationProcess(
                 )
             }
         } catch (e: Exception) {
-            RemotePresentationProcessStep.Error(errorMessage = e.message ?: e::class.simpleName ?: "TODO", cause = e)
+            RemotePresentationProcessStep.Error(
+                errorMessage = e.message ?: e::class.simpleName ?: "Unknown error",
+                cause = e,
+            )
         }
     }
 
@@ -168,56 +153,29 @@ class RemotePresentationProcess(
         try {
             val allIdentities = getAllIdentities().mapNotNull { viewModelFactory.getIdentityUiModel(it) }
 
-            // Load credentials that have not yet been used
+            val request = presentationProcess.requiredAuthRequest
             val requestedLoA = trustFlow.agentInformation.getRequestedLoa()
-
-            val validationInfo = trustFlow.validatePresentationRequest(presentationProcess.authRequest!!)
-
-            val unusedCredentials =
-                getMatchingCredentials(allowUsedCredentials, Clock.System.now())
+            val validationInfo = trustFlow.validatePresentationRequest(request)
+            val allowed = trustFlow.getAllowedDocuments(request, allowUsedCredentials)
+            val matches =
+                presentationProcess
+                    .matchCredentials(allowed)
                     .map { it.filterForRequestedLoa(requestedLoA) }
                     .shuffled()
 
-            var isStatisfied =
-                unusedCredentials.all {
-                    if (it is CredentialSelection.DcqlCredentialSelection) {
-                        it.dcqlSetOptions.setOptions.isNotEmpty()
-                    } else {
-                        true
-                    }
-                }
-
-            if (!isStatisfied) {
-                // Determine if we can refresh and/or fallback to used credentials
-                val usedMatches = getMatchingCredentials(true, Clock.System.now())
-                isStatisfied =
-                    usedMatches.all {
-                        if (it is CredentialSelection.DcqlCredentialSelection) {
-                            it.dcqlSetOptions.setOptions.isNotEmpty()
-                        } else {
-                            true
-                        }
-                    }
-
-                // Inspect identities referenced by allowed documents to decide if refresh is possible
-                val allowedDocs = trustFlow.getAllowedDocuments(presentationProcess.authRequest!!, true)
-                val identityIds = allowedDocs.map { it.identityId }.toSet()
-                val refreshable =
-                    identityIds.any { id ->
-                        identityRepository.getById(id)?.tokens?.refreshToken != null
-                    }
-
-                if (refreshable && isStatisfied) {
+            if (!matches.hasCompleteOptions()) {
+                val includingUsed = trustFlow.getAllowedDocuments(request, true)
+                val usedMatches = presentationProcess.matchCredentials(includingUsed)
+                val identityIds = includingUsed.map { it.identityId }.toSet()
+                val refreshable = identityIds.any { identityRepository.getById(it)?.tokens?.refreshToken != null }
+                if (refreshable && usedMatches.hasCompleteOptions()) {
                     return RemotePresentationProcessStep.OutOfTokens(
-                        isRefreshable = refreshable,
+                        isRefreshable = true,
                         identityIdsToRefresh = identityIds,
                     )
-                } else {
-                    return buildCredentialSelectionFromMatches(unusedCredentials, allIdentities, validationInfo)
                 }
-            } else {
-                return buildCredentialSelectionFromMatches(unusedCredentials, allIdentities, validationInfo)
             }
+            return buildCredentialSelectionFromMatches(matches, allIdentities, validationInfo)
         } catch (e: ApiException) {
             val info = e.asErrorState()
             return RemotePresentationProcessStep.Error(
@@ -239,132 +197,8 @@ class RemotePresentationProcess(
         allIdentities: List<IdentityUiModel>,
         validationInfo: ValidationInfo?,
     ): RemotePresentationProcessStep {
-        val credentialUseCaseList =
-            matches.map { cs ->
-                when (cs) {
-                    is CredentialSelection.ProximityCredentialSelection -> {
-                        CredentialUseCaseUiModel(
-                            null,
-                            cs.presentableCredentials.associate {
-                                val key = it.map { it.responseId }.firstOrNull() ?: "<NO_CREDENTIAL>"
-                                key to
-                                    it.map { matchingCredential ->
-                                        allIdentities
-                                            .first { identity ->
-                                                if (identity !is IdentityUiModel.IdentityUiCredentialModel) {
-                                                    return@first false
-                                                }
-                                                identity.credentials.map { it.id }.contains(
-                                                    matchingCredential.credential.id,
-                                                )
-                                            }.let { identity ->
-                                                val credential =
-                                                    credentialsRepository.getById(
-                                                        matchingCredential.credential.id,
-                                                    )
-
-                                                val presentableCredential: CredentialSelectionUiModel =
-                                                    viewModelFactory.getPresentableCredentialUiModel(
-                                                        matchingCredential,
-                                                        identity,
-                                                        credential?.fk_oca_bundle_url,
-                                                    )
-
-                                                presentableCredential
-                                            }
-                                    }
-                            },
-                            cs,
-                        )
-                    }
-
-                    is CredentialSelection.DcqlCredentialSelection -> {
-                        if (cs.dcqlSetOptions.setOptions.isEmpty()) {
-                            return RemotePresentationProcessStep.CredentialSelection(
-                                PresentationUiModel(
-                                    clientId = presentationProcess.getClientId(),
-                                    credentialUseCases = emptyList(),
-                                    purpose = "",
-                                    name = "",
-                                    loA = trustFlow.agentInformation.getRequestedLoa(),
-                                    authorizationRequestForDiagnostics =
-                                        presentationProcess
-                                            .getAuthorizationRequestForDiagnostics(),
-                                ),
-                                trustFlow.agentInformation,
-                                validationInfo = validationInfo,
-                            )
-                        }
-                        val nonEmptySetOption =
-                            cs.dcqlSetOptions.setOptions.find {
-                                it.all { other ->
-                                    other.credentialOptions.isNotEmpty()
-                                }
-                            }
-                                ?: cs.dcqlSetOptions.setOptions[0]
-                        val zkpOptions = cs.dcqlSetOptions.zkpOptions
-                        CredentialUseCaseUiModel(
-                            cs.purpose,
-                            nonEmptySetOption.associate {
-                                it.queryId to
-                                    it.credentialOptions.map { matchingCredential ->
-                                        allIdentities
-                                            .first { identity ->
-                                                identity is IdentityUiModel.IdentityUiCredentialModel &&
-                                                    identity.credentials
-                                                        .map { it.id }
-                                                        .contains(matchingCredential.selectedVerifiableCredential.id)
-                                            }.let { identity ->
-                                                val ocaBundleUrl =
-                                                    credentialsRepository
-                                                        .getById(
-                                                            matchingCredential.selectedVerifiableCredential.id,
-                                                        )?.fk_oca_bundle_url
-                                                val credentialQuery =
-                                                    cs.dcqlQuery.credentials?.first { cq -> cq.id == it.queryId }
-                                                if (credentialQuery == null) {
-                                                    return RemotePresentationProcessStep.CredentialSelection(
-                                                        PresentationUiModel(
-                                                            clientId = presentationProcess.getClientId(),
-                                                            credentialUseCases = emptyList(),
-                                                            purpose = "",
-                                                            name = "",
-                                                            loA = trustFlow.agentInformation.getRequestedLoa(),
-                                                            authorizationRequestForDiagnostics =
-                                                                presentationProcess
-                                                                    .getAuthorizationRequestForDiagnostics(),
-                                                        ),
-                                                        trustFlow.agentInformation,
-                                                        validationInfo = validationInfo,
-                                                    )
-                                                }
-                                                viewModelFactory.getPresentableCredentialUiModelFromDcql(
-                                                    it.queryId,
-                                                    credentialQuery,
-                                                    matchingCredential.selectedVerifiableCredential,
-                                                    matchingCredential.selectedCredential,
-                                                    identity,
-                                                    ocaBundleUrl,
-                                                    zkpOptions,
-                                                )
-                                            }
-                                    }
-                            },
-                            credentialSelection = cs,
-                            zkpInfo =
-                                cs.dcqlSetOptions.zkpOptions?.let {
-                                    ZkpUiModel(
-                                        equalityProofs =
-                                            it.equalityProofClaims.map { claim ->
-                                                claim.path.joinToString("/") { p -> p.toReadableString() }
-                                            },
-                                    )
-                                },
-                        )
-                    }
-                }
-            }
-
+        val mapper = CredentialSelectionMapper(allIdentities, credentialsRepository, viewModelFactory)
+        val credentialUseCaseList = mapper.map(matches)
         return RemotePresentationProcessStep.CredentialSelection(
             PresentationUiModel(
                 presentationProcess.getClientId(),
@@ -383,45 +217,8 @@ class RemotePresentationProcess(
         credentialMapping: Map<String, CredentialSelectionUiModel>,
     ): ProcessStep {
         try {
-            val credentialsWithPin =
-                credentialMapping
-                    .filter {
-                        it.value.credential.decodeMetadata()?.let {
-                            it.keyMaterial is KeyMaterial.Cloud
-                        } == true
-                    }.entries
-                    .toMutableList()
-
-            val credentialsWithFrost =
-                credentialMapping
-                    .filter {
-                        it.value.credential.decodeMetadata()?.let {
-                            it.keyMaterial is KeyMaterial.Frost
-                        } == true
-                    }.entries
-                    .toMutableList()
-
-            for (entry in credentialMapping) {
-                presentationProcess.putVerifiableCredential(entry.key, entry.value.credential)
-                presentationProcess.putVerificationContent(
-                    credRepresentative = entry.key,
-                    content =
-                        json.encodeToString(
-                            entry.value.values.map { attr ->
-                                LocalizedKeyValue(
-                                    attr.attributeName,
-                                    attr.attributeValue?.asString() ?: "",
-                                    attr.label,
-                                )
-                            },
-                        ),
-                )
-                entry.value.presentableCredential?.let {
-                    presentationProcess.putPresentableCredential(entry.key, it)
-                }
-            }
-
-            return continueWithPinOrPassphrase(credentialsWithPin, credentialsWithFrost)
+            val prompts = presentationProcess.selectCredentials(credentialMapping, json)
+            return continueWithPinOrPassphrase(prompts.pin, prompts.passphrase)
         } catch (e: ApiException) {
             val info = e.asErrorState()
             return RemotePresentationProcessStep.Error(
@@ -474,7 +271,6 @@ class RemotePresentationProcess(
     private suspend fun finalizeWithSelectedCredential(): ProcessStep =
         if (presentationProcess.isQes()) {
             val creationDocuments = presentationProcess.getQesCreationAcceptanceDocuments()
-            Logger.debug("creationDocuments: $creationDocuments")
             if (creationDocuments.isEmpty()) {
                 RemotePresentationProcessStep.QesProcessStep.SignDocument(
                     trustFlow.agentInformation,
@@ -493,105 +289,16 @@ class RemotePresentationProcess(
     suspend fun finalize(): RemotePresentationProcessStep {
         try {
             val email = keyValueRepository.getFor(KeyValueEntry.BACKUP_EMAIL_USED)
-            val result = presentationProcess.presentCredentials(email, false)
+            val result = presentationProcess.presentCredentials(email)
+            if (result is PresentationWorkflow.DcApiSuccess || result is PresentationWorkflow.Success) {
+                recordPresentation()
+            }
             when (result) {
                 is PresentationWorkflow.DcApiSuccess -> {
-                    val element = json.encodeToString(result.vpToken)
-                    val usedCredentials = presentationProcess.getUsedCredentials()
-                    for (c in usedCredentials) {
-                        val cred: VerifiableCredential =
-                            c["credential"].transform()
-                                ?: return RemotePresentationProcessStep.Error(
-                                    errorMessage = "Credential has invalid format",
-                                )
-                        val content: String = c["content"].asString() ?: "{}"
-
-                        // Only use the credential if it is refreshable
-                        val identity = identityRepository.getById(cred.identityId)
-                        val isRefreshable = identity?.tokens?.refreshToken != null
-                        val isClaimBound = cred.decodeMetadata()?.keyMaterial is KeyMaterial.Local.ClaimBased
-                        val hasBatchIssuance =
-                            identity?.issuer?.credentialIssuerMetadata?.let {
-                                runCatching {
-                                    json.decodeFromString<CredentialIssuerMetadata>(it)
-                                }.getOrNull()?.let { meta ->
-                                    meta.claims.batchCredentialIssuance != null
-                                } ?: false
-                            } ?: false
-                        if (hasBatchIssuance && !isClaimBound && isRefreshable &&
-                            cred.decodeMetadata()?.credentialType != CredentialType.BbsTermwise
-                        ) {
-                            credentialsRepository.useCredential(cred.id)
-                        }
-
-                        activityRepository.insertVerification(
-                            content,
-                            trustFlow.agentInformation.identityTrust,
-                            trustFlow.agentInformation.verificationTrust,
-                            trustFlow.agentInformation.isVerified,
-                            trustFlow.agentInformation.isTrusted,
-                            cred.identityId,
-                            cred.id,
-                            trustFlow.agentInformation.trustFrameworkId,
-                            baseUrl = trustFlow.agentInformation.domain,
-                            agentDisplayName = trustFlow.agentInformation.displayName,
-                            agentLogoUri = trustFlow.agentInformation.logoUri,
-                        )
-                    }
-                    return RemotePresentationProcessStep.DcApiSuccess(
-                        element,
-                    )
+                    return RemotePresentationProcessStep.DcApiSuccess(json.encodeToString(result.vpToken))
                 }
 
                 is PresentationWorkflow.Success -> {
-                    val usedCredentials = presentationProcess.getUsedCredentials()
-                    for (c in usedCredentials) {
-                        val cred: VerifiableCredential =
-                            c["credential"].transform()
-                                ?: return RemotePresentationProcessStep.Error(
-                                    errorMessage = "Credential has invalid format",
-                                )
-                        val content: String = c["content"].asString() ?: "{}"
-
-                        Logger.debug("UBSM: checking if we can set credential as set")
-                        // Only use the credential if it is refreshable
-                        val identity = identityRepository.getById(cred.identityId)
-                        val isRefreshable = identity?.tokens?.refreshToken != null
-                        val isClaimBound = cred.decodeMetadata()?.keyMaterial is KeyMaterial.Local.ClaimBased
-                        val hasBatchIssuance =
-                            identity?.issuer?.credentialIssuerMetadata?.let {
-                                runCatching {
-                                    json.decodeFromString<CredentialIssuerMetadata>(it)
-                                }.getOrNull()?.let { meta ->
-                                    meta.claims.batchCredentialIssuance != null
-                                } ?: false
-                            } ?: false
-                        if (hasBatchIssuance && !isClaimBound && isRefreshable &&
-                            cred.decodeMetadata()?.credentialType != CredentialType.BbsTermwise
-                        ) {
-                            Logger.debug("UBSM: setting credential as used ${cred.id}")
-                            credentialsRepository.useCredential(cred.id)
-                        } else {
-                            Logger.debug(
-                                "UBSM: we cannot set credential as used, refreshtoken: ${identity?.tokens?.refreshToken} credentialType : ${cred.decodeMetadata()?.credentialType}",
-                            )
-                        }
-
-                        activityRepository.insertVerification(
-                            content,
-                            trustFlow.agentInformation.identityTrust,
-                            trustFlow.agentInformation.verificationTrust,
-                            trustFlow.agentInformation.isVerified,
-                            trustFlow.agentInformation.isTrusted,
-                            cred.identityId,
-                            cred.id,
-                            trustFlow.agentInformation.trustFrameworkId,
-                            baseUrl = trustFlow.agentInformation.domain,
-                            agentDisplayName = trustFlow.agentInformation.displayName,
-                            agentLogoUri = trustFlow.agentInformation.logoUri,
-                        )
-                    }
-
                     return RemotePresentationProcessStep.Success(
                         message = result.message,
                         redirectUri = result.redirectUri,
@@ -704,24 +411,27 @@ class RemotePresentationProcess(
 
     private fun getAllIdentities() = identityRepository.getAll()
 
-    private suspend fun getMatchingCredentials(
-        used: Boolean,
-        validAt: Instant?,
-    ): List<CredentialSelection> {
-        val credentials =
-            trustFlow
-                .getAllowedDocuments(presentationProcess.authRequest!!, used)
-                .map {
-                    VerifiableCredential(
-                        it.id,
-                        it.identityId,
-                        it.name,
-                        Json.encodeToString(it.metadata),
-                        it.payload,
-                    )
-                }
+    private fun List<CredentialSelection>.hasCompleteOptions(): Boolean =
+        all { it !is CredentialSelection.DcqlCredentialSelection || it.dcqlSetOptions.hasCompleteOption() }
 
-        return presentationProcess.getMatchingCredentials(credentials, validAt)
+    private fun recordPresentation() {
+        val agent = trustFlow.agentInformation
+        for (used in presentationProcess.usedCredentials()) {
+            used.markUsedIfRefreshable(identityRepository, credentialsRepository, json)
+            activityRepository.insertVerification(
+                used.content ?: "{}",
+                agent.identityTrust,
+                agent.verificationTrust,
+                agent.isVerified,
+                agent.isTrusted,
+                used.credential.identityId,
+                used.credential.id,
+                agent.trustFrameworkId,
+                baseUrl = agent.domain,
+                agentDisplayName = agent.displayName,
+                agentLogoUri = agent.logoUri,
+            )
+        }
     }
 
     private fun checkOrigins(

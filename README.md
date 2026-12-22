@@ -104,6 +104,10 @@ dependencies {
 
 Replace `1.0.0` with the release you want.
 
+## Add a credential format
+
+For a walkthrough of the SDK layers, wallet provider contract, and application registration, see the [credential format integration guide](docs/adding-credential-format.md).
+
 ## Publish locally
 
 To publish JVM artifacts to your local Maven repository:
