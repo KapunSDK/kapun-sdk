@@ -25,6 +25,9 @@ members = [
     "workspace-hack",
 ]
 [workspace.dependencies]
+# Opt in to federation per consumer. Otherwise its UniFFI entry point keeps the
+# network stack linked in every standalone parser library.
+kapun-util-rust = { path = "kapun-util/rust", default-features = false }
 serde_json = "1.0.149"
 sha2 = "0.10.8"
 chrono = "0.4.39"

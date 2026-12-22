@@ -50,7 +50,7 @@ rand_distr = "0.4.3"
 tokio = { features = ["time"], optional = true, workspace = true }
 web-time = "1.1.0"
 http = "0.2.12"
-kapun-util-rust = { path = "../../kapun-util/rust", default-features = false }
+kapun-util-rust = { workspace = true, features = ["oidf"] }
 kapun-crypto-rust = { path = "../../kapun-crypto/rust", default-features = false }
 kapun-credential-core-rust = { path = "../../kapun-credential-core/rust", default-features = false }
 kapun-dcql-rust = { path = "../../kapun-dcql/rust", default-features = false }
@@ -97,6 +97,7 @@ default = [
 uniffi = [
     "dep:uniffi",
     "dep:tokio",
+    "kapun-util-rust/metadata-ffi",
     "kapun-credential-core-rust/uniffi",
     "kapun-dcql-rust/uniffi",
     "kapun-issuance-rust/uniffi",

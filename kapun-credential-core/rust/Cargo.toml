@@ -12,7 +12,7 @@ rand.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
-kapun-util-rust = { path = "../../kapun-util/rust" }
+kapun-util-rust = { workspace = true, features = ["uniffi"] }
 workspace-hack = { version = "0.1", path = "../../workspace-hack" }
 
 [features]

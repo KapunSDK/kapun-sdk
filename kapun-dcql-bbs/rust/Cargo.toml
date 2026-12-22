@@ -17,7 +17,7 @@ num-bigint.workspace = true
 next-gen-signatures.workspace = true
 zkp-util.workspace = true
 rdf-util.workspace = true
-kapun-util-rust = { path = "../../kapun-util/rust" }
+kapun-util-rust = { workspace = true, features = ["uniffi"] }
 kapun-credential-core-rust = { path = "../../kapun-credential-core/rust" }
 workspace-hack = { version = "0.1", path = "../../workspace-hack" }
 

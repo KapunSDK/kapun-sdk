@@ -10,7 +10,7 @@ name = "kapun_issuance_rust"
 reqwest = { features = ["cookies"], optional = true, default-features = false, workspace = true }
 uniffi = { features = ["tokio"], optional = true, workspace = true }
 base64.workspace = true
-kapun-util-rust = { path = "../../kapun-util/rust"}
+kapun-util-rust = { workspace = true, features = ["uniffi"] }
 kapun-crypto-rust = { path = "../../kapun-crypto/rust"}
 serde_json.workspace = true
 serde.workspace = true

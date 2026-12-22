@@ -15,7 +15,7 @@ serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 chrono.workspace = true
-openid-federation.workspace = true
+openid-federation = { workspace = true, optional = true }
 kapun-network-config = { path = "../../crates/kapun-network-config" }
 flate2 = "1.1.1"
 workspace-hack = { version = "0.1", path = "../../workspace-hack" }
@@ -25,5 +25,8 @@ libc.workspace = true
 p256 = { features = ["ecdsa"], workspace = true }
 
 [features]
-default = ["uniffi"]
+default = ["uniffi", "metadata-ffi"]
 uniffi = ["dep:uniffi"]
+oidf = ["dep:openid-federation"]
+# Only the standalone utility and the Android wallet provide this binding.
+metadata-ffi = ["oidf", "uniffi"]
