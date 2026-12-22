@@ -5,14 +5,14 @@ use openid_federation::FetchConfig;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[cfg_attr(feature = "metadata-ffi", derive(uniffi::Record))]
 pub struct FederationResult {
     is_valid: bool,
     metadata: HashMap<String, crate::value::Value>,
 }
 
 #[derive(Debug)]
-#[cfg_attr(feature = "uniffi", derive(uniffi::Error))]
+#[cfg_attr(feature = "metadata-ffi", derive(uniffi::Error))]
 pub enum MetadataFetchError {
     FetchFailed(String),
     BuildTrustError(String),
@@ -31,7 +31,7 @@ impl std::fmt::Display for MetadataFetchError {
     }
 }
 
-#[cfg_attr(feature = "uniffi", uniffi::export(async_runtime = "tokio"))]
+#[cfg_attr(feature = "metadata-ffi", uniffi::export(async_runtime = "tokio"))]
 /// Use openid-federation to fetch a certain entity types
 pub async fn fetch_metadata_from_issuer_url(
     url: &str,

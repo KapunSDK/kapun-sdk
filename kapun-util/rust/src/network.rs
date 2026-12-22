@@ -19,9 +19,12 @@ under the License.
 pub use kapun_network_config::{untrusted_tls_allowed, user_agent};
 
 /// Fetch configurations used by SDK-owned OpenID Federation requests.
+#[cfg(feature = "oidf")]
 pub struct SdkDefaultConfig;
+#[cfg(feature = "oidf")]
 pub struct SdkNoVerifyConfig;
 
+#[cfg(feature = "oidf")]
 impl openid_federation::FetchConfig for SdkDefaultConfig {
     const VERIFY_TLS: bool = true;
 
@@ -30,6 +33,7 @@ impl openid_federation::FetchConfig for SdkDefaultConfig {
     }
 }
 
+#[cfg(feature = "oidf")]
 impl openid_federation::FetchConfig for SdkNoVerifyConfig {
     const VERIFY_TLS: bool = false;
 

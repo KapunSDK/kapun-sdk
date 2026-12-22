@@ -19,7 +19,7 @@ iref = "3.2.2"
 mime = "0.3.17"
 json-syntax = "0.12.5"
 static-iref = "3.0.0"
-kapun-util-rust = { path = "../../kapun-util/rust" }
+kapun-util-rust = { workspace = true, features = ["uniffi"] }
 kapun-crypto-rust = { path = "../../kapun-crypto/rust" }
 kapun-credential-core-rust = { path = "../../kapun-credential-core/rust" }
 kapun-dcql-sdjwt-rust = { path = "../../kapun-dcql-sdjwt/rust" }

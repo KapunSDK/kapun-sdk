@@ -14,7 +14,7 @@ typst-pdf = "0.14.0"
 typst-render = "0.14.0"
 tiny-skia = { version = "0.11.4", features = ["png-format"] }
 ureq.workspace = true
-kapun-util-rust = { path = "../../kapun-util/rust", default-features = false }
+kapun-util-rust.workspace = true
 fontdb = "0.16.2"
 # Fetching and unzipping packages
 zune-inflate = { version = "0.2", default-features = false, features = [
