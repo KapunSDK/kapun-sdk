@@ -21,7 +21,9 @@ import org.kapunsdk.presentation.request.PresentationRequest
 import org.kapunsdk.trust.framework.TrustFramework
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.AgentType
+import org.kapunsdk.trust.model.RpTrustEvaluation
 import org.kapunsdk.trust.model.TrustAnchorInfo
+import org.kapunsdk.trust.model.TrustMethod
 import org.kapunsdk.util.log.Logger
 
 class TrustFrameworkController(
@@ -45,8 +47,8 @@ class TrustFrameworkController(
         presentationRequest: PresentationRequest,
         originalRequest: String?,
     ): TrustFlow =
-        startFlow { framework ->
-            framework.getVerifierInformation(requestUri, presentationRequest, originalRequest)
+        frameworks.firstNotNullOfOrNull { framework ->
+            framework.resolveVerifier(requestUri, presentationRequest, originalRequest)
         } ?: createUntrustedFlow(requestUri, AgentType.VERIFIER)
 
     fun saveTrustAnchor(trustAnchor: TrustAnchorInfo) {
@@ -96,6 +98,7 @@ class TrustFrameworkController(
                 isTrusted = false,
                 isVerified = false,
                 trustFrameworkId = null,
+                rpTrust = RpTrustEvaluation(TrustMethod.UNSUPPORTED),
             ),
         framework = null,
     )

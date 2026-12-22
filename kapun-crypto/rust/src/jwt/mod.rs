@@ -18,7 +18,7 @@ use std::{str::FromStr, sync::Arc};
 
 use crate::crypto::{
     base58btc_decode, base64_url_decode,
-    x509::{X509Certificate, extract_certs},
+    x509::{X509Certificate, try_extract_certs},
 };
 use base64::{
     Engine,
@@ -175,7 +175,7 @@ pub fn get_x509_from_jwt(jwt: String) -> Option<Vec<X509Certificate>> {
 
     let mut certs = vec![];
     for c in x5c {
-        let cert_list = extract_certs(c);
+        let cert_list = try_extract_certs(c).ok()?;
         let first = cert_list.first().cloned()?;
         certs.push(first);
     }

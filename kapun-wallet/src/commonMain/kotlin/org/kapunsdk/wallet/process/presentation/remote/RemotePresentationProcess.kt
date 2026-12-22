@@ -21,8 +21,14 @@ import io.ktor.http.Url
 import kotlinx.serialization.json.Json
 import org.kapunsdk.trust.TrustFrameworkController
 import org.kapunsdk.trust.framework.ValidationInfo
+import org.kapunsdk.trust.model.CheckStatus
+import org.kapunsdk.trust.model.RpTrustEvaluation
+import org.kapunsdk.trust.model.TrustMethod
+import org.kapunsdk.trust.model.TrustReason
+import org.kapunsdk.wallet.AgentParseException
 import org.kapunsdk.wallet.ApiException
 import org.kapunsdk.wallet.GenericException
+import org.kapunsdk.wallet.VerifierParseException
 import org.kapunsdk.wallet.WalletBackend
 import org.kapunsdk.wallet.credentials.ViewModelFactory
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
@@ -68,6 +74,17 @@ class RemotePresentationProcess(
     KoinComponent {
     private lateinit var presentationProcess: PresentationProcessKt
 
+    private var requestValidation: ValidationInfo? = null
+    private var blocked: RemotePresentationProcessStep.Error? = null
+
+    private fun blockRequest(evaluation: RpTrustEvaluation): RemotePresentationProcessStep.Error =
+        RemotePresentationProcessStep
+            .Error(
+                errorMessage = if (evaluation.isInvalid) "Invalid request" else "Unable to verify request",
+                errorCode = evaluation.reasons.firstOrNull()?.name,
+                rpTrust = evaluation,
+            ).also { blocked = it }
+
     private var presentationScope: String? = null
     private var authSession: String? = null
 
@@ -92,6 +109,15 @@ class RemotePresentationProcess(
                     zkpDeviceBindingType = zkpDeviceBindingType,
                 )
             val request = presentationProcess.requiredAuthRequest
+            if (request.clientId.isBlank()) {
+                return blockRequest(
+                    RpTrustEvaluation(
+                        TrustMethod.UNSUPPORTED,
+                        validity = CheckStatus.FAILED,
+                        reasons = listOf(TrustReason.REQUEST_MALFORMED),
+                    ),
+                )
+            }
             initializeMetadata(
                 qrCodeData,
                 origin,
@@ -100,16 +126,43 @@ class RemotePresentationProcess(
             ).getOrThrow()
             this.presentationScope = presentationScope
             this.authSession = authSession
-            if (isDCApi && presentationProcess.getDraftVersion().version >= 28) {
-                checkOrigins(origin, request.expectedOrigins).isFailure &&
-                    return RemotePresentationProcessStep.Error(
-                        errorMessage =
-                            "Origin $origin is not in the list of expected origins: " +
-                                "${request.expectedOrigins}",
-                    )
+            val evaluation = trustFlow.agentInformation.rpTrust ?: RpTrustEvaluation(TrustMethod.UNSUPPORTED)
+            if (evaluation.isBlocked) return blockRequest(evaluation)
+            if (isDCApi && presentationProcess.getDraftVersion().version >= 28 &&
+                checkOrigins(origin, request.expectedOrigins).isFailure
+            ) {
+                return blockRequest(
+                    evaluation.copy(validity = CheckStatus.FAILED, reasons = listOf(TrustReason.ORIGIN_MISMATCH)),
+                )
+            }
+            // Swiss and EU authorization has already been evaluated against validated statements.
+            requestValidation =
+                if (evaluation.authorization == CheckStatus.PASSED) {
+                    ValidationInfo(isValid = true)
+                } else {
+                    trustFlow.validatePresentationRequest(request)
+                }
+            if (requestValidation?.isValid == false) {
+                return blockRequest(
+                    evaluation.copy(
+                        authorization = CheckStatus.FAILED,
+                        reasons = listOf(TrustReason.CLAIMS_NOT_ALLOWED),
+                    ),
+                )
             }
             RemotePresentationProcessStep.ConnectionDetails(trustFlow.agentInformation)
         } catch (e: ApiException) {
+            val verifier = (e as? ApiException.AgentParse)?.v1 as? AgentParseException.Verifier
+            if (verifier != null) {
+                val reason =
+                    when (verifier.v1) {
+                        is VerifierParseException.CertificateParseException -> TrustReason.CERTIFICATE_INVALID
+                        else -> TrustReason.REQUEST_MALFORMED
+                    }
+                return blockRequest(
+                    RpTrustEvaluation(TrustMethod.UNSUPPORTED, validity = CheckStatus.FAILED, reasons = listOf(reason)),
+                )
+            }
             val info = e.asErrorState()
 
             if ((e is ApiException.Generic) &&
@@ -137,7 +190,7 @@ class RemotePresentationProcess(
     }
 
     suspend fun continueAfterConnectionTrust(): ProcessStep =
-        if (presentationProcess.isQes()) {
+        blocked ?: if (presentationProcess.isQes()) {
             RemotePresentationProcessStep.QesProcessStep.Preview(trustFlow.agentInformation)
         } else {
             continueWithCredentialSelection()
@@ -155,7 +208,8 @@ class RemotePresentationProcess(
 
             val request = presentationProcess.requiredAuthRequest
             val requestedLoA = trustFlow.agentInformation.getRequestedLoa()
-            val validationInfo = trustFlow.validatePresentationRequest(request)
+            blocked?.let { return it }
+            val validationInfo = requestValidation
             val allowed = trustFlow.getAllowedDocuments(request, allowUsedCredentials)
             val matches =
                 presentationProcess
@@ -217,6 +271,7 @@ class RemotePresentationProcess(
         credentialMapping: Map<String, CredentialSelectionUiModel>,
     ): ProcessStep {
         try {
+            blocked?.let { return it }
             val prompts = presentationProcess.selectCredentials(credentialMapping, json)
             return continueWithPinOrPassphrase(prompts.pin, prompts.passphrase)
         } catch (e: ApiException) {
@@ -287,6 +342,7 @@ class RemotePresentationProcess(
         }
 
     suspend fun finalize(): RemotePresentationProcessStep {
+        blocked?.let { return it }
         try {
             val email = keyValueRepository.getFor(KeyValueEntry.BACKUP_EMAIL_USED)
             val result = presentationProcess.presentCredentials(email)

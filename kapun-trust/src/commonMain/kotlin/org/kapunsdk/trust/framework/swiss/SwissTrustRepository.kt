@@ -45,6 +45,14 @@ import org.kapunsdk.trust.framework.swiss.model.TrustedIdentity
 import org.kapunsdk.trust.framework.swiss.model.VerificationQueryPublicStatement
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.AgentType
+import org.kapunsdk.trust.model.AnchorEvidence
+import org.kapunsdk.trust.model.AnchorOrigin
+import org.kapunsdk.trust.model.AnchorSource
+import org.kapunsdk.trust.model.CheckStatus
+import org.kapunsdk.trust.model.RootRecognition
+import org.kapunsdk.trust.model.RpTrustEvaluation
+import org.kapunsdk.trust.model.TrustMethod
+import org.kapunsdk.trust.model.TrustReason
 import org.kapunsdk.trust.revocation.RevocationCheck
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
@@ -125,16 +133,50 @@ internal class SwissTrustRepository(
                     ?.firstOrNull()
                     ?.logo
                     ?.uri
+        val identityValid = identityJwt == null || identity != null
+        val evaluation =
+            RpTrustEvaluation(
+                method = TrustMethod.SWISS,
+                integrity = if (verified) CheckStatus.PASSED else CheckStatus.FAILED,
+                validity = if (identityValid) CheckStatus.PASSED else CheckStatus.FAILED,
+                rootRecognition = when {
+                    identity != null -> RootRecognition.RECOGNIZED
+                    identityJwt != null -> RootRecognition.UNKNOWN
+                    else -> RootRecognition.NOT_APPLICABLE
+                },
+                anchors = identity?.let { listOf(authority(issuerDid)) }.orEmpty(),
+                reasons = buildList {
+                    if (!verified) add(TrustReason.SIGNATURE_INVALID)
+                    if (!identityValid) add(TrustReason.IDENTITY_INVALID)
+                },
+            )
         return AgentInformation(
             type = AgentType.ISSUER,
             domain = host,
             displayName = displayName,
             logoUri = displayLogo,
-            isTrusted = verified && (identityJwt == null || identity != null),
-            isVerified = verified && (identityJwt == null || identity != null),
+            isTrusted = evaluation.isTrusted,
+            isVerified = evaluation.isVerified,
             identityTrust = identityJwt,
             trustFrameworkId = SWISS_TRUST_FRAMEWORK_ID,
+            rpTrust = evaluation,
         )
+    }
+
+    private fun authority(issuer: String) =
+        AnchorEvidence(
+            identifier = issuer,
+            recognition = RootRecognition.RECOGNIZED,
+            sources =
+                listOf(
+                    AnchorSource(AnchorOrigin.APP_CONFIGURED, trustService.deriveTrustStatementApiBaseUrl(issuer)),
+                ),
+        )
+
+    private fun requiresStatements(request: PresentationRequest): Boolean {
+        val did = didFromClientId(request.clientId)
+        return (request.scope != null && did?.startsWith("did:webvh:") == true) ||
+            verifierInfoJwts(request).any { statementType(it)?.startsWith("swiyu-") == true }
     }
 
     suspend fun getVerificationTrustData(
@@ -145,13 +187,35 @@ internal class SwissTrustRepository(
     ): TrustData.Verification? =
         withContext(Dispatchers.IO) {
             val baseUrl = runCatching { Url(url).host }.getOrDefault(url)
-            getVerificationTrustDataFromVerifierInfo(
-                baseUrl,
-                presentationRequest,
-                originalRequest,
-                configuration,
-            )?.let {
-                return@withContext it
+            val claimedDid = didFromClientId(presentationRequest.clientId)
+            val claimedRegistry = claimedDid?.let { trustService.deriveTrustStatementApiBaseUrl(it) }
+            val swissDid = claimedRegistry != null && configuration.allowsApiBaseUrl(claimedRegistry)
+            if (swissDid && originalRequest?.let(::signerDidFromJwt) == null) {
+                return@withContext failedVerification(baseUrl, TrustReason.SIGNATURE_MISSING)
+            }
+            if (swissDid && claimedDid != originalRequest?.let(::signerDidFromJwt)) {
+                return@withContext failedVerification(baseUrl, TrustReason.CLIENT_ID_MISMATCH)
+            }
+            if (requiresStatements(presentationRequest) ||
+                (swissDid && !presentationRequest.verifierInfo.isNullOrEmpty())
+            ) {
+                val signer = originalRequest?.let(::signerDidFromJwt)
+                val failure =
+                    when {
+                        signer == null -> TrustReason.SIGNATURE_MISSING
+                        signer != didFromClientId(presentationRequest.clientId) -> TrustReason.CLIENT_ID_MISMATCH
+                        verifierInfoJwts(presentationRequest).isEmpty() -> TrustReason.IDENTITY_INVALID
+                        else -> null
+                    }
+                if (failure != null) {
+                    return@withContext failedVerification(baseUrl, failure)
+                }
+                return@withContext getVerificationTrustDataFromVerifierInfo(
+                    baseUrl,
+                    presentationRequest,
+                    originalRequest,
+                    configuration,
+                ) ?: failedVerification(baseUrl, TrustReason.IDENTITY_INVALID)
             }
 
             // The client_id may be an HTTPS verifier URL. For Swiss Profile requests,
@@ -159,16 +223,24 @@ internal class SwissTrustRepository(
             val request = originalRequest ?: return@withContext null
             val requestDid = signerDidFromJwt(request) ?: return@withContext null
             val clientIdDid = didFromClientId(presentationRequest.clientId)
+            val registry = trustService.deriveTrustStatementApiBaseUrl(requestDid) ?: return@withContext null
+            if (!configuration.allowsApiBaseUrl(registry)) return@withContext null
             val presentationDidDoc = trustService.getDidDocument(requestDid)
             if (presentationDidDoc != null) {
                 // A DID resolved from the request's kid is only bound to a DID client_id
                 // by equality. HTTPS client_ids have no URL-to-DID relationship in the
                 // Swiss profile, so the signer cannot be authorized for one here.
-                val isTrusted =
-                    clientIdDid == requestDid &&
-                        validateJwtWithDidDocument(request, presentationDidDoc, true)
+                if (clientIdDid !=
+                    requestDid
+                ) {
+                    return@withContext failedVerification(baseUrl, TrustReason.CLIENT_ID_MISMATCH)
+                }
+                if (!validateJwtWithDidDocument(request, presentationDidDoc, true)) {
+                    return@withContext failedVerification(baseUrl, TrustReason.SIGNATURE_INVALID)
+                }
                 var trustedIdentity: ValidatedStatement<IdentityTrustStatement>? = null
-                for (statement in trustService.getTrustFromDid(requestDid, configuration)) {
+                val statements = trustService.getTrustFromDid(requestDid, configuration)
+                for (statement in statements) {
                     if (statementType(statement) != IDENTITY_TRUST_STATEMENT_TYPE) continue
                     trustedIdentity =
                         validateStatement(
@@ -188,14 +260,42 @@ internal class SwissTrustRepository(
                         identityJwt = trustedIdentity.jwt,
                         verification = null,
                         verificationJwt = null,
-                        isTrusted = isTrusted,
+                        isTrusted = true,
                         isVerified = true,
+                        rpTrust =
+                            RpTrustEvaluation(
+                                TrustMethod.SWISS,
+                                CheckStatus.PASSED,
+                                CheckStatus.PASSED,
+                                RootRecognition.RECOGNIZED,
+                                anchors = listOf(authority(trustedIdentity.issuer)),
+                            ),
+                    )
+                }
+                if (statements.isNotEmpty()) {
+                    return@withContext failedVerification(
+                        baseUrl,
+                        TrustReason.IDENTITY_INVALID,
                     )
                 }
             }
 
-            return@withContext null
+            return@withContext failedVerification(baseUrl, TrustReason.REGISTRY_UNAVAILABLE)
         }
+
+    private fun failedVerification(
+        baseUrl: String,
+        reason: TrustReason,
+    ) = TrustData.Verification(
+        baseUrl = baseUrl,
+        identity = null,
+        identityJwt = null,
+        verification = null,
+        verificationJwt = null,
+        isTrusted = false,
+        isVerified = false,
+        rpTrust = RpTrustEvaluation(TrustMethod.SWISS).rejected(reason),
+    )
 
     private data class ValidatedStatement<T : TrustStatementPayload>(
         val jwt: String,
@@ -394,10 +494,8 @@ internal class SwissTrustRepository(
                 }
             } == true
 
-        val requestIntegrity =
-            originalRequest?.let {
-                validateSignedRequest(it, presentationRequest.clientId)
-            } == true
+        val signatureFailure = originalRequest?.let { checkSignedRequest(it, presentationRequest.clientId) }
+        val requestIntegrity = originalRequest != null && signatureFailure == null
         val markers =
             buildList {
                 if (identity != null) add(VERIFIED_IDENTITY_MARKER)
@@ -409,10 +507,38 @@ internal class SwissTrustRepository(
                 if (isCompliant) add(COMPLIANT_ACTOR_MARKER)
             }
         val scopeRequirementSatisfied = presentationRequest.scope == null || hasValidVerificationQuery
-        val isTrusted =
-            requestIntegrity && identity != null && scopeRequirementSatisfied &&
-                hasGovernedUseCaseAuthorization && (nonComplianceJwt == null || isCompliant)
+        val valid = identity != null && (nonComplianceJwt == null || isCompliant)
+        val authorized = scopeRequirementSatisfied && hasGovernedUseCaseAuthorization
+        val reasons =
+            buildList {
+                if (originalRequest == null) add(TrustReason.SIGNATURE_MISSING)
+                if (signatureFailure != null) add(signatureFailure)
+                if (identity == null) add(TrustReason.IDENTITY_INVALID)
+                if (!scopeRequirementSatisfied) add(TrustReason.SCOPE_MISMATCH)
+                if (!hasGovernedUseCaseAuthorization) add(TrustReason.CLAIMS_NOT_ALLOWED)
+                if (nonComplianceJwt != null && !isCompliant) add(TrustReason.STATUS_INVALID)
+            }
+        val evaluation =
+            RpTrustEvaluation(
+                method = TrustMethod.SWISS,
+                integrity =
+                    when {
+                        requestIntegrity -> CheckStatus.PASSED
+                        signatureFailure == TrustReason.REGISTRY_UNAVAILABLE -> CheckStatus.UNKNOWN
+                        else -> CheckStatus.FAILED
+                    },
+                validity = if (valid) CheckStatus.PASSED else CheckStatus.FAILED,
+                rootRecognition = if (identity != null) RootRecognition.RECOGNIZED else RootRecognition.UNKNOWN,
+                authorization = if (authorized) CheckStatus.PASSED else CheckStatus.FAILED,
+                anchors =
+                    (
+                        listOfNotNull(identity?.issuer, verificationQuery?.issuer) +
+                            protectedAuthorizationStatements.map { it.issuer }
+                    ).distinct().map(::authority),
+                reasons = reasons,
+            )
         return TrustData.Verification(
+            rpTrust = evaluation,
             baseUrl = baseUrl,
             identity = identity?.let(::trustedIdentityFromStatement),
             identityJwt = identity?.jwt,
@@ -421,31 +547,20 @@ internal class SwissTrustRepository(
             verificationQueryJwt = verificationQuery?.jwt,
             protectedVerificationAuthorizationJwts = protectedAuthorizationStatements.map { it.jwt },
             trustMarkers = markers,
-            isTrusted = isTrusted,
-            isVerified = identity != null && scopeRequirementSatisfied && hasGovernedUseCaseAuthorization,
+            isTrusted = evaluation.isTrusted && authorized,
+            isVerified = evaluation.isVerified,
         )
     }
 
-    private suspend fun validateSignedRequest(
+    private suspend fun checkSignedRequest(
         request: String,
         clientId: String,
-    ): Boolean =
-        runCatching {
-            // Resolve the signer from the key-bearing `kid`. An HTTPS client_id has
-            // no verifiable relationship to a DID in this profile and therefore
-            // cannot satisfy this binding.
-            val requestDid = signerDidFromJwt(request) ?: return@runCatching false
-            val clientDid = didFromClientId(clientId) ?: return@runCatching false
-            if (requestDid != clientDid) {
-                return@runCatching false
-            }
-            val didDocument =
-                trustService.getDidDocument(requestDid) ?: run {
-                    return@runCatching false
-                }
-            val verified = validateJwtWithDidDocument(request, didDocument, false)
-            verified
-        }.getOrDefault(false)
+    ): TrustReason? {
+        val signer = signerDidFromJwt(request) ?: return TrustReason.SIGNATURE_MISSING
+        if (signer != didFromClientId(clientId)) return TrustReason.CLIENT_ID_MISMATCH
+        val document = trustService.getDidDocument(signer) ?: return TrustReason.REGISTRY_UNAVAILABLE
+        return if (validateJwtWithDidDocument(request, document, false)) null else TrustReason.SIGNATURE_INVALID
+    }
 
     private fun isVerificationQueryForRequest(
         statement: ValidatedStatement<VerificationQueryPublicStatement>,

@@ -18,9 +18,12 @@ package org.kapunsdk.trust.framework.oid4vp
 
 import io.ktor.util.decodeBase64Bytes
 import org.kapunsdk.crypto.X509Certificate
+import org.kapunsdk.crypto.certificateIsCurrent
 import org.kapunsdk.crypto.extractCerts
 import org.kapunsdk.crypto.verifyChainWithTrustAnchors
 import org.kapunsdk.trust.framework.X509TrustAnchorProvider
+import org.kapunsdk.trust.model.AnchorOrigin
+import org.kapunsdk.trust.model.AnchorSource
 
 class StaticX509TrustAnchorProvider : X509TrustAnchorProvider {
     private val trustAnchors: MutableList<X509Certificate> =
@@ -44,6 +47,18 @@ class StaticX509TrustAnchorProvider : X509TrustAnchorProvider {
             )[0],
         )
 
+    private val builtInCount = trustAnchors.size
+
+    internal fun sourcesFor(root: X509Certificate): List<AnchorSource> =
+        trustAnchors
+            .mapIndexedNotNull { index, anchor ->
+                if (!anchor.originalCert.contentEquals(root.originalCert)) return@mapIndexedNotNull null
+                AnchorSource(if (index < builtInCount) AnchorOrigin.SDK_BUILT_IN else AnchorOrigin.APP_CONFIGURED)
+            }.distinct()
+
+    internal fun hasCandidate(last: X509Certificate): Boolean =
+        trustAnchors.any { it.originalCert.contentEquals(last.originalCert) || it.subject == last.issuer }
+
     override fun addCertificate(cert: String) {
         kotlin.runCatching {
             val certs = extractCerts(cert.decodeBase64Bytes())
@@ -51,34 +66,27 @@ class StaticX509TrustAnchorProvider : X509TrustAnchorProvider {
         }
     }
 
-    override fun verifyChain(certs: List<X509Certificate>): Boolean {
-        val root = certs.lastOrNull() ?: return false
-        return trustAnchors.any { trustAnchor ->
+    override fun verifyChain(certs: List<X509Certificate>): Boolean = getRoot(certs) != null
+
+    override fun getRoot(certs: List<X509Certificate>): X509Certificate? {
+        val root = certs.lastOrNull() ?: return null
+        return trustAnchors.firstOrNull { trustAnchor ->
             val chain = certs.toMutableList()
             when {
                 trustAnchor.originalCert.contentEquals(root.originalCert) -> Unit
                 trustAnchor.subject == root.issuer -> chain.add(trustAnchor)
-                else -> return@any false
+                else -> return@firstOrNull false
             }
 
             // An explicitly configured trust anchor is authoritative. Verify the supplied
             // chain against that anchor instead of relying on the crypto crate's default roots.
             if (chain.size == 1) {
-                true
+                certificateIsCurrent(trustAnchor)
             } else {
                 runCatching {
                     verifyChainWithTrustAnchors(chain, listOf(trustAnchor))
                 }.getOrNull() ?: false
             }
         }
-    }
-
-    override fun getRoot(certs: List<X509Certificate>): X509Certificate? {
-        val root = certs.lastOrNull() ?: return null
-        if (!trustAnchors.any { it.originalCert.contentEquals(root.originalCert) }) {
-            val newRoot = trustAnchors.firstOrNull { it.subject == root.issuer } ?: return null
-            return newRoot
-        }
-        return root
     }
 }

@@ -17,15 +17,13 @@ under the License.
 package org.kapunsdk.trust.framework.oid4vp
 
 import io.ktor.http.Url
+import kotlinx.coroutines.CancellationException
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.core.SignatureCreator
 import org.kapunsdk.credentials.models.credential.CredentialModel
 import org.kapunsdk.crypto.SanType
-import org.kapunsdk.crypto.base64UrlEncode
 import org.kapunsdk.crypto.getKidFromJwt
 import org.kapunsdk.crypto.getX509FromJwt
-import org.kapunsdk.crypto.sha256Rs
-import org.kapunsdk.crypto.validateJwtWithPubKey
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
 import org.kapunsdk.presentation.request.PresentationRequest
 import org.kapunsdk.trust.di.KapunTrustKoinComponent
@@ -37,6 +35,14 @@ import org.kapunsdk.trust.framework.ValidationInfo
 import org.kapunsdk.trust.framework.X509TrustAnchorProvider
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.AgentType
+import org.kapunsdk.trust.model.AnchorEvidence
+import org.kapunsdk.trust.model.AnchorOrigin
+import org.kapunsdk.trust.model.AnchorSource
+import org.kapunsdk.trust.model.CheckStatus
+import org.kapunsdk.trust.model.RootRecognition
+import org.kapunsdk.trust.model.RpTrustEvaluation
+import org.kapunsdk.trust.model.TrustMethod
+import org.kapunsdk.trust.model.TrustReason
 import org.kapunsdk.util.Value
 
 class IdentitySigner : SignatureCreator {
@@ -78,6 +84,20 @@ class Oid4VpTrustFramework(
     ): AgentInformation {
         val host = runCatching { Url(baseUrl).host }.getOrDefault(baseUrl)
         val isTrusted = domainTrustAnchorProvider.isTrusted(host)
+        val evaluation =
+            RpTrustEvaluation(
+                method = TrustMethod.DOMAIN,
+                integrity = CheckStatus.PASSED,
+                validity = CheckStatus.PASSED,
+                rootRecognition = if (isTrusted) RootRecognition.RECOGNIZED else RootRecognition.UNRECOGNIZED,
+                anchors = listOf(
+                    AnchorEvidence(
+                        identifier = host,
+                        recognition = if (isTrusted) RootRecognition.RECOGNIZED else RootRecognition.UNRECOGNIZED,
+                        sources = if (isTrusted) listOf(AnchorSource(AnchorOrigin.APP_CONFIGURED)) else emptyList(),
+                    ),
+                ),
+            )
         val displayName =
             credentialIssuerMetadata.claims.display
                 ?.firstOrNull()
@@ -123,10 +143,11 @@ class Oid4VpTrustFramework(
             domain = host,
             displayName = displayName,
             logoUri = displayLogo,
-            isTrusted = isTrusted,
-            isVerified = true,
+            isTrusted = evaluation.isTrusted,
+            isVerified = evaluation.isVerified,
             identityTrust = identityJwt?.innerJwt?.originalSdjwt,
             trustFrameworkId = this.frameworkId,
+            rpTrust = evaluation,
         )
     }
 
@@ -135,25 +156,37 @@ class Oid4VpTrustFramework(
         presentationRequest: PresentationRequest,
         originalRequest: String?,
     ): AgentInformation {
-        val x509Trust =
-            originalRequest?.let {
-                getTrustInfoFromX509(presentationRequest, it)
-            }
-        val didWebTrust =
-            originalRequest?.let {
-                getTrustInfoFromDidWeb(it)
-            }
+        val kid = originalRequest?.let { getKidFromJwt(it) }
+        val did = kid?.substringBefore('#')
+        val certificate = originalRequest?.let { getX509FromJwt(it) }?.firstOrNull()
+        val clientId = presentationRequest.clientId
+        val evaluation =
+            when {
+                presentationRequest.certificateScheme != null -> {
+                    x509TrustAnchorProvider.evaluateCertificate(presentationRequest, originalRequest, TrustMethod.X509)
+                }
 
-        val baseUrl =
-            x509Trust?.baseUrl
-                ?: requestUri
+                did != null && did.startsWith("did:web:") && originalRequest != null -> {
+                    evaluateDidWeb(clientId, originalRequest, kid)
+                }
 
-        val isTrusted =
-            (x509Trust?.isTrusted == true) ||
-                (didWebTrust?.isTrusted == true)
-        val isValid =
-            (x509Trust?.isValid == true) ||
-                (didWebTrust?.isValid == true)
+                clientId.startsWith("decentralized_identifier:did:web:") -> {
+                    RpTrustEvaluation(TrustMethod.DID_WEB).rejected(TrustReason.SIGNATURE_MISSING)
+                }
+
+                certificate != null -> {
+                    x509TrustAnchorProvider.evaluateCertificate(presentationRequest, originalRequest, TrustMethod.X509)
+                }
+
+                else -> {
+                    RpTrustEvaluation(TrustMethod.UNSUPPORTED)
+                }
+            }
+        val usingCertificate = evaluation.method == TrustMethod.X509
+        val baseUrl = if (usingCertificate) certificate?.subject ?: requestUri else requestUri
+        val name =
+            presentationRequest.clientMetadata?.clientName
+                ?: if (usingCertificate) clientId.substringAfter(':') else clientId
 
         val mutableMap = mutableMapOf<String, Value>()
 
@@ -164,8 +197,7 @@ class Oid4VpTrustFramework(
                     mapOf(
                         "de" to
                             Value.String(
-                                presentationRequest.clientMetadata?.clientName ?: x509Trust?.san
-                                    ?: presentationRequest.clientId,
+                                name,
                             ),
                     ),
                 ),
@@ -196,74 +228,42 @@ class Oid4VpTrustFramework(
             type = AgentType.VERIFIER,
             domain = baseUrl,
             displayName =
-                presentationRequest.clientMetadata?.clientName ?: x509Trust?.san ?: presentationRequest.clientId,
+            name,
             logoUri = presentationRequest.clientMetadata?.logoUri,
-            isTrusted = isTrusted,
-            isVerified = isValid,
+            isTrusted = evaluation.isTrusted,
+            isVerified = evaluation.isVerified,
+            rpTrust = evaluation,
             identityTrust = identityJwt?.innerJwt?.originalSdjwt,
             trustFrameworkId = this.frameworkId,
         )
     }
 
-    private fun getTrustInfoFromX509(
-        presentationRequest: PresentationRequest,
-        jwt: String,
-    ): X509TrustInfo {
-        // TODO: we still should check the trust anchor
-        // TODO: we should check some of the properties like response_uri and such
-        val certs = getX509FromJwt(jwt)
-        val isChainValid = certs?.let { x509TrustAnchorProvider.verifyChain(it) } ?: false
-        val isSigned =
-            certs?.getOrNull(0)?.publicKey?.let {
-                validateJwtWithPubKey(jwt, it)
-            } ?: false
-        val isTrusted = isSigned and isChainValid
-        val san =
-            if (presentationRequest.clientId.startsWith("x509_san_uri")) {
-                SanType.Uri(presentationRequest.clientId.replace("x509_san_uri:", ""))
-            } else if (presentationRequest.clientId.startsWith("x509_san_dns")) {
-                SanType.Dns(presentationRequest.clientId.replace("x509_san_dns:", ""))
-            } else {
-                null
+    private suspend fun evaluateDidWeb(
+        clientId: String,
+        request: String,
+        kid: String,
+    ): RpTrustEvaluation {
+        val initial = RpTrustEvaluation(TrustMethod.DID_WEB)
+        val did = kid.substringBefore('#')
+        val signature =
+            try {
+                didWebTrustAnchorProvider.verifyJwt(request)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return initial.rejected(TrustReason.REGISTRY_UNAVAILABLE)
             }
-        val isValid =
-            if (san == null) {
-                // check if we have x509_hash
-                if (presentationRequest.clientId.startsWith("x509_hash")) {
-                    val clientIdHash =
-                        presentationRequest.clientId
-                            .replace("x509_hash:", "")
-                            // remove potential padding characters
-                            .trim { it == '=' }
-                    certs?.getOrNull(0)?.let {
-                        base64UrlEncode(sha256Rs(it.originalCert)) == clientIdHash
-                    } ?: false
-                } else {
-                    false
-                }
-            } else {
-                certs?.getOrNull(0)?.san?.contains(san) ?: false
-            }
-
-        return X509TrustInfo(
-            isTrusted = isTrusted,
-            isValid = isValid,
-            baseUrl = certs?.getOrNull(0)?.subject,
-            san = san?.getString() ?: presentationRequest.clientId,
-        )
-    }
-
-    private suspend fun getTrustInfoFromDidWeb(jwt: String): DidWebTrustInfo {
-        val kid = getKidFromJwt(jwt)
-
-        val isTrusted =
-            kid?.let { didWebTrustAnchorProvider.isTrusted(it) }
-                ?: false
-        val isValid = didWebTrustAnchorProvider.verifyJwt(jwt)
-
-        return DidWebTrustInfo(
-            isTrusted = isTrusted,
-            isValid = isValid,
+        if (!signature) return initial.rejected(TrustReason.SIGNATURE_INVALID)
+        val signed = initial.copy(integrity = CheckStatus.PASSED)
+        val claimed = clientId.removePrefix("decentralized_identifier:")
+        if (claimed.startsWith("did:") && claimed != did) return signed.rejected(TrustReason.CLIENT_ID_MISMATCH)
+        val trusted = didWebTrustAnchorProvider.isTrusted(kid)
+        val recognition = if (trusted) RootRecognition.RECOGNIZED else RootRecognition.UNRECOGNIZED
+        val sources = if (trusted) listOf(AnchorSource(AnchorOrigin.APP_CONFIGURED)) else emptyList()
+        return signed.copy(
+            validity = if (claimed == did) CheckStatus.PASSED else CheckStatus.UNKNOWN,
+            rootRecognition = recognition,
+            anchors = listOf(AnchorEvidence(did, recognition, sources)),
         )
     }
 

@@ -18,17 +18,13 @@ package org.kapunsdk.trust.framework.germany
 
 import io.ktor.http.Url
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.kapunsdk.credentials.SdJwt
 import org.kapunsdk.credentials.models.credential.CredentialModel
-import org.kapunsdk.crypto.SanType
-import org.kapunsdk.crypto.base64UrlEncode
 import org.kapunsdk.crypto.getX509FromJwt
 import org.kapunsdk.crypto.parseEncodedJwtPayload
-import org.kapunsdk.crypto.sha256Rs
 import org.kapunsdk.crypto.validateJwtWithPubKey
 import org.kapunsdk.dcql.ClaimsQuery
 import org.kapunsdk.dcql.CredentialQuery
@@ -38,12 +34,25 @@ import org.kapunsdk.disallowedClaims
 import org.kapunsdk.isSubset
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
 import org.kapunsdk.presentation.request.PresentationRequest
+import org.kapunsdk.trust.TrustFlow
 import org.kapunsdk.trust.di.KapunTrustKoinComponent
 import org.kapunsdk.trust.framework.ValidationInfo
 import org.kapunsdk.trust.framework.oid4vp.IdentitySigner
-import org.kapunsdk.trust.framework.oid4vp.getString
+import org.kapunsdk.trust.framework.oid4vp.certificateScheme
+import org.kapunsdk.trust.framework.oid4vp.evaluateCertificate
+import org.kapunsdk.trust.framework.oid4vp.evidence
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.AgentType
+import org.kapunsdk.trust.model.AnchorEvidence
+import org.kapunsdk.trust.model.RootRecognition
+import org.kapunsdk.trust.framework.oid4vp.evaluateIssuerMetadata
+import org.kapunsdk.trust.model.CheckStatus
+import org.kapunsdk.trust.model.RpTrustEvaluation
+import org.kapunsdk.trust.model.TrustMethod
+import org.kapunsdk.trust.model.AnchorOrigin
+import org.kapunsdk.trust.model.AnchorSource
+import org.kapunsdk.trust.model.TrustReason
+import org.kapunsdk.trust.model.rejectedAgent
 import org.kapunsdk.trust.revocation.RevocationCheck
 import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asString
@@ -81,22 +90,30 @@ class EuTrustFramework(
         credentialIssuerMetadata: CredentialIssuerMetadata,
     ): AgentInformation? {
         val host = runCatching { Url(baseUrl).host }.getOrDefault(baseUrl)
-        val isTrusted =
+        val evaluation =
             when (credentialIssuerMetadata) {
-                is CredentialIssuerMetadata.Signed -> {
-                    isMetadataSignatureTrustedX509(
-                        credentialIssuerMetadata.originalJwt,
-                        trustAnchorProvider,
+                is CredentialIssuerMetadata.Signed -> trustAnchorProvider.evaluateIssuerMetadata(
+                    credentialIssuerMetadata.originalJwt,
+                    TrustMethod.EU,
+                )
+                is CredentialIssuerMetadata.Unsigned -> {
+                    val trusted = trustedDomains.contains(host)
+                    RpTrustEvaluation(
+                        method = TrustMethod.EU,
+                        integrity = CheckStatus.PASSED,
+                        validity = CheckStatus.PASSED,
+                        rootRecognition = if (trusted) RootRecognition.RECOGNIZED else RootRecognition.UNRECOGNIZED,
+                        anchors = listOf(
+                            AnchorEvidence(
+                                identifier = host,
+                                recognition = if (trusted) RootRecognition.RECOGNIZED else RootRecognition.UNRECOGNIZED,
+                                sources = if (trusted) listOf(AnchorSource(AnchorOrigin.APP_CONFIGURED)) else emptyList(),
+                            ),
+                        ),
                     )
                 }
-
-                is CredentialIssuerMetadata.Unsigned -> {
-                    trustedDomains.contains(host)
-                }
             }
-        if (!isTrusted) {
-            return null
-        }
+        if (!evaluation.isTrusted) return null
         val displayName =
             credentialIssuerMetadata.claims.display
                 ?.firstOrNull()
@@ -142,10 +159,11 @@ class EuTrustFramework(
             domain = host,
             displayName = displayName,
             logoUri = displayLogo,
-            isTrusted = isTrusted,
-            isVerified = true,
+            isTrusted = evaluation.isTrusted,
+            isVerified = evaluation.isVerified,
             identityTrust = identityJwt?.innerJwt?.originalSdjwt,
             trustFrameworkId = this.frameworkId,
+            rpTrust = evaluation,
         )
     }
 
@@ -153,44 +171,20 @@ class EuTrustFramework(
         requestUri: String,
         presentationRequest: PresentationRequest,
         originalRequest: String?,
-    ): AgentInformation? {
-        // A request passed by value carries no certificate to check.
-        val request = originalRequest ?: return null
-        val certs = getX509FromJwt(request)
-        val isChainValid = certs?.let { trustAnchorProvider.verifyChain(it) } ?: false
-        val isSigned =
-            certs?.getOrNull(0)?.publicKey?.let {
-                validateJwtWithPubKey(request, it)
-            } ?: false
-        val isTrusted = isSigned and isChainValid
-        val san =
-            if (presentationRequest.clientId.startsWith("x509_san_uri")) {
-                SanType.Uri(presentationRequest.clientId.replace("x509_san_uri:", ""))
-            } else if (presentationRequest.clientId.startsWith("x509_san_dns")) {
-                SanType.Dns(presentationRequest.clientId.replace("x509_san_dns:", ""))
-            } else {
-                null
-            }
-        val isValid =
-            if (san == null) {
-                // check if we have x509_hash
-                if (presentationRequest.clientId.startsWith("x509_hash")) {
-                    val clientIdHash =
-                        presentationRequest.clientId
-                            .replace("x509_hash:", "")
-                            // remove potential padding characters
-                            .trim { it == '=' }
-                    certs?.getOrNull(0)?.let {
-                        base64UrlEncode(sha256Rs(it.originalCert)) == clientIdHash
-                    } ?: false
-                } else {
-                    false
-                }
-            } else {
-                certs?.getOrNull(0)?.san?.contains(san) ?: false
-            }
+    ): AgentInformation? = resolveVerifier(requestUri, presentationRequest, originalRequest)?.agentInformation
 
-        val baseUrl = certs?.getOrNull(0)?.subject ?: requestUri
+    override suspend fun resolveVerifier(
+        requestUri: String,
+        presentationRequest: PresentationRequest,
+        originalRequest: String?,
+    ): TrustFlow? {
+        val verifierAttestations = presentationRequest.verifierAttestations ?: return null
+        if (presentationRequest.certificateScheme == null) return null
+        val proof = trustAnchorProvider.evaluateCertificate(presentationRequest, originalRequest, TrustMethod.EU)
+        if (proof.isBlocked) return TrustFlow(proof.rejectedAgent(frameworkId), this)
+        val certs = getX509FromJwt(requireNotNull(originalRequest))
+        val baseUrl = certs?.firstOrNull()?.subject ?: requestUri
+        val name = presentationRequest.clientMetadata?.clientName ?: presentationRequest.clientId.substringAfter(':')
 
         val mutableMap = mutableMapOf<String, Value>()
 
@@ -201,7 +195,7 @@ class EuTrustFramework(
                     mapOf(
                         "de" to
                             Value.String(
-                                presentationRequest.clientMetadata?.clientName ?: san?.getString() ?: "<UNKNOWN>",
+                                name,
                             ),
                     ),
                 ),
@@ -217,8 +211,9 @@ class EuTrustFramework(
                 )
             }
         }
-        val verifierAttestations = presentationRequest.verifierAttestations ?: return null
-        val trustedStatements = mutableListOf<JsonElement>()
+        val trustedStatements = mutableListOf<Value>()
+        val authorities = mutableListOf<AnchorEvidence>()
+        var failure = TrustReason.ATTESTATION_INVALID
         for (attestation in verifierAttestations) {
             val att = attestation["data"].asString() ?: continue
             val attestationCerts = getX509FromJwt(att) ?: continue
@@ -269,13 +264,29 @@ class EuTrustFramework(
                     ?: continue
             val isRevoked = revocationCheck.check(statusListUri, statusListIndex)
             if (isRevoked) {
+                failure = TrustReason.STATUS_INVALID
                 continue
             }
-            trustedStatements.add(jwtPayload)
+            trustedStatements.add(attestation)
+            trustAnchorProvider.getRoot(attestationCerts)?.let { authorities += trustAnchorProvider.evidence(it) }
         }
         if (trustedStatements.isEmpty()) {
-            return null
+            return TrustFlow(proof.rejected(failure).rejectedAgent(frameworkId), this)
         }
+        // Only these attestations can authorize claims or select documents for this request.
+        val validatedRequest = presentationRequest.copy(verifierAttestations = trustedStatements)
+        val validation = validatePresentationRequest(validatedRequest)
+        val evaluation =
+            proof.copy(
+                anchors = (proof.anchors + authorities).distinct(),
+                authorization = if (validation.isValid) CheckStatus.PASSED else CheckStatus.FAILED,
+                reasons =
+                    when (validation.errorInfo) {
+                        null -> emptyList()
+                        "overasking" -> listOf(TrustReason.CLAIMS_NOT_ALLOWED)
+                        else -> listOf(TrustReason.REQUEST_MALFORMED)
+                    },
+            )
 
         val identityJwt =
             SdJwt.create(
@@ -287,16 +298,19 @@ class EuTrustFramework(
                 key = IdentitySigner(),
                 pubKeyJwk = null,
             )
-        return AgentInformation(
-            type = AgentType.VERIFIER,
-            domain = baseUrl,
-            displayName = presentationRequest.clientMetadata?.clientName ?: san?.getString() ?: "<UNKNOWN>",
-            logoUri = presentationRequest.clientMetadata?.logoUri,
-            isTrusted = isTrusted,
-            isVerified = isValid,
-            identityTrust = identityJwt?.innerJwt?.originalSdjwt,
-            trustFrameworkId = this.frameworkId,
-        )
+        val agent =
+            AgentInformation(
+                type = AgentType.VERIFIER,
+                domain = baseUrl,
+                displayName = name,
+                logoUri = presentationRequest.clientMetadata?.logoUri,
+                isTrusted = evaluation.isTrusted,
+                isVerified = evaluation.isVerified,
+                rpTrust = evaluation,
+                identityTrust = identityJwt?.innerJwt?.originalSdjwt,
+                trustFrameworkId = this.frameworkId,
+            )
+        return TrustFlow(agent, this, validatedRequest)
     }
 
     override suspend fun validatePresentationRequest(presentationRequest: PresentationRequest): ValidationInfo {

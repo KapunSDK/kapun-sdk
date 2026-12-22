@@ -21,6 +21,7 @@ import org.kapunsdk.crypto.getX509FromJwt
 import org.kapunsdk.crypto.validateJwtWithPubKey
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
 import org.kapunsdk.presentation.request.PresentationRequest
+import org.kapunsdk.trust.TrustFlow
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.TrustAnchorInfo
 
@@ -38,6 +39,14 @@ interface TrustFramework {
         presentationRequest: PresentationRequest,
         originalRequest: String?,
     ): AgentInformation?
+
+    /** Only return null when this framework does not apply to the request. */
+    suspend fun resolveVerifier(
+        requestUri: String,
+        presentationRequest: PresentationRequest,
+        originalRequest: String?,
+    ): TrustFlow? =
+        getVerifierInformation(requestUri, presentationRequest, originalRequest)?.let { TrustFlow(it, this) }
 
     suspend fun validatePresentationRequest(
         presentationRequest: PresentationRequest,

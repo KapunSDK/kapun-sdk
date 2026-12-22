@@ -189,6 +189,13 @@ fn try_extract_p256_key(cert: &x509_parser::certificate::X509Certificate) -> X50
     }
 }
 
+/// Check validity even for a standalone leaf or a directly pinned certificate.
+#[uniffi::export]
+fn certificate_is_current(cert: &X509Certificate) -> bool {
+    x509_parser::parse_x509_certificate(&cert.original_cert)
+        .is_ok_and(|(rest, parsed)| rest.is_empty() && parsed.validity().is_valid())
+}
+
 #[uniffi::export]
 fn verify_self_signed(cert: X509Certificate) -> bool {
     kapun_x509::x509::is_self_signed_user_cert::<_, JosekitCryptoProvider>(cert.original_cert)
