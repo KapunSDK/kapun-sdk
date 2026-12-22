@@ -20,7 +20,6 @@ import kotlinx.serialization.json.Json
 import org.kapunsdk.proximity.documents.DocumentRequest
 import org.kapunsdk.trust.TrustFrameworkController
 import org.kapunsdk.trust.framework.ValidationInfo
-import org.kapunsdk.trust.framework.germany.EU_TRUST_FRAMEWORK_ID
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.AgentType
 import org.kapunsdk.util.Value
@@ -105,13 +104,13 @@ class ProximityPresentationProcess(
                         },
                 ),
                 AgentInformation(
-                    AgentType.VERIFIER,
-                    "MDL",
-                    "MDL",
-                    isTrusted = true,
-                    isVerified = true,
-                    trustFrameworkId = EU_TRUST_FRAMEWORK_ID,
+                    type = AgentType.VERIFIER,
+                    domain = "Proximity",
+                    displayName = "Proximity",
+                    trustFrameworkId = null,
                     logoUri = null,
+                    isTrusted = false,
+                    isVerified = false,
                 ),
                 validationInfo = if (useCases.isEmpty()) null else ValidationInfo(isValid = true),
             )
