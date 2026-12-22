@@ -40,17 +40,17 @@ import org.kapunsdk.trust.framework.ValidationInfo
 import org.kapunsdk.trust.framework.oid4vp.IdentitySigner
 import org.kapunsdk.trust.framework.oid4vp.certificateScheme
 import org.kapunsdk.trust.framework.oid4vp.evaluateCertificate
+import org.kapunsdk.trust.framework.oid4vp.evaluateIssuerMetadata
 import org.kapunsdk.trust.framework.oid4vp.evidence
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.AgentType
 import org.kapunsdk.trust.model.AnchorEvidence
-import org.kapunsdk.trust.model.RootRecognition
-import org.kapunsdk.trust.framework.oid4vp.evaluateIssuerMetadata
-import org.kapunsdk.trust.model.CheckStatus
-import org.kapunsdk.trust.model.RpTrustEvaluation
-import org.kapunsdk.trust.model.TrustMethod
 import org.kapunsdk.trust.model.AnchorOrigin
 import org.kapunsdk.trust.model.AnchorSource
+import org.kapunsdk.trust.model.CheckStatus
+import org.kapunsdk.trust.model.RootRecognition
+import org.kapunsdk.trust.model.RpTrustEvaluation
+import org.kapunsdk.trust.model.TrustMethod
 import org.kapunsdk.trust.model.TrustReason
 import org.kapunsdk.trust.model.rejectedAgent
 import org.kapunsdk.trust.revocation.RevocationCheck
@@ -92,24 +92,41 @@ class EuTrustFramework(
         val host = runCatching { Url(baseUrl).host }.getOrDefault(baseUrl)
         val evaluation =
             when (credentialIssuerMetadata) {
-                is CredentialIssuerMetadata.Signed -> trustAnchorProvider.evaluateIssuerMetadata(
-                    credentialIssuerMetadata.originalJwt,
-                    TrustMethod.EU,
-                )
+                is CredentialIssuerMetadata.Signed -> {
+                    trustAnchorProvider.evaluateIssuerMetadata(
+                        credentialIssuerMetadata.originalJwt,
+                        TrustMethod.EU,
+                    )
+                }
+
                 is CredentialIssuerMetadata.Unsigned -> {
                     val trusted = trustedDomains.contains(host)
+                    val recognition =
+                        if (trusted) {
+                            RootRecognition.RECOGNIZED
+                        } else {
+                            RootRecognition.UNRECOGNIZED
+                        }
                     RpTrustEvaluation(
                         method = TrustMethod.EU,
                         integrity = CheckStatus.PASSED,
                         validity = CheckStatus.PASSED,
-                        rootRecognition = if (trusted) RootRecognition.RECOGNIZED else RootRecognition.UNRECOGNIZED,
-                        anchors = listOf(
-                            AnchorEvidence(
-                                identifier = host,
-                                recognition = if (trusted) RootRecognition.RECOGNIZED else RootRecognition.UNRECOGNIZED,
-                                sources = if (trusted) listOf(AnchorSource(AnchorOrigin.APP_CONFIGURED)) else emptyList(),
+                        rootRecognition = recognition,
+                        anchors =
+                            listOf(
+                                AnchorEvidence(
+                                    identifier = host,
+                                    recognition = recognition,
+                                    sources =
+                                        if (trusted) {
+                                            listOf(
+                                                AnchorSource(AnchorOrigin.APP_CONFIGURED),
+                                            )
+                                        } else {
+                                            emptyList()
+                                        },
+                                ),
                             ),
-                        ),
                     )
                 }
             }

@@ -90,13 +90,14 @@ class Oid4VpTrustFramework(
                 integrity = CheckStatus.PASSED,
                 validity = CheckStatus.PASSED,
                 rootRecognition = if (isTrusted) RootRecognition.RECOGNIZED else RootRecognition.UNRECOGNIZED,
-                anchors = listOf(
-                    AnchorEvidence(
-                        identifier = host,
-                        recognition = if (isTrusted) RootRecognition.RECOGNIZED else RootRecognition.UNRECOGNIZED,
-                        sources = if (isTrusted) listOf(AnchorSource(AnchorOrigin.APP_CONFIGURED)) else emptyList(),
+                anchors =
+                    listOf(
+                        AnchorEvidence(
+                            identifier = host,
+                            recognition = if (isTrusted) RootRecognition.RECOGNIZED else RootRecognition.UNRECOGNIZED,
+                            sources = if (isTrusted) listOf(AnchorSource(AnchorOrigin.APP_CONFIGURED)) else emptyList(),
+                        ),
                     ),
-                ),
             )
         val displayName =
             credentialIssuerMetadata.claims.display

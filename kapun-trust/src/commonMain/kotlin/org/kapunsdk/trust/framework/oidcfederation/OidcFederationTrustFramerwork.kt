@@ -42,27 +42,41 @@ class OidcFederationTrustFramerwork(
         credentialIssuerMetadata: CredentialIssuerMetadata,
     ): AgentInformation? {
         // TODO: get credentialIssuerMetadata from here instead of fetching it earlier.
-        val trustInfo =
+        val trustInfoResult =
             runCatching {
                 oidcfTrustChainFromUrl(
                     credentialIssuerMetadata.claims.credentialIssuer,
                     lenientTrustChainVerification(),
                 )
-            }.onFailure { Logger("Federation").error("Federation failed, skipping it", it) }
-                .getOrNull() ?: return null
+            }
+        val trustInfo =
+            trustInfoResult.getOrElse { error ->
+                Logger("Federation").error("Federation failed, skipping it", error)
+                return null
+            }
 
         val anchors = oidfTrustAnchorProvider.evaluateAnchors(trustInfo.trustAnchorKeys.distinct())
         anchors.filter { it.recognition == RootRecognition.UNRECOGNIZED }.forEach { anchor ->
-            anchor.publicJwk?.let { oidfTrustAnchorProvider.onInvalidTrustAnchor(org.kapunsdk.trust.TrustAnchor(it, anchor.identifier)) }
+            anchor.publicJwk?.let {
+                oidfTrustAnchorProvider.onInvalidTrustAnchor(org.kapunsdk.trust.TrustAnchor(it, anchor.identifier))
+            }
         }
-        val supported = credentialConfigurationIds.all {
-            trustInfo.leaf.credentialConfigurationsSupported?.contains(it) ?: false
-        }
-        val rootRecognition = when {
-            anchors.any { it.recognition == RootRecognition.RECOGNIZED } -> RootRecognition.RECOGNIZED
-            anchors.isEmpty() || anchors.any { it.recognition == RootRecognition.UNKNOWN } -> RootRecognition.UNKNOWN
-            else -> RootRecognition.UNRECOGNIZED
-        }
+        val supported =
+            credentialConfigurationIds.all {
+                trustInfo.leaf.credentialConfigurationsSupported?.contains(it) ?: false
+            }
+        val rootRecognition =
+            when {
+                anchors.any { it.recognition == RootRecognition.RECOGNIZED } -> RootRecognition.RECOGNIZED
+
+                anchors.isEmpty() ||
+                    anchors.any {
+                        it.recognition == RootRecognition.UNKNOWN
+                    }
+                -> RootRecognition.UNKNOWN
+
+                else -> RootRecognition.UNRECOGNIZED
+            }
         val evaluation =
             RpTrustEvaluation(
                 method = TrustMethod.FEDERATION,
@@ -70,10 +84,11 @@ class OidcFederationTrustFramerwork(
                 validity = if (supported) CheckStatus.PASSED else CheckStatus.FAILED,
                 rootRecognition = rootRecognition,
                 anchors = anchors,
-                reasons = buildList {
-                    if (!supported) add(TrustReason.CREDENTIAL_CONFIGURATION_UNSUPPORTED)
-                    if (rootRecognition == RootRecognition.UNKNOWN) add(TrustReason.REGISTRY_UNAVAILABLE)
-                },
+                reasons =
+                    buildList {
+                        if (!supported) add(TrustReason.CREDENTIAL_CONFIGURATION_UNSUPPORTED)
+                        if (rootRecognition == RootRecognition.UNKNOWN) add(TrustReason.REGISTRY_UNAVAILABLE)
+                    },
                 lenient = lenientTrustChainVerification(),
             )
         val untrustedAnchor =
@@ -93,9 +108,10 @@ class OidcFederationTrustFramerwork(
             identityTrust = null,
             issuanceTrust = trustInfo.subordinateStatements.joinToString(separator = "\n"),
             verificationTrust = null,
-            untrustedTrustAnchor = untrustedAnchor?.publicJwk?.let {
-                TrustAnchorInfo(it, untrustedAnchor.identifier, frameworkId)
-            },
+            untrustedTrustAnchor =
+                untrustedAnchor?.publicJwk?.let {
+                    TrustAnchorInfo(it, untrustedAnchor.identifier, frameworkId)
+                },
         )
     }
 

@@ -30,7 +30,10 @@ internal fun X509TrustAnchorProvider.evidence(root: X509Certificate): AnchorEvid
         certificateFingerprint = base64UrlEncode(sha256Rs(root.originalCert)),
     )
 
-internal fun X509TrustAnchorProvider.evaluateIssuerMetadata(jwt: String, method: TrustMethod): RpTrustEvaluation {
+internal fun X509TrustAnchorProvider.evaluateIssuerMetadata(
+    jwt: String,
+    method: TrustMethod,
+): RpTrustEvaluation {
     val initial = RpTrustEvaluation(method)
     val certs = getX509FromJwt(jwt).orEmpty()
     val leaf = certs.firstOrNull() ?: return initial.rejected(TrustReason.CERTIFICATE_INVALID)
@@ -53,7 +56,14 @@ internal fun X509TrustAnchorProvider.evaluateIssuerMetadata(jwt: String, method:
         AnchorEvidence(
             identifier = evidenceCertificate.subject,
             recognition = recognition,
-            sources = if (trusted && root != null) (this as? StaticX509TrustAnchorProvider)?.sourcesFor(root).orEmpty() else emptyList(),
+            sources =
+                if (trusted &&
+                    root != null
+                ) {
+                    (this as? StaticX509TrustAnchorProvider)?.sourcesFor(root).orEmpty()
+                } else {
+                    emptyList()
+                },
             certificateFingerprint = base64UrlEncode(sha256Rs(evidenceCertificate.originalCert)),
         )
     return signed.copy(

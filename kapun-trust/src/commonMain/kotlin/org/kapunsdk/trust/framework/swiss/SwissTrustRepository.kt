@@ -139,16 +139,18 @@ internal class SwissTrustRepository(
                 method = TrustMethod.SWISS,
                 integrity = if (verified) CheckStatus.PASSED else CheckStatus.FAILED,
                 validity = if (identityValid) CheckStatus.PASSED else CheckStatus.FAILED,
-                rootRecognition = when {
-                    identity != null -> RootRecognition.RECOGNIZED
-                    identityJwt != null -> RootRecognition.UNKNOWN
-                    else -> RootRecognition.NOT_APPLICABLE
-                },
+                rootRecognition =
+                    when {
+                        identity != null -> RootRecognition.RECOGNIZED
+                        identityJwt != null -> RootRecognition.UNKNOWN
+                        else -> RootRecognition.NOT_APPLICABLE
+                    },
                 anchors = identity?.let { listOf(authority(issuerDid)) }.orEmpty(),
-                reasons = buildList {
-                    if (!verified) add(TrustReason.SIGNATURE_INVALID)
-                    if (!identityValid) add(TrustReason.IDENTITY_INVALID)
-                },
+                reasons =
+                    buildList {
+                        if (!verified) add(TrustReason.SIGNATURE_INVALID)
+                        if (!identityValid) add(TrustReason.IDENTITY_INVALID)
+                    },
             )
         return AgentInformation(
             type = AgentType.ISSUER,
