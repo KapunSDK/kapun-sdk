@@ -28,11 +28,17 @@ pub enum FederationError {
     JwtParsingFailed(anyhow::Error),
     FetchingFailed(anyhow::Error),
     ValidationFailed(anyhow::Error),
+    InvalidRequestSignature,
+    InvalidClientId,
 }
 
 impl Display for FederationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            FederationError::InvalidRequestSignature => f.write_str("Invalid request signature"),
+            FederationError::InvalidClientId => {
+                f.write_str("Client ID does not match the federation leaf")
+            }
             FederationError::JwtParsingFailed(e) => {
                 f.write_str(&format!("FederationError::JwtParsingFailed: {e}"))
             }
@@ -104,7 +110,7 @@ fn oidcf_trust_chain_from_url_with_config<Config: oidcf::FetchConfig>(
         FederationRelation::<Config>::new_from_url(url).map_err(wrap_fetch_error)?;
 
     validate_oidf_trust_chain(&mut trust_chain, lenient_leaf_entity_config)?;
-    to_oidf_trust_chain_info(trust_chain, lenient_leaf_entity_config)
+    to_oidf_trust_chain_info(trust_chain, None)
 }
 
 #[uniffi::export]
@@ -133,16 +139,13 @@ fn oidcf_trust_chain_from_presentation_request_with_config<Config: oidcf::FetchC
     let wrap_fetch_error = |e: oidcf::models::errors::FederationError| {
         FederationError::FetchingFailed(anyhow::anyhow!(e))
     };
-    let wrap_validation_error = |e: heidi_jwt::models::errors::JwtError| {
-        FederationError::ValidationFailed(anyhow::anyhow!(e))
-    };
-
     let jwt = presentation_request_jwt
         .parse::<heidi_jwt::jwt::Jwt<serde_json::Value>>()
         .map_err(wrap_parse_error)?;
 
     // OpenID4VP 1.0 §5: the wallet MUST ignore `iss`; the client id names the verifier.
-    let entity_id = federation_entity_id(jwt.payload_unverified().insecure())?;
+    let entity_id = federation_entity_id(jwt.payload_unverified().insecure())
+        .map_err(|_| FederationError::InvalidClientId)?;
     let oidf_trust_chain = jwt
         .payload_unverified()
         .insecure()
@@ -156,7 +159,7 @@ fn oidcf_trust_chain_from_presentation_request_with_config<Config: oidcf::FetchC
     } else {
         FederationRelation::<Config>::new_from_url(&entity_id).map_err(wrap_fetch_error)?
     };
-    bind_leaf(&mut trust_chain, &entity_id)?;
+    bind_leaf(&mut trust_chain, &entity_id).map_err(|_| FederationError::InvalidClientId)?;
 
     validate_oidf_trust_chain(&mut trust_chain, lenient_leaf_entity_config)?;
 
@@ -168,9 +171,73 @@ fn oidcf_trust_chain_from_presentation_request_with_config<Config: oidcf::FetchC
             "invalid trust chain, no leaf found"
         )))?;
     jwt.verify_signature(&leaf.jwks())
-        .map_err(wrap_validation_error)?;
+        .map_err(|_| FederationError::InvalidRequestSignature)?;
 
-    to_oidf_trust_chain_info(trust_chain, lenient_leaf_entity_config)
+    let anchors = presentation_anchors(&trust_chain, entity_id)?;
+    to_oidf_trust_chain_info(trust_chain, Some(anchors))
+}
+
+// Only return keys that signed an edge on a path from this verifier.
+// The graph can also contain unrelated entities and inactive rollover keys.
+fn presentation_anchors<Config: oidcf::FetchConfig>(
+    chain: &FederationRelation<Config>,
+    leaf: String,
+) -> Result<Vec<TrustAnchor>, FederationError> {
+    let mut pending = vec![leaf];
+    let mut visited = std::collections::HashSet::new();
+    let mut anchors = Vec::new();
+    while let Some(subject) = pending.pop() {
+        if !visited.insert(subject.clone()) {
+            continue;
+        }
+        let Some(entity) = chain.trust_entities.get(&subject) else {
+            continue;
+        };
+        for statement in &entity.subordinate_statement {
+            let unverified = statement.payload_unverified();
+            let payload = unverified.insecure();
+            if payload.sub != subject
+                || !chain.trust_graph.all_edges().any(|(_, _, edge)| {
+                    edge.sub == subject && edge.iss == payload.iss && edge.sub != edge.iss
+                })
+            {
+                continue;
+            }
+            let issuer = payload.iss.clone();
+            let config = chain
+                .trust_entities
+                .get(&issuer)
+                .and_then(|e| e.entity_config.as_ref());
+            if let Some(root @ EntityConfig::TrustAnchor(_)) = config {
+                for key in root.jwks().0.keys() {
+                    let mut keys = heidi_jwt::JwkSet::new();
+                    keys.push_key(key.clone());
+                    if statement
+                        .verify_signature(&heidi_jwt::models::JwkSet(keys))
+                        .is_ok()
+                    {
+                        let public_key = key
+                            .to_public_key()
+                            .map_err(|e| FederationError::ValidationFailed(anyhow::anyhow!(e)))?;
+                        anchors.push(TrustAnchor {
+                            key: serde_json::to_string(&public_key).map_err(|e| {
+                                FederationError::ValidationFailed(anyhow::anyhow!(e))
+                            })?,
+                            sub: issuer.clone(),
+                        });
+                    }
+                }
+            } else {
+                pending.push(issuer);
+            }
+        }
+    }
+    if anchors.is_empty() {
+        return Err(FederationError::ValidationFailed(anyhow::anyhow!(
+            "No verified federation root"
+        )));
+    }
+    Ok(anchors)
 }
 
 /// OpenID4VP 1.0 §5.9.3: the client id of a verifier using OpenID Federation is
@@ -259,44 +326,35 @@ fn validate_oidf_trust_chain<Config: oidcf::FetchConfig>(
 }
 
 fn to_oidf_trust_chain_info<Config: oidcf::FetchConfig>(
-    mut trust_chain: FederationRelation<Config>,
-    lenient_leaf_entity_config: bool,
+    trust_chain: FederationRelation<Config>,
+    verified_anchors: Option<Vec<TrustAnchor>>,
 ) -> Result<OidcfTrustChainInfo, FederationError> {
-    let wrap_validation_error = |e: oidcf::models::errors::FederationError| {
-        FederationError::ValidationFailed(anyhow::anyhow!(e))
-    };
-
-    trust_chain.build_trust().map_err(wrap_validation_error)?;
-    trust_chain
-        .verify_with_options(oidcf::models::trust_chain::VerificationOptions {
-            lenient_leaf_entity_config,
-        })
-        .map_err(|e| wrap_validation_error(e.first().unwrap().clone()))?;
-
     // Prefer metadata resolved through the federation chain, which includes
     // metadata policies, while retaining the leaf metadata as a fallback for
     // chains that do not expose a resolvable path.
     let resolved_metadata = trust_chain.resolve_metadata(None);
 
-    let trust_anchor_keys: Vec<_> = trust_chain
-        .trust_entities
-        .values()
-        .flat_map(|e| e.entity_config.as_ref())
-        .filter(|e| matches!(e, EntityConfig::TrustAnchor(_)))
-        .flat_map(|ta| {
-            let jwks = ta.jwks();
-            let keys = jwks
-                .0
-                .keys()
-                .into_iter()
-                .map(|jwk| TrustAnchor {
-                    key: serde_json::to_string(&jwk.to_public_key().unwrap()).unwrap(),
-                    sub: ta.sub(),
-                })
-                .collect::<Vec<_>>();
-            keys.into_iter()
-        })
-        .collect();
+    let trust_anchor_keys = verified_anchors.unwrap_or_else(|| {
+        trust_chain
+            .trust_entities
+            .values()
+            .flat_map(|e| e.entity_config.as_ref())
+            .filter(|e| matches!(e, EntityConfig::TrustAnchor(_)))
+            .flat_map(|ta| {
+                let jwks = ta.jwks();
+                let keys = jwks
+                    .0
+                    .keys()
+                    .into_iter()
+                    .map(|jwk| TrustAnchor {
+                        key: serde_json::to_string(&jwk.to_public_key().unwrap()).unwrap(),
+                        sub: ta.sub(),
+                    })
+                    .collect::<Vec<_>>();
+                keys.into_iter()
+            })
+            .collect()
+    });
     let subordinate_statements: Vec<_> = trust_chain
         .leaf
         .subordinate_statement

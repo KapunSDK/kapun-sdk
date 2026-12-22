@@ -22,6 +22,9 @@ import org.kapunsdk.trust.TrustFrameworkController
 import org.kapunsdk.trust.framework.ValidationInfo
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.AgentType
+import org.kapunsdk.trust.model.RootRecognition
+import org.kapunsdk.trust.model.RpTrustEvaluation
+import org.kapunsdk.trust.model.TrustMethod
 import org.kapunsdk.util.Value
 import org.kapunsdk.util.log.Logger
 import org.kapunsdk.wallet.ApiException
@@ -111,6 +114,11 @@ class ProximityPresentationProcess(
                     logoUri = null,
                     isTrusted = false,
                     isVerified = false,
+                    rpTrust =
+                        RpTrustEvaluation(
+                            TrustMethod.PROXIMITY,
+                            rootRecognition = RootRecognition.NOT_APPLICABLE,
+                        ),
                 ),
                 validationInfo = if (useCases.isEmpty()) null else ValidationInfo(isValid = true),
             )

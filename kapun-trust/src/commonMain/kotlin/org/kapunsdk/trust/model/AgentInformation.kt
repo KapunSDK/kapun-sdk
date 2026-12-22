@@ -31,4 +31,5 @@ data class AgentInformation(
     val issuanceTrust: String? = null,
     val verificationTrust: String? = null,
     val untrustedTrustAnchor: TrustAnchorInfo? = null,
+    val rpTrust: RpTrustEvaluation? = null,
 )

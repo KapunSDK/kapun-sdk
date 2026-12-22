@@ -20,6 +20,7 @@ import org.kapunsdk.presentation.request.model.DocumentDigest
 import org.kapunsdk.presentation.request.model.TransactionData
 import org.kapunsdk.trust.framework.ValidationInfo
 import org.kapunsdk.trust.model.AgentInformation
+import org.kapunsdk.trust.model.RpTrustEvaluation
 import org.kapunsdk.wallet.credentials.presentation.CredentialSelectionUiModel
 import org.kapunsdk.wallet.credentials.presentation.PresentationUiModel
 import org.kapunsdk.wallet.process.ProcessStep
@@ -33,6 +34,7 @@ sealed interface RemotePresentationProcessStep : ProcessStep {
         val errorCode: String? = null,
         val cause: Exception? = null,
         val retry: (() -> Unit)? = null,
+        val rpTrust: RpTrustEvaluation? = null,
     ) : RemotePresentationProcessStep
 
     data class ConnectionDetails(

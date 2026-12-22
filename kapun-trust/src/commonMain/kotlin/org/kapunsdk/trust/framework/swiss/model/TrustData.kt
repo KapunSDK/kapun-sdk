@@ -17,6 +17,7 @@ under the License.
 package org.kapunsdk.trust.framework.swiss.model
 
 import kotlinx.serialization.Serializable
+import org.kapunsdk.trust.model.RpTrustEvaluation
 
 // TODO UBMW: Remove once we fully migrated to the new multi-trust framework approach
 @Serializable
@@ -48,6 +49,7 @@ sealed interface TrustData {
         val protectedVerificationAuthorizationJwts: List<String> = emptyList(),
         /** Trust Protocol 2.0 markers established for this request. */
         val trustMarkers: List<String> = emptyList(),
+        val rpTrust: RpTrustEvaluation? = null,
         override val baseUrl: String,
         override val identity: TrustedIdentity?,
         override val identityJwt: String?,

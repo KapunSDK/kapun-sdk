@@ -209,7 +209,7 @@ class RemotePresentationProcessHandler(
                     }
 
                     is RemotePresentationProcessStep.Error -> {
-                        TODO("How to handle event for error step?")
+                        current
                     }
 
                     is RemotePresentationProcessStep.Success, is RemotePresentationProcessStep.DcApiSuccess -> {

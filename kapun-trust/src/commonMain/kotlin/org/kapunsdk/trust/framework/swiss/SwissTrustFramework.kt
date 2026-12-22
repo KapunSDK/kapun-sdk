@@ -76,7 +76,13 @@ class SwissTrustFramework(
                 configuration,
             )
                 ?: return null
-        val agentInformation = fromTrustData(trustData)
+        val evaluation = trustData.rpTrust
+        val agentInformation =
+            fromTrustData(trustData).copy(
+                rpTrust = evaluation,
+                isTrusted = evaluation?.isTrusted ?: trustData.isTrusted,
+                isVerified = evaluation?.isVerified ?: trustData.isVerified,
+            )
         return if (trustData.identity == null) {
             agentInformation.copy(
                 displayName = presentationRequest.clientMetadata?.clientName ?: agentInformation.displayName,

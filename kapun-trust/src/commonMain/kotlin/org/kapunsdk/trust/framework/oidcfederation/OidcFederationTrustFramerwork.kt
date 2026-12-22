@@ -6,13 +6,20 @@ import io.ktor.client.request.get
 import org.kapunsdk.credentials.models.credential.CredentialModel
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
 import org.kapunsdk.presentation.request.PresentationRequest
+import org.kapunsdk.trust.FederationException
 import org.kapunsdk.trust.framework.DocumentProvider
 import org.kapunsdk.trust.framework.OidfTrustAnchorProvider
 import org.kapunsdk.trust.framework.TrustFramework
 import org.kapunsdk.trust.framework.ValidationInfo
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.AgentType
+import org.kapunsdk.trust.model.CheckStatus
+import org.kapunsdk.trust.model.RootRecognition
+import org.kapunsdk.trust.model.RpTrustEvaluation
 import org.kapunsdk.trust.model.TrustAnchorInfo
+import org.kapunsdk.trust.model.TrustMethod
+import org.kapunsdk.trust.model.TrustReason
+import org.kapunsdk.trust.model.rejectedAgent
 import org.kapunsdk.trust.oidcfTrustChainFromPresentationRequest
 import org.kapunsdk.trust.oidcfTrustChainFromUrl
 import org.kapunsdk.util.log.Logger
@@ -35,27 +42,58 @@ class OidcFederationTrustFramerwork(
         credentialIssuerMetadata: CredentialIssuerMetadata,
     ): AgentInformation? {
         // TODO: get credentialIssuerMetadata from here instead of fetching it earlier.
-        val trustInfo =
+        val trustInfoResult =
             runCatching {
                 oidcfTrustChainFromUrl(
                     credentialIssuerMetadata.claims.credentialIssuer,
                     lenientTrustChainVerification(),
                 )
-            }.onFailure { Logger("Federation").error("Federation failed, skipping it", it) }
-                .getOrNull() ?: return null
-
-        val invalidTrustAnchors =
-            trustInfo.trustAnchorKeys.filterNot {
-                val isTrusted = oidfTrustAnchorProvider.isTrusted(it)
-                if (!isTrusted) {
-                    oidfTrustAnchorProvider.onInvalidTrustAnchor(it)
-                }
-                isTrusted
             }
-        val isTrusted = invalidTrustAnchors.size < trustInfo.trustAnchorKeys.size
-        val isVerified =
+        val trustInfo =
+            trustInfoResult.getOrElse { error ->
+                Logger("Federation").error("Federation failed, skipping it", error)
+                return null
+            }
+
+        val anchors = oidfTrustAnchorProvider.evaluateAnchors(trustInfo.trustAnchorKeys.distinct())
+        anchors.filter { it.recognition == RootRecognition.UNRECOGNIZED }.forEach { anchor ->
+            anchor.publicJwk?.let {
+                oidfTrustAnchorProvider.onInvalidTrustAnchor(org.kapunsdk.trust.TrustAnchor(it, anchor.identifier))
+            }
+        }
+        val supported =
             credentialConfigurationIds.all {
                 trustInfo.leaf.credentialConfigurationsSupported?.contains(it) ?: false
+            }
+        val rootRecognition =
+            when {
+                anchors.any { it.recognition == RootRecognition.RECOGNIZED } -> RootRecognition.RECOGNIZED
+
+                anchors.isEmpty() ||
+                    anchors.any {
+                        it.recognition == RootRecognition.UNKNOWN
+                    }
+                -> RootRecognition.UNKNOWN
+
+                else -> RootRecognition.UNRECOGNIZED
+            }
+        val evaluation =
+            RpTrustEvaluation(
+                method = TrustMethod.FEDERATION,
+                integrity = CheckStatus.PASSED,
+                validity = if (supported) CheckStatus.PASSED else CheckStatus.FAILED,
+                rootRecognition = rootRecognition,
+                anchors = anchors,
+                reasons =
+                    buildList {
+                        if (!supported) add(TrustReason.CREDENTIAL_CONFIGURATION_UNSUPPORTED)
+                        if (rootRecognition == RootRecognition.UNKNOWN) add(TrustReason.REGISTRY_UNAVAILABLE)
+                    },
+                lenient = lenientTrustChainVerification(),
+            )
+        val untrustedAnchor =
+            anchors.firstOrNull {
+                it.recognition != RootRecognition.RECOGNIZED && it.publicJwk != null
             }
 
         return AgentInformation(
@@ -64,12 +102,16 @@ class OidcFederationTrustFramerwork(
             displayName = trustInfo.leaf.displayName,
             trustFrameworkId = OIDC_FEDERATION_TRUST_FRAMEWORK_ID,
             logoUri = downloadLogo(trustInfo.leaf.logoUri),
-            isTrusted = isTrusted,
-            isVerified = isVerified,
+            isTrusted = evaluation.isTrusted,
+            isVerified = evaluation.isVerified,
+            rpTrust = evaluation,
             identityTrust = null,
             issuanceTrust = trustInfo.subordinateStatements.joinToString(separator = "\n"),
             verificationTrust = null,
-            untrustedTrustAnchor = invalidTrustAnchors.firstOrNull()?.toTrustAnchorInfo(),
+            untrustedTrustAnchor =
+                untrustedAnchor?.publicJwk?.let {
+                    TrustAnchorInfo(it, untrustedAnchor.identifier, frameworkId)
+                },
         )
     }
 
@@ -78,39 +120,72 @@ class OidcFederationTrustFramerwork(
         presentationRequest: PresentationRequest,
         originalRequest: String?,
     ): AgentInformation? {
-        val request = originalRequest ?: return null
+        if (!presentationRequest.clientId.startsWith("openid_federation:") &&
+            presentationRequest.clientIdScheme !in setOf("openid_federation", "entity_id")
+        ) {
+            return null
+        }
+
+        val lenient = lenientTrustChainVerification()
+        val initial = RpTrustEvaluation(TrustMethod.FEDERATION, lenient = lenient)
+        val request =
+            originalRequest ?: return initial.rejected(TrustReason.SIGNATURE_MISSING).rejectedAgent(frameworkId)
         val trustInfo =
-            runCatching {
-                oidcfTrustChainFromPresentationRequest(
-                    request,
-                    lenientTrustChainVerification(),
-                )
-            }.onFailure { Logger("Federation").error("Federation failed, skipping it", it) }
-                .getOrNull() ?: return null
-
-        val invalidTrustAnchors =
-            trustInfo.trustAnchorKeys.filterNot {
-                val isTrusted = oidfTrustAnchorProvider.isTrusted(it)
-                if (!isTrusted) {
-                    oidfTrustAnchorProvider.onInvalidTrustAnchor(it)
-                }
-                isTrusted
+            try {
+                oidcfTrustChainFromPresentationRequest(request, lenient)
+            } catch (error: FederationException) {
+                val reason =
+                    when (error) {
+                        is FederationException.JwtParsingFailed -> TrustReason.REQUEST_MALFORMED
+                        is FederationException.FetchingFailed -> TrustReason.REGISTRY_UNAVAILABLE
+                        is FederationException.InvalidClientId -> TrustReason.CLIENT_ID_MISMATCH
+                        is FederationException.InvalidRequestSignature -> TrustReason.SIGNATURE_INVALID
+                        is FederationException.ValidationFailed -> TrustReason.FEDERATION_CHAIN_INVALID
+                    }
+                return initial.rejected(reason).rejectedAgent(frameworkId)
             }
-        val isTrusted = invalidTrustAnchors.size < trustInfo.trustAnchorKeys.size
-        val isVerified = true
-
+        val anchors = oidfTrustAnchorProvider.evaluateAnchors(trustInfo.trustAnchorKeys.distinct())
+        val selected = anchors.firstOrNull { it.recognition == RootRecognition.RECOGNIZED }
+        val unavailable = anchors.isEmpty() || anchors.any { it.recognition == RootRecognition.UNKNOWN }
+        val recognition =
+            when {
+                selected != null -> RootRecognition.RECOGNIZED
+                unavailable -> RootRecognition.UNKNOWN
+                else -> RootRecognition.UNRECOGNIZED
+            }
+        val lookupFailed = recognition == RootRecognition.UNKNOWN
+        val evaluation =
+            initial.copy(
+                integrity = CheckStatus.PASSED,
+                validity = CheckStatus.PASSED,
+                rootRecognition = recognition,
+                anchors = selected?.let { listOf(it) } ?: anchors,
+                reasons = if (lookupFailed) listOf(TrustReason.REGISTRY_UNAVAILABLE) else emptyList(),
+            )
+        val candidate =
+            anchors.firstOrNull {
+                it.recognition != RootRecognition.RECOGNIZED && it.publicJwk != null
+            }
         return AgentInformation(
             type = AgentType.VERIFIER,
             domain = trustInfo.leaf.domain,
             displayName = trustInfo.leaf.displayName,
             trustFrameworkId = OIDC_FEDERATION_TRUST_FRAMEWORK_ID,
             logoUri = downloadLogo(trustInfo.leaf.logoUri),
-            isTrusted = isTrusted,
-            isVerified = isVerified,
+            isTrusted = evaluation.isTrusted,
+            isVerified = evaluation.isVerified,
+            rpTrust = evaluation,
             identityTrust = null,
             issuanceTrust = null,
             verificationTrust = trustInfo.subordinateStatements.joinToString(separator = "\n"),
-            untrustedTrustAnchor = invalidTrustAnchors.firstOrNull()?.toTrustAnchorInfo(),
+            untrustedTrustAnchor =
+                candidate?.let {
+                    TrustAnchorInfo(
+                        requireNotNull(it.publicJwk),
+                        it.identifier,
+                        frameworkId,
+                    )
+                },
         )
     }
 

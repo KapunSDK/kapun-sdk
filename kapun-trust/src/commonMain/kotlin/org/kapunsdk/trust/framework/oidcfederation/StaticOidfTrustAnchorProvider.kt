@@ -2,6 +2,8 @@ package org.kapunsdk.trust.framework.oidcfederation
 
 import org.kapunsdk.trust.TrustAnchor
 import org.kapunsdk.trust.framework.OidfTrustAnchorProvider
+import org.kapunsdk.trust.model.AnchorOrigin
+import org.kapunsdk.trust.model.AnchorSource
 
 private val DEFAULT_TRUST_ANCHORS: List<String> =
     listOf(
@@ -13,6 +15,15 @@ class StaticOidfTrustAnchorProvider(
     private val trustAnchors: List<String> = DEFAULT_TRUST_ANCHORS,
 ) : OidfTrustAnchorProvider {
     override fun isTrusted(cannonicalizedJWK: TrustAnchor): Boolean = trustAnchors.contains(cannonicalizedJWK.key)
+
+    override suspend fun evaluateAnchors(anchors: List<TrustAnchor>) =
+        super.evaluateAnchors(anchors).map { evidence ->
+            if (trustAnchors === DEFAULT_TRUST_ANCHORS && evidence.sources.isNotEmpty()) {
+                evidence.copy(sources = listOf(AnchorSource(AnchorOrigin.SDK_BUILT_IN)))
+            } else {
+                evidence
+            }
+        }
 
     override fun getTrustAnchors(): List<TrustAnchor> =
         trustAnchors.map {

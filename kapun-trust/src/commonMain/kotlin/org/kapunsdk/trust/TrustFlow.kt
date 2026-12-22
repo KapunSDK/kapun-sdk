@@ -25,18 +25,20 @@ import org.kapunsdk.trust.model.AgentInformation
 class TrustFlow(
     val agentInformation: AgentInformation,
     private val framework: org.kapunsdk.trust.framework.TrustFramework?,
+    private val validatedRequest: PresentationRequest? = null,
 ) {
     suspend fun validatePresentationRequest(
         presentationRequest: PresentationRequest,
     ): org.kapunsdk.trust.framework.ValidationInfo =
-        framework?.validatePresentationRequest(presentationRequest) ?: org.kapunsdk.trust.framework.ValidationInfo(
-            isValid = false,
-            errorInfo = "invalid_request",
-        )
+        framework?.validatePresentationRequest(validatedRequest ?: presentationRequest)
+            ?: org.kapunsdk.trust.framework.ValidationInfo(
+                isValid = false,
+                errorInfo = "invalid_request",
+            )
 
     suspend fun getAllowedDocuments(
         presentationRequest: PresentationRequest,
         includeUsedCredentials: Boolean,
     ): List<CredentialModel> =
-        framework?.getAllowedDocuments(presentationRequest, includeUsedCredentials) ?: emptyList()
+        framework?.getAllowedDocuments(validatedRequest ?: presentationRequest, includeUsedCredentials) ?: emptyList()
 }
