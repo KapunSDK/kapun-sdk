@@ -43,15 +43,15 @@ digest-274715c4dabd11b0 = { package = "digest", version = "0.9", default-feature
 digest-93f6ce9d446188ac = { package = "digest", version = "0.10", features = ["mac", "oid", "std"] }
 digest-a6292c17cd707f01 = { package = "digest", version = "0.11", features = ["alloc", "mac", "oid", "rand_core"] }
 either = { version = "1", features = ["use_std"] }
+elliptic-curve = { version = "0.13", features = ["bits", "ecdh", "hash2curve", "hazmat", "jwk", "pem", "std"] }
 enum-ordinalize = { version = "4" }
 ff = { version = "0.13", features = ["derive"] }
 flate2 = { version = "1", features = ["zlib-rs"] }
 fnv = { version = "1" }
 form_urlencoded = { version = "1" }
 futures-channel = { version = "0.3", features = ["sink"] }
-futures-core = { version = "0.3" }
-futures-io = { version = "0.3" }
 futures-sink = { version = "0.3" }
+futures-task = { version = "0.3", default-features = false, features = ["std"] }
 futures-util = { version = "0.3", default-features = false, features = ["async-await-macro", "channel", "io", "sink"] }
 generic-array = { version = "0.14", default-features = false, features = ["more_lengths", "zeroize"] }
 getrandom-6f8ce4dd05d13bba = { package = "getrandom", version = "0.2", default-features = false, features = ["js", "std"] }
@@ -93,6 +93,7 @@ regex-automata = { version = "0.4", default-features = false, features = ["dfa",
 reqwest = { version = "0.11", default-features = false, features = ["blocking", "cookies", "json", "multipart", "rustls-tls"] }
 rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs", "aws_lc_rs", "logging", "ring", "std", "tls12"] }
 rustls-webpki = { version = "0.103", default-features = false, features = ["aws-lc-rs", "ring", "std"] }
+sec1 = { version = "0.7", features = ["pem", "serde", "std", "subtle"] }
 semver = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["alloc", "derive"] }
 serde_core = { version = "1", features = ["alloc"] }
