@@ -30,6 +30,8 @@ import org.kapunsdk.proximity.wallet.ProximityWalletState
 import org.kapunsdk.trust.framework.swiss.SWISS_TRUST_FRAMEWORK_ID
 import org.kapunsdk.trust.framework.swiss.model.TrustData
 import org.kapunsdk.util.log.Logger
+import org.kapunsdk.wallet.AgentInfo
+import org.kapunsdk.wallet.ApiException
 import org.kapunsdk.wallet.credentials.ViewModelFactory
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
 import org.kapunsdk.wallet.credentials.credential.CredentialStore
@@ -47,8 +49,6 @@ import org.kapunsdk.wallet.process.presentation.CredentialSelectionMapper
 import org.kapunsdk.wallet.process.presentation.PresentationProcessKt
 import org.kapunsdk.wallet.process.presentation.selectCredentials
 import org.koin.dsl.module
-import org.kapunsdk.wallet.AgentInfo
-import org.kapunsdk.wallet.ApiException
 
 @Deprecated(
     "Use PresentationController for remote presentation. Will be removed once Proximity is migrated to the new ProcessStep pipeline",

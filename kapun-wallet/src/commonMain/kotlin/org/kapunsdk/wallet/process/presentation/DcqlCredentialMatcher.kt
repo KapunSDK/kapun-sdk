@@ -17,9 +17,15 @@ under the License.
 package org.kapunsdk.wallet.process.presentation
 
 import kotlinx.serialization.json.Json
+import org.kapunsdk.credentials.core.VerifiableCredential
 import org.kapunsdk.credentials.models.credential.CredentialModel
 import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
+import org.kapunsdk.dcql.CredentialSetOption
+import org.kapunsdk.dcql.DcqlQuery
+import org.kapunsdk.dcql.parseCredential
+import org.kapunsdk.dcql.selectParsedCredentialsWithInfo
+import org.kapunsdk.presentation.PresentableCredential
 import org.kapunsdk.proximity.documents.DocumentRequest
 import org.kapunsdk.serializeCredential
 import org.kapunsdk.wallet.credentials.presentation.DcqlMismatchInfo
@@ -30,12 +36,6 @@ import org.kapunsdk.wallet.formats.WalletProximityRequestedItem
 import org.kapunsdk.wallet.process.presentation.CredentialSelection.DcqlCredentialSelection
 import org.kapunsdk.wallet.process.presentation.CredentialSetOptionsKt.SetOptionKt
 import org.kapunsdk.wallet.process.presentation.CredentialSetOptionsKt.SetOptionKt.DisclosureKt
-import org.kapunsdk.credentials.core.VerifiableCredential
-import org.kapunsdk.dcql.CredentialSetOption
-import org.kapunsdk.dcql.DcqlQuery
-import org.kapunsdk.dcql.parseCredential
-import org.kapunsdk.dcql.selectParsedCredentialsWithInfo
-import org.kapunsdk.presentation.PresentableCredential
 
 internal fun CredentialModel.toVerifiableCredential(): VerifiableCredential =
     VerifiableCredential(id, identityId, name, Json.encodeToString(metadata), payload)

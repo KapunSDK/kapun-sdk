@@ -17,6 +17,7 @@ under the License.
 package org.kapunsdk.wallet.process.presentation
 
 import kotlinx.serialization.json.Json
+import org.kapunsdk.credentials.core.VerifiableCredential
 import org.kapunsdk.credentials.models.credential.CredentialType
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
 import org.kapunsdk.issuance.metadata.data.CredentialIssuerMetadata
@@ -26,7 +27,6 @@ import org.kapunsdk.wallet.credentials.credential.CredentialsRepository
 import org.kapunsdk.wallet.credentials.identity.IdentityRepository
 import org.kapunsdk.wallet.credentials.presentation.CredentialSelectionUiModel
 import org.kapunsdk.wallet.extensions.decodeMetadata
-import org.kapunsdk.credentials.core.VerifiableCredential
 
 /** Mutable only while collecting a selection and its signing inputs. */
 internal class SelectedCredential {

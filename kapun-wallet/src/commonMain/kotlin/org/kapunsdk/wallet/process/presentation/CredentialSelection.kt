@@ -16,15 +16,15 @@ under the License.
 
 package org.kapunsdk.wallet.process.presentation
 
-import org.kapunsdk.credentials.models.metadata.KeyAssurance
-import org.kapunsdk.wallet.credentials.metadata.toKeyAssurance
-import org.kapunsdk.wallet.credentials.presentation.LoA
-import org.kapunsdk.wallet.extensions.decodeMetadata
 import org.kapunsdk.credentials.core.VerifiableCredential
+import org.kapunsdk.credentials.models.metadata.KeyAssurance
 import org.kapunsdk.dcql.ClaimsQuery
 import org.kapunsdk.dcql.Credential
 import org.kapunsdk.dcql.DcqlQuery
 import org.kapunsdk.presentation.PresentableCredential
+import org.kapunsdk.wallet.credentials.metadata.toKeyAssurance
+import org.kapunsdk.wallet.credentials.presentation.LoA
+import org.kapunsdk.wallet.extensions.decodeMetadata
 
 typealias DocumentCandidates = List<VerifiableCredential>
 typealias PresentableDocumentCandidates = List<PresentableCredential>

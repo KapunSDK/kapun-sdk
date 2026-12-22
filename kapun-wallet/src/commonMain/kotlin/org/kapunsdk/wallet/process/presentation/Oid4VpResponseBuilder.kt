@@ -17,14 +17,14 @@ under the License.
 package org.kapunsdk.wallet.process.presentation
 
 import org.kapunsdk.credentials.JwkThumbprint
+import org.kapunsdk.credentials.core.generateNonce
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
+import org.kapunsdk.wallet.encryptVpTokenResponse
 import org.kapunsdk.wallet.formats.WalletCredentialFormatRegistry
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationContext
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
-import org.kapunsdk.credentials.core.generateNonce
-import org.kapunsdk.util.Value
-import org.kapunsdk.wallet.encryptVpTokenResponse
 
 internal class Oid4VpResponseBuilder(
     private val context: PresentationContext.Oid4Vp,

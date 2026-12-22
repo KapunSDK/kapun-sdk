@@ -21,6 +21,9 @@ import io.ktor.http.Url
 import kotlinx.serialization.json.Json
 import org.kapunsdk.trust.TrustFrameworkController
 import org.kapunsdk.trust.framework.ValidationInfo
+import org.kapunsdk.wallet.ApiException
+import org.kapunsdk.wallet.GenericException
+import org.kapunsdk.wallet.WalletBackend
 import org.kapunsdk.wallet.credentials.ViewModelFactory
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
 import org.kapunsdk.wallet.credentials.credential.CredentialsRepository
@@ -49,9 +52,6 @@ import org.kapunsdk.wallet.process.refresh.eaa.EaaRefreshProcess
 import org.kapunsdk.wallet.process.refresh.eaa.EaaRefreshProcessStep
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import org.kapunsdk.wallet.ApiException
-import org.kapunsdk.wallet.GenericException
-import org.kapunsdk.wallet.WalletBackend
 
 class RemotePresentationProcess(
     private val client: HttpClient,

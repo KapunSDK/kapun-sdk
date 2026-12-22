@@ -24,9 +24,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asObject
 import org.kapunsdk.wallet.process.legacy.presentation.PresentationWorkflow
-import org.kapunsdk.util.Value
 
 internal object PresentationSubmitter {
     suspend fun submit(

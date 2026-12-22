@@ -16,15 +16,15 @@ under the License.
 
 package org.kapunsdk.wallet.process.presentation
 
+import org.kapunsdk.credentials.core.SignatureCreator
 import org.kapunsdk.credentials.models.credential.CredentialMetadata
 import org.kapunsdk.credentials.models.metadata.KeyMaterial
 import org.kapunsdk.presentation.request.PresentationRequest
+import org.kapunsdk.wallet.NativeSigner
 import org.kapunsdk.wallet.crypto.SigningProvider
 import org.kapunsdk.wallet.extensions.decodeMetadata
 import org.kapunsdk.wallet.formats.WalletCredentialPresentationInput
 import org.kapunsdk.wallet.formats.WalletProximityPresentationInput
-import org.kapunsdk.credentials.core.SignatureCreator
-import org.kapunsdk.wallet.NativeSigner
 
 internal class PresentationInputFactory(
     private val signingProvider: SigningProvider,

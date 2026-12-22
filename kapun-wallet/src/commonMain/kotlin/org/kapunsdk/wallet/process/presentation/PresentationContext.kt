@@ -18,12 +18,12 @@ package org.kapunsdk.wallet.process.presentation
 
 import io.ktor.client.HttpClient
 import kotlinx.serialization.json.Json
+import org.kapunsdk.crypto.parseEncodedJwtPayload
 import org.kapunsdk.presentation.request.PresentationRequest
 import org.kapunsdk.proximity.documents.DocumentRequest
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.extensions.asString
 import org.kapunsdk.util.extensions.get
-import org.kapunsdk.crypto.parseEncodedJwtPayload
-import org.kapunsdk.util.Value
 import org.kapunsdk.wallet.PresentationMetadata
 
 internal sealed interface PresentationContext {

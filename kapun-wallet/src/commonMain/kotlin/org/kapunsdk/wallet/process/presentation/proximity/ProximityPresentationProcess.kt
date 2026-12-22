@@ -23,7 +23,9 @@ import org.kapunsdk.trust.framework.ValidationInfo
 import org.kapunsdk.trust.framework.germany.EU_TRUST_FRAMEWORK_ID
 import org.kapunsdk.trust.model.AgentInformation
 import org.kapunsdk.trust.model.AgentType
+import org.kapunsdk.util.Value
 import org.kapunsdk.util.log.Logger
+import org.kapunsdk.wallet.ApiException
 import org.kapunsdk.wallet.credentials.ViewModelFactory
 import org.kapunsdk.wallet.credentials.activity.ActivityRepository
 import org.kapunsdk.wallet.credentials.credential.CredentialsRepository
@@ -42,8 +44,6 @@ import org.kapunsdk.wallet.process.presentation.CredentialSelectionMapper
 import org.kapunsdk.wallet.process.presentation.PresentationProcess
 import org.kapunsdk.wallet.process.presentation.PresentationProcessKt
 import org.kapunsdk.wallet.process.presentation.selectCredentials
-import org.kapunsdk.util.Value
-import org.kapunsdk.wallet.ApiException
 
 class ProximityPresentationProcess(
     private val signingProvider: SigningProvider,
