@@ -10,15 +10,13 @@ name = "kapun_util_rust"
 uniffi = { features = ["tokio"], workspace = true, optional = true}
 base64.workspace = true
 ciborium.workspace = true
-rand.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-chrono.workspace = true
 openid-federation = { workspace = true, optional = true }
 kapun-network-config = { path = "../../crates/kapun-network-config" }
 flate2 = "1.1.1"
-workspace-hack = { version = "0.1", path = "../../workspace-hack" }
+workspace-hack = { version = "0.1", path = "../../workspace-hack", optional = true }
 [target.'cfg(any(target_os = "android"))'.dependencies]
 libc.workspace = true
 [dev-dependencies]
@@ -26,7 +24,7 @@ p256 = { features = ["ecdsa"], workspace = true }
 
 [features]
 default = ["uniffi", "metadata-ffi"]
-uniffi = ["dep:uniffi"]
+uniffi = ["dep:uniffi", "dep:workspace-hack"]
 oidf = ["dep:openid-federation"]
 # Only the standalone utility and the Android wallet provide this binding.
 metadata-ffi = ["oidf", "uniffi"]

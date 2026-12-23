@@ -37,15 +37,15 @@ use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
-#[derive(uniffi::Object)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Object))]
 /// Allow ClaimsPath pointer manipulation/selection via this helper class
 pub struct KmpPointer {
     pointer: Vec<PointerPart>,
 }
 
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 impl KmpPointer {
-    #[uniffi::constructor]
+    #[cfg_attr(feature = "uniffi", uniffi::constructor)]
     pub fn new(pointer: Vec<PointerPart>) -> Self {
         Self { pointer }
     }
@@ -152,7 +152,8 @@ impl CredentialStore for ParsedCredentialStore {
     }
 }
 
-#[derive(Debug, Clone, uniffi::Enum, Serialize)]
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 /// If query matching fails for some reason we return a list of mismatches
 /// to be able to improve informations to users.
 ///
@@ -173,7 +174,8 @@ pub enum DcqlQueryMismatch {
     },
 }
 
-#[derive(Debug, Clone, uniffi::Enum, Serialize)]
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 /// Data type explaining, why a credential did not match the requested credential query
 pub enum DcqlCredentialQueryMismatch {
     /// VCT of the credential does not match the one from the query
@@ -199,7 +201,8 @@ pub enum DcqlCredentialQueryMismatch {
     /// The credential does not match the trusted authorities matcher (of which we have registered ones)
     UnstatisfiedTrustedAuthority(Vec<TrustedAuthority>),
 }
-#[derive(Debug, Clone, uniffi::Enum, Serialize)]
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum MetaMismatch {
     SdJwtMetaMismatch(CombinedSdJwtMetaMismatch),
     MdocMetaMismatch(CombinedMdocMetaMismatch),
@@ -232,36 +235,42 @@ impl From<MetaMismatch> for DcqlCredentialQueryMismatch {
     }
 }
 
-#[derive(Debug, Clone, uniffi::Enum, Serialize)]
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum CombinedSdJwtMetaMismatch {
     WrongVctValue,
     InvalidMeta,
 }
 
-#[derive(Debug, Clone, uniffi::Enum, Serialize)]
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum CombinedMdocMetaMismatch {
     WrongDocType,
     InvalidMeta,
 }
 
-#[derive(Debug, Clone, uniffi::Enum, Serialize)]
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum CombinedBbsMetaMismatch {
     InvalidMeta,
     WrongCredentialType,
 }
 
-#[derive(Debug, Clone, uniffi::Enum, Serialize)]
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum CombinedW3CMetaMismatch {
     InvalidMeta,
 }
 
-#[derive(Debug, Clone, uniffi::Enum, Serialize)]
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum CombinedLdpMetaMismatch {
     InvalidMeta,
     WrongCredentialTypes,
 }
 
-#[derive(Debug, Clone, uniffi::Enum, Serialize)]
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 /// Enum to explain why a claims query did not match
 pub enum DcqlClaimQueryMismatch {
     /// The credential does not contain the specified claim
@@ -278,7 +287,8 @@ pub enum DcqlClaimQueryMismatch {
     },
 }
 
-#[derive(Debug, Clone, Default, uniffi::Record, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct DcqlMatchResponse {
     /// Set options that satisfy the DcqlQuery.
     pub set_options: Vec<CredentialSetOption>,
@@ -522,7 +532,7 @@ impl DcqlQuery {
     }
 }
 
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 /// Returns requested attributes from a query for a specific credential
 pub fn get_requested_attributes(
     credential_query: &CredentialQuery,
@@ -725,7 +735,7 @@ impl ClaimsQuery {
     }
 }
 
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 /// Parses one credential with the dynamically registered Kotlin parsers.
 ///
 /// The returned credential can be retained and passed to the handle-based selection functions,
@@ -734,7 +744,7 @@ pub fn parse_credential(credential: String) -> Option<Credential> {
     credential.parse().ok()
 }
 
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 /// Select all already parsed credential handles matching this DcqlQuery.
 pub fn select_parsed_credentials(
     query: DcqlQuery,
@@ -743,7 +753,7 @@ pub fn select_parsed_credentials(
     query.select_credentials(ParsedCredentialStore(credentials))
 }
 
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 /// Select all already parsed credential handles matching this DcqlQuery and return mismatches.
 pub fn select_parsed_credentials_with_info(
     query: DcqlQuery,
@@ -752,7 +762,7 @@ pub fn select_parsed_credentials_with_info(
     query.select_credentials_with_info(ParsedCredentialStore(credentials))
 }
 
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 /// Select all credentials matching this DcqlQuery
 pub fn select_credentials(query: DcqlQuery, credentials: Vec<String>) -> Vec<CredentialSetOption> {
     query
@@ -761,7 +771,7 @@ pub fn select_credentials(query: DcqlQuery, credentials: Vec<String>) -> Vec<Cre
         .collect()
 }
 
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 /// Select all credentials matching this DcqlQuery and also return all mismatches.
 /// This allows to provide more detailed information to the user on why there was no match.
 pub fn select_credentials_with_info(
@@ -1237,4 +1247,5 @@ static _KEEP_EH_FRAME_STUBS: [unsafe extern "C" fn(); 2] = [
     kapun_util_rust::__deregister_frame,
 ];
 
+#[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();

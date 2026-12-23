@@ -19,7 +19,8 @@ use std::fmt::{Display, Formatter};
 use crate::models::{Pointer, PointerPart};
 use kapun_util_rust::value::Value;
 
-#[derive(Debug, uniffi::Error)]
+#[derive(Debug)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Error))]
 pub enum QueryError {
     InvalidType,
     InvalidIndex,
@@ -30,7 +31,7 @@ impl Display for QueryError {
         f.write_str("{self:?}")
     }
 }
-#[uniffi::export(with_foreign)]
+#[cfg_attr(feature = "uniffi", uniffi::export(with_foreign))]
 pub trait Selector: Send + Sync {
     fn select(&self, v: Value) -> Result<Vec<Value>, QueryError>;
     fn resolve_ptr(&self, v: Value) -> Result<Vec<Pointer>, QueryError>;

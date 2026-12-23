@@ -27,7 +27,8 @@ use std::sync::Arc;
 use crate::models::parser::REGISTERED_PARSERS;
 use crate::MetaMismatch;
 
-#[derive(Deserialize, Serialize, Debug, Clone, uniffi::Record, PartialEq)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 /// A DCQL Query (https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#name-digital-credentials-query-l)
 pub struct DcqlQuery {
     /// List of credential queries
@@ -38,7 +39,8 @@ pub struct DcqlQuery {
     pub credential_sets: Option<Vec<CredentialSetQuery>>,
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, uniffi::Record, PartialEq)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 /// Credential Query (https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#name-credential-query)
 pub struct CredentialQuery {
     pub id: String,
@@ -57,7 +59,8 @@ pub struct CredentialQuery {
     pub claim_sets: Option<Vec<Vec<String>>>,
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, uniffi::Enum, PartialEq)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(untagged)]
 pub enum Meta {
     IsoMdoc { doctype_value: String },
@@ -69,13 +72,15 @@ pub enum Meta {
     // Bbs { credential_types: Vec<String> },
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, uniffi::Record, PartialEq)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct TrustedAuthority {
     pub r#type: String,
     pub values: Vec<String>,
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, uniffi::Enum, PartialEq, Eq)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum TrustedAuthorityQueryType {
     #[serde(rename = "aki")]
     AuthorityKeyIdentifier,
@@ -101,7 +106,7 @@ impl<T: AsRef<str>> From<T> for TrustedAuthorityQueryType {
     }
 }
 
-#[uniffi::export(with_foreign)]
+#[cfg_attr(feature = "uniffi", uniffi::export(with_foreign))]
 pub trait CredentialLike: Send + Sync + std::fmt::Debug {
     fn get_body(&self) -> Value;
     fn serialize(&self) -> String;
@@ -125,13 +130,13 @@ where
         Some(vct.to_string())
     }
 }
-#[uniffi::export(with_foreign)]
+#[cfg_attr(feature = "uniffi", uniffi::export(with_foreign))]
 pub trait MdocLike: Send + Sync + Debug {}
-#[uniffi::export(with_foreign)]
+#[cfg_attr(feature = "uniffi", uniffi::export(with_foreign))]
 pub trait BbsLike: Send + Sync + Debug {}
-#[uniffi::export(with_foreign)]
+#[cfg_attr(feature = "uniffi", uniffi::export(with_foreign))]
 pub trait W3CLike: Send + Sync + Debug {}
-#[uniffi::export(with_foreign)]
+#[cfg_attr(feature = "uniffi", uniffi::export(with_foreign))]
 pub trait OpenBadgeLike: Send + Sync + Debug {}
 
 impl Serialize for Credential {
@@ -168,7 +173,8 @@ impl Serialize for Credential {
     }
 }
 
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum Credential {
     SdJwtCredential(Arc<dyn CredentialLike>),
     MdocCredential(Arc<dyn CredentialLike>),
@@ -178,29 +184,34 @@ pub enum Credential {
     Other(Arc<dyn CredentialLike>),
 }
 
-#[derive(Clone, Debug, uniffi::Record, Serialize)]
+#[derive(Clone, Debug, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct CredentialOptions {
     pub options: Vec<Disclosure>,
 }
 
-#[derive(Clone, Debug, uniffi::Record, Serialize)]
+#[derive(Clone, Debug, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct Disclosure {
     pub credential: Credential,
     pub claims_queries: Vec<ClaimsQuery>,
 }
 
-#[derive(Clone, Debug, uniffi::Record, Serialize)]
+#[derive(Clone, Debug, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct CredentialSetOption {
     pub purpose: Option<String>,
     pub set_options: Vec<Vec<SetOption>>,
 }
-#[derive(Clone, Debug, uniffi::Record, Serialize)]
+#[derive(Clone, Debug, Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct SetOption {
     pub id: String,
     pub options: Vec<Disclosure>,
 }
 
-#[derive(Debug, uniffi::Error)]
+#[derive(Debug)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Error))]
 pub enum ParseError {
     Invalid,
 }
@@ -221,7 +232,8 @@ impl FromStr for Credential {
     }
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, uniffi::Record, PartialEq)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ClaimsQuery {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
@@ -236,12 +248,13 @@ impl ClaimsQuery {
     }
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, uniffi::Record, PartialEq)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 /// Credential Set Query (https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#name-credential-set-query)
 pub struct CredentialSetQuery {
     pub options: Vec<Vec<String>>,
     #[serde(default = "default_required")]
-    #[uniffi(default = true)]
+    #[cfg_attr(feature = "uniffi", uniffi(default = true))]
     pub required: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub purpose: Option<Value>,

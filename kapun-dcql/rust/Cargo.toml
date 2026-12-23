@@ -7,14 +7,13 @@ edition = "2021"
 name = "kapun_dcql_rust"
 
 [dependencies]
-uniffi.workspace = true
+uniffi = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
-chrono.workspace = true
-kapun-util-rust = { workspace = true, features = ["uniffi"] }
+kapun-util-rust.workspace = true
 kapun-credential-core-rust = { path = "../../kapun-credential-core/rust", default-features = false }
-workspace-hack = { version = "0.1", path = "../../workspace-hack" }
+workspace-hack = { version = "0.1", path = "../../workspace-hack", optional = true }
 
 [features]
 default = ["uniffi"]
-uniffi = ["kapun-credential-core-rust/uniffi"]
+uniffi = ["dep:uniffi", "dep:workspace-hack", "kapun-util-rust/uniffi", "kapun-credential-core-rust/uniffi"]

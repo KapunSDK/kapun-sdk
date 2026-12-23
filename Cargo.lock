@@ -5245,7 +5245,6 @@ dependencies = [
 name = "kapun-dcql-rust"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "kapun-credential-core-rust",
  "kapun-util-rust",
  "serde",
@@ -5380,14 +5379,12 @@ name = "kapun-util-rust"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
- "chrono",
  "ciborium",
  "flate2",
  "kapun-network-config",
  "libc",
  "openid-federation",
  "p256 0.13.2",
- "rand 0.8.8",
  "serde",
  "serde_json",
  "sha2 0.10.9",

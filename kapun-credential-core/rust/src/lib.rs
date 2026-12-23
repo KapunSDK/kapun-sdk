@@ -14,23 +14,28 @@ specific language governing permissions and limitations
 under the License.
 */
 
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use chrono::SecondsFormat;
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use rand::{Rng, distributions::Alphanumeric};
 
 pub mod claims_pointer;
 pub mod models;
 
-#[uniffi::export]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn current_date_time_string() -> String {
     chrono::Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true)
 }
 
-#[uniffi::export]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn date_time_string_in_days(days: u64) -> String {
     (chrono::Utc::now() + chrono::Days::new(days)).to_rfc3339_opts(SecondsFormat::Secs, true)
 }
 
-#[uniffi::export]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn generate_nonce(length: u64) -> String {
     rand::thread_rng()
         .sample_iter(&Alphanumeric)
@@ -50,4 +55,5 @@ static _KEEP_EH_FRAME_STUBS: [unsafe extern "C" fn(); 2] = [
     kapun_util_rust::__deregister_frame,
 ];
 
+#[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();

@@ -40,7 +40,7 @@ pub(crate) static REGISTERED_MATCHERS: LazyLock<Mutex<Vec<Arc<dyn TrustedAuthori
         Mutex::new(vec![])
     });
 
-#[uniffi::export(with_foreign)]
+#[cfg_attr(feature = "uniffi", uniffi::export(with_foreign))]
 /// Trait to implement a trusted authority matcher
 pub trait TrustedAuthorityMatcher: Send + Sync {
     /// A unique ID identifying this matcher in this runtime. This ID is used
@@ -60,7 +60,7 @@ impl PartialEq for dyn TrustedAuthorityMatcher {
     }
 }
 
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 /// Registers this matcher with the DCQL Runtime.
 pub fn register_matcher(matcher: Arc<dyn TrustedAuthorityMatcher>) {
     let Ok(mut matcher_lock) = REGISTERED_MATCHERS.lock() else {

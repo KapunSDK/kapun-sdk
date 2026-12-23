@@ -197,61 +197,47 @@ class CredentialsController private constructor(
     }
 
     suspend fun publishToDCApi(): List<JsonElement> {
-// 		return emptyList()
-        val models =
-            getAllIdentityUiModels().first()
-        // Can add more here
-        val keysToRemove = setOf("vct")
         val myCredentialList = mutableListOf<JsonElement>()
-        for (model in models) {
-            if (model !is IdentityUiModel.IdentityUiCredentialModel) {
-                continue
-            }
-            val insertedFormats = mutableListOf<CredentialType>()
+        for (model in getAllIdentityUiModels().first()) {
+            if (model !is IdentityUiModel.IdentityUiCredentialModel) continue
+            val insertedFormats = mutableSetOf<CredentialType>()
             for (cred in model.credentials) {
-                if (insertedFormats.contains(cred.credentialType)) {
-                    continue
-                }
+                if (cred.credentialType in insertedFormats) continue
+                val format =
+                    when (cred.credentialType) {
+                        CredentialType.SdJwt -> "dc+sd-jwt"
+                        CredentialType.Mdoc -> "mso_mdoc"
+                        CredentialType.BbsTermwise -> "bbs-termwise"
+                        CredentialType.W3C_VCDM -> "vc+sd-jwt"
+                        CredentialType.OpenBadge303 -> "ldp_vc"
+                        CredentialType.Unknown -> continue
+                    }
                 val credential = model.getCredentialUiModelForSingle(cred, viewModelFactory)
+                val payload = credential.jsonPayload ?: continue
+                val claims = runCatching { parseToJsonElement(payload).jsonObject }.getOrNull() ?: continue
                 insertedFormats.add(cred.credentialType)
-                val credentialJson: JsonObject =
-                    parseToJsonElement(credential.jsonPayload.orEmpty()).jsonObject
-                val myCred =
+                myCredentialList +=
                     buildJsonObject {
-                        // Copy over entries except those in keysToRemove
-                        put(
-                            "paths",
-                            buildJsonObject {
-                                credentialJson.forEach { (key, value) ->
-                                    if (key !in keysToRemove) {
-                                        put(key, anonymizeElement(value))
-                                    }
-                                }
-                            },
-                        )
-                        put(
-                            "credential_format",
-                            if (credential.type == CredentialType.SdJwt) {
-                                "dc+sd-jwt"
-                            } else {
-                                "mso_mdoc"
-                            },
-                        )
-                        put("document_type", model.docType)
-                        // Add new fields
-                        put(
-                            "id",
-                            JsonPrimitive(credential.id.toString()),
-                        )
-                        put("title", JsonPrimitive(model.title))
-                        put("subtitle", JsonPrimitive(model.subtitle))
-                    } // Add to our list
-                myCredentialList.add(myCred)
+                        put("paths", anonymizeElement(JsonObject(claims - "vct")))
+                        put("credential_format", format)
+                        put("document_type", cred.docType)
+                        // DCQL type constraints refer to credential types, not masked claim values.
+                        val types =
+                            when (cred.credentialType) {
+                                CredentialType.BbsTermwise -> claims["http://www.w3.org/1999/02/22-rdf-syntax-ns#type"]
+                                CredentialType.W3C_VCDM, CredentialType.OpenBadge303 -> claims["type"]
+                                else -> null
+                            }
+                        if (types != null) {
+                            val names = types as? JsonArray ?: listOf(types)
+                            put("credential_types", JsonArray(names.filter { it is JsonPrimitive && it.isString }))
+                        }
+                        put("id", credential.id.toString())
+                        put("title", model.title)
+                        put("subtitle", model.subtitle)
+                    }
             }
         }
-        // Now we can filter out duplicate entries if we want to.
-        // And then the thingy should be ready to insert into the dc-api wasm thingy.
-        //  wasm_insert(myCredentialList, somethingSmartHere)
         return myCredentialList
     }
 

@@ -7,7 +7,7 @@ use kapun_util_rust::log_error;
 pub(crate) static REGISTERED_PARSERS: LazyLock<Mutex<Vec<Arc<dyn CredentialParser>>>> =
     LazyLock::new(|| Mutex::new(Vec::new()));
 
-#[uniffi::export(with_foreign)]
+#[cfg_attr(feature = "uniffi", uniffi::export(with_foreign))]
 /// Converts a serialized credential into the format-neutral DCQL representation.
 pub trait CredentialParser: Send + Sync {
     /// A stable identifier used to avoid registering the same parser twice.
@@ -21,7 +21,7 @@ impl PartialEq for dyn CredentialParser {
     }
 }
 
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 /// Registers a credential-format parser with the DCQL runtime.
 pub fn register_parser(parser: Arc<dyn CredentialParser>) {
     let Ok(mut parsers) = REGISTERED_PARSERS.lock() else {

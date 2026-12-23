@@ -8,13 +8,15 @@ name = "kapun_credential_core_rust"
 
 [dependencies]
 uniffi = { workspace = true, optional = true }
-rand.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+kapun-util-rust.workspace = true
+workspace-hack = { version = "0.1", path = "../../workspace-hack", optional = true }
+
+[target.'cfg(not(all(target_arch = "wasm32", target_os = "unknown")))'.dependencies]
 chrono.workspace = true
-kapun-util-rust = { workspace = true, features = ["uniffi"] }
-workspace-hack = { version = "0.1", path = "../../workspace-hack" }
+rand.workspace = true
 
 [features]
 default = ["uniffi"]
-uniffi = ["dep:uniffi"]
+uniffi = ["dep:uniffi", "dep:workspace-hack", "kapun-util-rust/uniffi"]

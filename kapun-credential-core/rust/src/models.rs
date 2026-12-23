@@ -61,7 +61,8 @@ impl VerifiableCredential {
     }
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash, uniffi::Enum)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(untagged)]
 pub enum PointerPart {
     String(String),
@@ -95,7 +96,8 @@ impl<T> From<Option<T>> for PointerPart {
     }
 }
 
-#[derive(uniffi::Enum, Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum SpecVersion {
     PotentialUc5, // Specification for LSP POTENTIAL Usecase 5 (QES) - final draft v2: Transaction data included verbatim in key-binding JWT
     Oid4VpDraft23, // OpenID for Verifiable Presentations - draft 23: Transaction data is hashed in key-binding JWT
@@ -105,7 +107,8 @@ pub const fn default_required() -> bool {
     true
 }
 
-#[derive(Debug, uniffi::Error)]
+#[derive(Debug)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Error))]
 pub enum SigningError {
     FailedToSign,
     InvalidSecret,
@@ -123,13 +126,13 @@ impl std::error::Error for SigningError {
     }
 }
 
-#[uniffi::export(with_foreign)]
+#[cfg_attr(feature = "uniffi", uniffi::export(with_foreign))]
 pub trait SignatureCreator: Send + Sync {
     fn alg(&self) -> String;
     fn sign(&self, bytes: Vec<u8>) -> Result<Vec<u8>, SigningError>;
 }
 
-#[uniffi::export(with_foreign)]
+#[cfg_attr(feature = "uniffi", uniffi::export(with_foreign))]
 pub trait ClaimGetter: Send + Sync {
     fn get(&self, pointer: Arc<dyn Selector>) -> Vec<Value>;
 }
