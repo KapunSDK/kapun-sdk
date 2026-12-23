@@ -16,7 +16,11 @@ under the License.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
-use std::collections::HashMap;
+// WASI providers may not expose random_get, so keep WebAssembly object maps deterministic.
+#[cfg(target_arch = "wasm32")]
+use std::collections::BTreeMap as ObjectMap;
+#[cfg(not(target_arch = "wasm32"))]
+use std::collections::HashMap as ObjectMap;
 use std::fmt::Display;
 
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq)]
@@ -65,7 +69,7 @@ pub struct MapEntry {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(untagged)]
 pub enum Value {
-    Object(HashMap<String, Value>),
+    Object(ObjectMap<String, Value>),
     Array(Vec<Value>),
     String(String),
     Number(JsonNumber),
@@ -125,13 +129,13 @@ impl Value {
             _ => None,
         }
     }
-    pub fn as_object(&self) -> Option<&HashMap<String, Self>> {
+    pub fn as_object(&self) -> Option<&ObjectMap<String, Self>> {
         match self {
             Value::Object(obj) => Some(obj),
             _ => None,
         }
     }
-    pub fn as_object_mut(&mut self) -> Option<&mut HashMap<String, Self>> {
+    pub fn as_object_mut(&mut self) -> Option<&mut ObjectMap<String, Self>> {
         match self {
             Value::Object(obj) => Some(obj),
             _ => None,

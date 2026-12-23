@@ -34,7 +34,12 @@ use models::{
     CredentialSetOption, DcqlQuery, Disclosure,
 };
 use serde::Serialize;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
+// WASI providers may not expose random_get, so use ordered maps in WebAssembly builds.
+#[cfg(target_arch = "wasm32")]
+use std::collections::BTreeMap as MatcherMap;
+#[cfg(not(target_arch = "wasm32"))]
+use std::collections::HashMap as MatcherMap;
 use std::sync::Arc;
 
 #[cfg_attr(feature = "uniffi", derive(uniffi::Object))]
@@ -334,7 +339,7 @@ impl DcqlQuery {
                 let credential_query_map = queries
                     .iter()
                     .map(|a| (a.id.clone(), a))
-                    .collect::<HashMap<_, _>>();
+                    .collect::<MatcherMap<_, _>>();
 
                 let mut mismatches = Vec::<DcqlQueryMismatch>::new();
                 let mut matching_sets = Vec::<CredentialSetOption>::new();
@@ -543,9 +548,9 @@ pub fn get_requested_attributes(
     };
     // No Claims Queries means no selectively disclosable claims were requested.
     if claims_queries.is_empty() {
-        Value::Object(HashMap::new())
+        Value::Object(MatcherMap::new())
     } else {
-        let mut key_value_match = HashMap::new();
+        let mut key_value_match = MatcherMap::new();
         for cq in claims_queries {
             let body = match &credential {
                 Credential::SdJwtCredential(sdjwt) => sdjwt.get_body(),
@@ -618,7 +623,7 @@ impl Credential {
                 let claims_map = claims
                     .iter()
                     .map(|a| (a.id().unwrap(), a.to_owned()))
-                    .collect::<HashMap<_, _>>();
+                    .collect::<MatcherMap<_, _>>();
 
                 // we SHOULD use the "principle of least information".
                 order_least.sort_by(|a, b| {
@@ -635,7 +640,7 @@ impl Credential {
                     left.cmp(&right)
                 });
 
-                let mut errors = HashMap::<String, DcqlClaimQueryMismatch>::new();
+                let mut errors = MatcherMap::<String, DcqlClaimQueryMismatch>::new();
 
                 //find first matching claims set
                 'claim_set: for claim_set in order_least {
@@ -1210,7 +1215,7 @@ mod get_requested_attributes_tests {
 
     #[test]
     fn requested_attributes_support_claims_without_ids() {
-        let body = Value::Object(HashMap::from([
+        let body = Value::Object(MatcherMap::from([
             ("family_name".to_string(), Value::String("Doe".to_string())),
             ("given_name".to_string(), Value::String("Jane".to_string())),
         ]));
