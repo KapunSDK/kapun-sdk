@@ -49,6 +49,13 @@ import org.kapunsdk.wallet.keyvalue.KeyValueRepository
 import org.koin.dsl.module
 import kotlin.math.min
 
+/** The public type identifiers Apple uses to decide whether a credential can answer a request. */
+data class DigitalCredentialRegistration(
+    val documentIdentifier: String,
+    val mobileDocumentType: String? = null,
+    val verifiableCredentialType: String? = null,
+)
+
 class CredentialsController private constructor(
     private val credentialsRepository: CredentialsRepository,
     private val deferredCredentialsRepository: DeferredCredentialsRepository,
@@ -239,6 +246,47 @@ class CredentialsController private constructor(
             }
         }
         return myCredentialList
+    }
+
+    /** Returns the identifiers needed to register stored mdocs and SD-JWT VCs with iOS. */
+    suspend fun getDigitalCredentialRegistrations(): List<DigitalCredentialRegistration> {
+        val registrations = mutableListOf<DigitalCredentialRegistration>()
+        for (model in getAllIdentityUiModels().first()) {
+            if (model !is IdentityUiModel.IdentityUiCredentialModel) continue
+            for (credential in model.credentials) {
+                when (credential.credentialType) {
+                    CredentialType.Mdoc -> {
+                        if (credential.docType.isNotBlank()) {
+                            registrations +=
+                                DigitalCredentialRegistration(
+                                    documentIdentifier = "${model.id}:${credential.id}",
+                                    mobileDocumentType = credential.docType,
+                                )
+                        }
+                    }
+
+                    CredentialType.SdJwt -> {
+                        val payload = model.getCredentialUiModelForSingle(credential, viewModelFactory).jsonPayload
+                        val vct =
+                            payload
+                                ?.let { runCatching { parseToJsonElement(it).jsonObject }.getOrNull() }
+                                ?.get("vct")
+                                ?.jsonPrimitive
+                                ?.contentOrNull
+                        if (!vct.isNullOrBlank()) {
+                            registrations +=
+                                DigitalCredentialRegistration(
+                                    documentIdentifier = "${model.id}:${credential.id}",
+                                    verifiableCredentialType = vct,
+                                )
+                        }
+                    }
+
+                    else -> Unit
+                }
+            }
+        }
+        return registrations
     }
 
     fun getCredentialsLimit() =

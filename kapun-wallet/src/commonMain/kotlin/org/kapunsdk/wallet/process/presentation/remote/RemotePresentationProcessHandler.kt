@@ -131,7 +131,10 @@ class RemotePresentationProcessHandler(
                             runCatching {
                                 json.decodeFromString<DCRequests>(inputEvent.qrCodeData)
                             }.getOrNull()
-                        element?.providers?.firstOrNull()?.getInnerRequest(json) ?: ""
+                        // Browser Digital Credentials API requests are wrapped in DCRequests.
+                        // Native providers (including Apple's IdentityDocumentServices) pass
+                        // the OpenID4VP exchange request directly.
+                        element?.providers?.firstOrNull()?.getInnerRequest(json) ?: inputEvent.qrCodeData
                     } else {
                         inputEvent.qrCodeData
                     }
