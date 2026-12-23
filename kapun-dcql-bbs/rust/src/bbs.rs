@@ -701,7 +701,8 @@ fn parse_bbs_presentation(vp_token: String) -> Result<ParsedBbsPresentation, Bbs
                 let bytes = BASE64_URL_SAFE_NO_PAD.decode(value).map_err(|_| {
                     BbsParseError::InvalidEncoding("device_binding not base64url encoded".into())
                 })?;
-                let db = DeviceBindingPresentationNative::deserialize(Cursor::new(bytes));
+                let db = DeviceBindingPresentationNative::try_deserialize(&bytes)
+                    .map_err(|_| BbsParseError::InvalidDeviceBindingContent)?;
 
                 ParsedBbsPresentation::Native(VerifiablePresentationNative {
                     proof,

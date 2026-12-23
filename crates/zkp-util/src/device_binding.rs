@@ -14,7 +14,8 @@ specific language governing permissions and limitations
 under the License.
  */
 
-use std::io::{BufReader, BufWriter, Read, Seek, Write};
+use std::io::{BufReader, Read, Write};
+use std::sync::{Arc, LazyLock};
 use std::time::Instant;
 
 use anyhow::{anyhow, Context};
@@ -22,9 +23,8 @@ use ark_bls12_381::G1Affine as BlsG1Affine;
 use ark_ff::{BigInteger, PrimeField as ArkPrimeField};
 use ark_serialize::{CanonicalDeserialize, CanonicalSerialize};
 use base64::Engine;
-use ecdsa_pops::halo2curves::ff::derive::byteorder::{
-    self, BigEndian, ReadBytesExt, WriteBytesExt,
-};
+use ecdsa_pops::bincode::Options;
+use ecdsa_pops::halo2curves::ff::derive::byteorder::{BigEndian, ReadBytesExt, WriteBytesExt};
 use ecdsa_pops::halo2curves::secp256r1::Secp256r1Affine;
 use ecdsa_pops::utils::ecdsa::{ECDSASignature, ECDSA};
 use ecdsa_pops::utils::{arkfp_to_fp, arkfq_to_fq, arkp256_to_p256, fp_to_scalars};
@@ -73,7 +73,7 @@ pub struct DeviceBindingSigma {
 #[allow(nonstandard_style)]
 pub struct DeviceBindingNative {
     pub proof: <PoPNativeComposedRoK as RoK>::Proof,
-    pub params: PoPNativeNizk,
+    pub params: Arc<PoPNativeNizk>,
 
     pub bls_comm_pk_x1: ecdsa_pops::G1Affine,
     pub bls_comm_pk_x2: ecdsa_pops::G1Affine,
@@ -218,7 +218,7 @@ impl DeviceBindingPresentationSigma {
 #[allow(nonstandard_style)]
 pub struct DeviceBindingPresentationNative {
     pub proof: <PoPNativeComposedRoK as RoK>::Proof,
-    pub params: PoPNativeNizk,
+    pub params: Arc<PoPNativeNizk>,
     pub bls_comm_pk_x1: BlsG1Affine,
     pub bls_comm_pk_x2: BlsG1Affine,
     pub bls_comm_pk_y1: BlsG1Affine,
@@ -226,89 +226,110 @@ pub struct DeviceBindingPresentationNative {
     pub K: Secp256r1Affine,
 }
 
-impl DeviceBindingPresentationNative {
-    pub fn serialize(&self) -> Vec<u8> {
-        let bytes = vec![];
-        let mut w = BufWriter::new(bytes);
-        let p = bincode::serialize(&self.proof).unwrap();
-        w.write_u64::<byteorder::BigEndian>(p.len() as u64).unwrap();
-        w.write_all(&p).unwrap();
-        let p = bincode::serialize(&self.params).unwrap();
-        w.write_u64::<byteorder::BigEndian>(p.len() as u64).unwrap();
-        w.write_all(&p).unwrap();
-        let compressed_size = self.bls_comm_pk_x1.compressed_size();
-        w.write_u64::<byteorder::BigEndian>(compressed_size as u64)
-            .unwrap();
-        self.bls_comm_pk_x1.serialize_compressed(&mut w).unwrap();
-        let compressed_size = self.bls_comm_pk_x2.compressed_size();
-        w.write_u64::<byteorder::BigEndian>(compressed_size as u64)
-            .unwrap();
-        self.bls_comm_pk_x2.serialize_compressed(&mut w).unwrap();
-        let compressed_size = self.bls_comm_pk_y1.compressed_size();
-        w.write_u64::<byteorder::BigEndian>(compressed_size as u64)
-            .unwrap();
-        self.bls_comm_pk_y1.serialize_compressed(&mut w).unwrap();
-        let compressed_size = self.bls_comm_pk_y2.compressed_size();
-        w.write_u64::<byteorder::BigEndian>(compressed_size as u64)
-            .unwrap();
-        self.bls_comm_pk_y2.serialize_compressed(&mut w).unwrap();
+pub(crate) const NATIVE_SETUP_LABEL: &str = "pop";
+static NATIVE_SETUP: LazyLock<Arc<PoPNativeNizk>> =
+    LazyLock::new(|| Arc::new(PoPNativeNizk::new(NATIVE_SETUP_LABEL)));
 
-        let k_bytes = bincode::serialize(&self.K).unwrap();
-        w.write_u64::<byteorder::BigEndian>(k_bytes.len() as u64)
-            .unwrap();
-        w.write_all(&k_bytes).unwrap();
-        w.into_inner().unwrap()
+impl DeviceBindingPresentationNative {
+    // Retain the length-prefixed setup field. Zero means the fixed "pop"
+    // setup, while explicitly supplied or non-standard setups stay inline.
+    pub fn serialize(&self) -> Vec<u8> {
+        fn write_blob(bytes: &mut Vec<u8>, blob: &[u8]) {
+            bytes.extend_from_slice(&(blob.len() as u64).to_be_bytes());
+            bytes.extend_from_slice(blob);
+        }
+
+        let mut bytes = Vec::new();
+        write_blob(&mut bytes, &bincode::serialize(&self.proof).unwrap());
+        if LazyLock::get(&NATIVE_SETUP).is_some_and(|setup| Arc::ptr_eq(&self.params, setup)) {
+            write_blob(&mut bytes, &[]);
+        } else {
+            write_blob(
+                &mut bytes,
+                &bincode::serialize(self.params.as_ref()).unwrap(),
+            );
+        }
+        for point in [
+            &self.bls_comm_pk_x1,
+            &self.bls_comm_pk_x2,
+            &self.bls_comm_pk_y1,
+            &self.bls_comm_pk_y2,
+        ] {
+            bytes.extend_from_slice(&(point.compressed_size() as u64).to_be_bytes());
+            point.serialize_compressed(&mut bytes).unwrap();
+        }
+        write_blob(&mut bytes, &bincode::serialize(&self.K).unwrap());
+        bytes
     }
 
-    #[allow(nonstandard_style)]
-    pub fn deserialize<T: Read + Seek>(bytes: T) -> Self {
-        let mut reader = BufReader::new(bytes);
+    /// Decode a Kapun presentation. Existing wallets sent the complete "pop"
+    /// setup. Check it against the local setup before accepting that encoding.
+    pub fn try_deserialize(bytes: &[u8]) -> anyhow::Result<Self> {
+        Self::decode(bytes, |params| {
+            if !params.is_empty() {
+                static LEGACY_SETUP: LazyLock<Vec<u8>> =
+                    LazyLock::new(|| bincode::serialize(NATIVE_SETUP.as_ref()).unwrap());
+                anyhow::ensure!(params == LEGACY_SETUP.as_slice(), "unexpected Native setup");
+            }
+            Ok(Arc::clone(&NATIVE_SETUP))
+        })
+    }
 
-        let len_proof = reader.read_u64::<BigEndian>().unwrap();
-        let mut proof_bytes = vec![0; len_proof as usize];
-        reader.read_exact(&mut proof_bytes).unwrap();
-        let proof = bincode::deserialize(&proof_bytes).unwrap();
+    /// Preserve the reader API used by next-gen-signatures with custom setups.
+    pub fn deserialize(mut reader: impl Read) -> Self {
+        let mut bytes = Vec::new();
+        reader.read_to_end(&mut bytes).unwrap();
+        Self::decode(&bytes, |params| {
+            if params.is_empty() {
+                Ok(Arc::clone(&NATIVE_SETUP))
+            } else {
+                Ok(Arc::new(bincode::deserialize(params)?))
+            }
+        })
+        .expect("invalid Native device binding")
+    }
 
-        let len_params = reader.read_u64::<BigEndian>().unwrap();
-        let mut params_bytes = vec![0; len_params as usize];
-        reader.read_exact(&mut params_bytes).unwrap();
-        let params = bincode::deserialize(&params_bytes).unwrap();
-
-        let len_x1 = reader.read_u64::<BigEndian>().unwrap();
-        let mut x1_bytes = vec![0; len_x1 as usize];
-        reader.read_exact(&mut x1_bytes).unwrap();
-
-        let len_x2 = reader.read_u64::<BigEndian>().unwrap();
-        let mut x2_bytes = vec![0; len_x2 as usize];
-        reader.read_exact(&mut x2_bytes).unwrap();
-        let x1 = BlsG1Affine::deserialize_compressed(&x1_bytes[..]).unwrap();
-
-        let x2 = BlsG1Affine::deserialize_compressed(&x2_bytes[..]).unwrap();
-
-        let len_y1 = reader.read_u64::<BigEndian>().unwrap();
-        let mut y1_bytes = vec![0; len_y1 as usize];
-        reader.read_exact(&mut y1_bytes).unwrap();
-
-        let len_y2 = reader.read_u64::<BigEndian>().unwrap();
-        let mut y2_bytes = vec![0; len_y2 as usize];
-        reader.read_exact(&mut y2_bytes).unwrap();
-        let y1 = BlsG1Affine::deserialize_compressed(&y1_bytes[..]).unwrap();
-        let y2 = BlsG1Affine::deserialize_compressed(&y2_bytes[..]).unwrap();
-
-        let len_K = reader.read_u64::<BigEndian>().unwrap();
-        let mut k_bytes = vec![0; len_K as usize];
-        reader.read_exact(&mut k_bytes).unwrap();
-        let K = bincode::deserialize(&k_bytes).unwrap();
-
-        Self {
-            proof,
-            params,
-            bls_comm_pk_x1: x1,
-            bls_comm_pk_x2: x2,
-            bls_comm_pk_y1: y1,
-            bls_comm_pk_y2: y2,
-            K,
+    fn decode(
+        mut bytes: &[u8],
+        setup: impl FnOnce(&[u8]) -> anyhow::Result<Arc<PoPNativeNizk>>,
+    ) -> anyhow::Result<Self> {
+        // Check each length against the remaining input before slicing it.
+        fn read_blob<'a>(bytes: &mut &'a [u8]) -> anyhow::Result<&'a [u8]> {
+            let len = usize::try_from(bytes.read_u64::<BigEndian>()?)?;
+            let (field, rest) = bytes
+                .split_at_checked(len)
+                .context("truncated Native field")?;
+            *bytes = rest;
+            Ok(field)
         }
+
+        fn point(bytes: &mut &[u8]) -> anyhow::Result<BlsG1Affine> {
+            let mut field = read_blob(bytes)?;
+            let point = BlsG1Affine::deserialize_compressed(&mut field)?;
+            anyhow::ensure!(field.is_empty(), "invalid Native point length");
+            Ok(point)
+        }
+
+        let codec = bincode::DefaultOptions::new()
+            .with_fixint_encoding()
+            .reject_trailing_bytes();
+        let proof = codec.deserialize(read_blob(&mut bytes)?)?;
+        let params = read_blob(&mut bytes)?;
+        let bls_comm_pk_x1 = point(&mut bytes)?;
+        let bls_comm_pk_x2 = point(&mut bytes)?;
+        let bls_comm_pk_y1 = point(&mut bytes)?;
+        let bls_comm_pk_y2 = point(&mut bytes)?;
+        let k = codec.deserialize(read_blob(&mut bytes)?)?;
+        anyhow::ensure!(bytes.is_empty(), "trailing Native device-binding data");
+        Ok(Self {
+            proof,
+            params: setup(params)?,
+            bls_comm_pk_x1,
+            bls_comm_pk_x2,
+            bls_comm_pk_y1,
+            bls_comm_pk_y2,
+            K: k,
+        })
     }
 
     pub fn verify(&self, label: &'static [u8], message: SecpFr) -> anyhow::Result<()> {
@@ -328,15 +349,13 @@ impl DeviceBindingPresentationNative {
         let ecdsa = ECDSA {
             pp: Secp256r1Affine::generator(),
         };
-        let nizk = self.params.clone();
+        let nizk = &self.params;
         let gs = [*nizk.ck_bls(), *nizk.ck_bls()];
         let h = nizk.ck_bls_blinding();
         let pp = RelECDSAParams::<G1Affine, 2>::new(gs, *h, ecdsa);
         let r_verifier = RelECDSA::new(pp, x, None);
-        let _ = self
-            .params
-            .verify(&mut transcript_verifier, &r_verifier, &self.proof)
-            .unwrap();
+        nizk.verify(&mut transcript_verifier, &r_verifier, &self.proof)
+            .map_err(|e| anyhow!("failed to verify Native device-binding proof: {e:?}"))?;
         Ok(())
     }
 }
@@ -387,10 +406,10 @@ impl DeviceBindingNative {
         setup: Option<PoPNativeNizk>,
     ) -> anyhow::Result<Self> {
         let start = Instant::now();
-        let nizk = if let Some(setup) = setup {
-            setup
-        } else {
-            PoPNativeNizk::new(label)
+        let nizk = match setup {
+            Some(setup) => Arc::new(setup),
+            None if label == NATIVE_SETUP_LABEL => Arc::clone(&NATIVE_SETUP),
+            None => Arc::new(PoPNativeNizk::new(label)),
         };
         let end = Instant::now();
         println!("elapsed [conversion]: {}", (end - start).as_millis());
@@ -695,6 +714,57 @@ mod tests {
             DeviceBindingPresentationSigma::deserialize_compressed(Cursor::new(bytes)).unwrap();
 
         presentation.verify(message, b"comm-key-bls").unwrap();
+    }
+
+    #[test]
+    fn native_presentation_supports_compact_and_legacy_setup() {
+        use ark_ec::CurveGroup;
+
+        let mut rng = OsRng;
+        let secret = SecpFr::rand(&mut rng);
+        let message = SecpFr::rand(&mut rng);
+        let signature = ecdsa::Signature::new_prehashed(&mut rng, message, secret);
+        let binding = DeviceBindingNative::new(
+            (crate::SECP_GEN * secret).into_affine(),
+            message,
+            signature,
+            "pop",
+            None,
+        )
+        .unwrap()
+        .present();
+
+        let compact = binding.serialize();
+        let setup_offset = 8 + bincode::serialized_size(&binding.proof).unwrap() as usize;
+        assert_eq!(
+            &compact[setup_offset..setup_offset + 8],
+            &0u64.to_be_bytes()
+        );
+        assert!(compact.len() < 4096);
+        let decoded = DeviceBindingPresentationNative::try_deserialize(&compact).unwrap();
+        decoded.verify(b"pop native proof", message).unwrap();
+        assert!(decoded
+            .verify(b"pop native proof", message + SecpFr::from(1u64))
+            .is_err());
+
+        // Recreate the original wire format using an independently derived setup.
+        let setup = bincode::serialize(&PoPNativeNizk::new("pop")).unwrap();
+        let mut legacy = compact[..setup_offset].to_vec();
+        legacy.extend_from_slice(&(setup.len() as u64).to_be_bytes());
+        legacy.extend_from_slice(&setup);
+        legacy.extend_from_slice(&compact[setup_offset + 8..]);
+        let old = DeviceBindingPresentationNative::try_deserialize(&legacy).unwrap();
+        assert!(Arc::ptr_eq(&decoded.params, &old.params));
+        old.verify(b"pop native proof", message).unwrap();
+        assert_eq!(old.serialize(), compact);
+
+        legacy[setup_offset + 8] ^= 1;
+        assert!(DeviceBindingPresentationNative::try_deserialize(&legacy).is_err());
+        assert!(
+            DeviceBindingPresentationNative::try_deserialize(&compact[..compact.len() - 1])
+                .is_err()
+        );
+        assert!(DeviceBindingPresentationNative::try_deserialize(&u64::MAX.to_be_bytes()).is_err());
     }
 
     #[test]

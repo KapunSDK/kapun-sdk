@@ -39,7 +39,7 @@ use crate::{
         from_blsfr_to_arkblsfr, from_g1_to_arkg1, DeviceBindingNative,
         DeviceBindingPresentationNative, DeviceBindingPresentationSigma, DeviceBindingSigma,
         DEVICE_BINDING_KEY, DEVICE_BINDING_KEY_X_1, DEVICE_BINDING_KEY_X_2, DEVICE_BINDING_KEY_Y_1,
-        DEVICE_BINDING_KEY_Y_2,
+        DEVICE_BINDING_KEY_Y_2, NATIVE_SETUP_LABEL,
     },
     vc::{
         index::{index_of_vc, index_of_vc_claim},
@@ -471,7 +471,7 @@ pub fn present_native<R: RngCore>(
             db_req.public_key,
             db_req.message,
             db_req.message_signature,
-            "pop",
+            NATIVE_SETUP_LABEL,
             setup,
         )?;
         let end = Instant::now();
@@ -1051,7 +1051,7 @@ pub fn present_two_native<R: RngCore>(
                 db_req.public_key,
                 db_req.message,
                 db_req.message_signature,
-                "pop",
+                NATIVE_SETUP_LABEL,
                 setup,
             )?;
             let end = Instant::now();
